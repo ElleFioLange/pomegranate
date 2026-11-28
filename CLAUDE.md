@@ -136,6 +136,7 @@ Lifecycle: `loadSources()` returns the definitions, `App.tsx` registers them wit
 instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+Enter, or the header's
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
+Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
@@ -318,7 +319,9 @@ area and the monitors everything under it.
   in the session file. **Open folder** and **Open session** sit beside it. Hovering a file runs it
   from scratch in a small hidden Hydra instance (`sources/hydra/hoverPreview.ts`, created when the
   browser first opens, never in the compositor, rendering only while a card shows) and shows it in
-  a card beside the list.
+  a card beside the list. A search box above the list filters it (every word, any order) and is
+  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down pick a file,
+  Enter opens it, Escape clears the search and then hides the browser.
 
 ### Layers
 

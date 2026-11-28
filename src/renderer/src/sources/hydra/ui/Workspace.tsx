@@ -6,6 +6,7 @@ import Panel from '@renderer/components/common/Panel'
 import { javascript } from '@codemirror/lang-javascript'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags } from '@lezer/highlight'
+import { gotoLine } from '@codemirror/search'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '../store'
@@ -46,7 +47,9 @@ const runKeymap = [
       formatPatch()
       return true
     }
-  }
+  },
+  // Go to line: a small box under the editor takes a line number (or line:column) and Enter
+  { key: 'Ctrl-g', run: gotoLine }
 ]
 
 // TODO history cmd+z still not working right
@@ -137,6 +140,38 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
         },
         '.cm-cursor': {
           borderLeftColor: '#f5f5f4'
+        },
+        // The Ctrl+G go-to-line box, in the editor's colors
+        '.cm-panels': {
+          backgroundColor: '#1c1917e0', // stone-900
+          color: '#e7e5e4',
+          fontFamily: 'Monaspace Neon',
+          fontSize: '12px'
+        },
+        '.cm-panels-bottom': {
+          borderTop: '1px solid #44403c' // stone-700
+        },
+        '.cm-panel.cm-gotoLine': {
+          padding: '4px 8px'
+        },
+        '.cm-panel.cm-gotoLine input': {
+          backgroundColor: '#292524', // stone-800
+          border: '1px solid #57534e', // stone-600
+          color: '#fafaf9',
+          fontFamily: 'inherit',
+          fontSize: 'inherit',
+          margin: '0 6px',
+          padding: '1px 4px',
+          outline: 'none'
+        },
+        '.cm-panel.cm-gotoLine button': {
+          backgroundColor: '#292524',
+          backgroundImage: 'none',
+          border: '1px solid #57534e',
+          color: '#e7e5e4',
+          fontFamily: 'inherit',
+          fontSize: 'inherit',
+          padding: '1px 6px'
         }
       })
 
