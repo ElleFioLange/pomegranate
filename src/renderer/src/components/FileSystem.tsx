@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { useWorkingDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -29,12 +29,25 @@ type HoverCard = {
 // Text sits on its own translucent strip, like the editor's code, so the patch shows through
 const STRIP = 'bg-stone-950/70 backdrop-blur-[1px]'
 
+/** Every word of the search appears somewhere in the path, in any order, ignoring case */
+function matches(path: string, query: string): boolean {
+  const haystack = path.toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word))
+}
+
 /**
  * File browser over the focused Hydra patch (Cmd+O). Lists every .js file in the working
  * directory, then files opened from other folders this session; picking one opens it in the layer
  * and hides the browser. Open file, Open folder and Open session sit under the folder name. The background is
  * transparent so a running patch stays visible. The list refreshes when the window regains focus.
  * Hovering a file runs it in a small hidden Hydra instance and shows it in a card beside the list.
+ * A search box at the top filters the list and has focus whenever the browser opens, in an
+ * existing layer or a new one: Up and Down pick a file, Enter opens it, Escape clears the search
+ * and then hides the browser.
  */
 export default function FileSystem({ instance }: { instance: ActiveSource<HydraState> }) {
   const { directory, files, truncated, extraFiles, choose, refresh } = useWorkingDirectoryStore()
@@ -94,6 +107,19 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     hoverTimer.current = window.setTimeout(clearHover, HOVER_DELAY_MS)
   }
 
+  // Search: focused (and emptied) whenever the browser opens, or a layer opens or is picked under it
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  // The file Up/Down picked, by its place in the filtered list; with a search, the first by default
+  const [picked, setPicked] = useState<number | null>(null)
+  useEffect(() => {
+    setQuery('')
+    setPicked(null)
+    // After the layer's editor has mounted, so it can't take the focus back
+    const frame = requestAnimationFrame(() => searchRef.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [instance.instanceId])
+
   const folderName = directory?.split(/[\\/]/).filter(Boolean).at(-1) ?? directory
 
   const select = async (path: string) => {
@@ -105,10 +131,59 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     if (await openPatchFromAnywhere()) setOpen(false)
   }
 
+  // What the search leaves, in list order: working-folder files, then files from other folders
+  const shownFiles = files
+    .map(({ path, relativePath }) => {
+      const slash = relativePath.lastIndexOf('/')
+      return {
+        path,
+        folder: relativePath.slice(0, slash + 1),
+        name: relativePath.slice(slash + 1)
+      }
+    })
+    .filter(({ folder, name }) => matches(folder + name, query))
+  const shownExtras = extraFiles
+    .map((path) => {
+      const parts = path.split(/[\\/]/).filter(Boolean)
+      return {
+        path,
+        folder: parts.length > 1 ? `${parts.at(-2)}/` : '',
+        name: parts.at(-1) ?? path
+      }
+    })
+    .filter(({ folder, name }) => matches(folder + name, query))
+  const shown = [...shownFiles, ...shownExtras]
+  const pick = picked ?? (query && shown.length > 0 ? 0 : null)
+  const pickedPath =
+    pick === null || shown.length === 0 ? null : shown[Math.min(pick, shown.length - 1)].path
+
+  const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (shown.length === 0) return
+      const down = event.key === 'ArrowDown'
+      const from = pick === null ? null : Math.min(pick, shown.length - 1)
+      if (from === null) setPicked(down ? 0 : shown.length - 1)
+      else setPicked((from + (down ? 1 : -1) + shown.length) % shown.length)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      if (pickedPath) void select(pickedPath)
+    } else if (event.key === 'Escape') {
+      // Clear the search first, then hide the browser
+      event.preventDefault()
+      event.stopPropagation()
+      if (query || picked !== null) {
+        setQuery('')
+        setPicked(null)
+      } else setOpen(false)
+    }
+  }
+
   const row = (path: string, folder: string, name: string) => (
     <li key={path} className="max-w-full">
       <button
-        className={`max-w-full text-left border-none px-2 py-0.5 truncate ${path === currentPath ? 'bg-stone-600/90 text-stone-50' : `${STRIP} hover:bg-stone-700/90`}`}
+        ref={path === pickedPath ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+        className={`max-w-full text-left border-none px-2 py-0.5 truncate ${path === currentPath ? 'bg-stone-600/90 text-stone-50' : path === pickedPath ? 'bg-stone-700/90 text-stone-50' : `${STRIP} hover:bg-stone-700/90`}`}
         onClick={() => void select(path)}
         onMouseEnter={(event) => hover(path, name, event.currentTarget)}
         onMouseLeave={leave}
@@ -184,6 +259,21 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           </button>
         </div>
 
+        <input
+          ref={searchRef}
+          type="text"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setPicked(null)
+          }}
+          onKeyDown={onSearchKey}
+          placeholder="Search files"
+          aria-label="Search files"
+          spellCheck={false}
+          className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-stone-500 outline-none text-stone-100 placeholder:text-stone-500`}
+        />
+
         {directory === null ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
             Open a folder to list its .js patches.
@@ -192,12 +282,13 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
             No .js files in this folder.
           </span>
+        ) : shownFiles.length === 0 ? (
+          <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
+            No files here match.
+          </span>
         ) : (
           <ul className="border-none min-h-0 overflow-y-auto no-scrollbar text-xs flex flex-col items-start gap-px">
-            {files.map(({ path, relativePath }) => {
-              const slash = relativePath.lastIndexOf('/')
-              return row(path, relativePath.slice(0, slash + 1), relativePath.slice(slash + 1))
-            })}
+            {shownFiles.map(({ path, folder, name }) => row(path, folder, name))}
             {truncated && (
               <li className={`text-stone-400 px-2 ${STRIP}`}>
                 Only the first 1000 files are listed.
@@ -206,18 +297,13 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           </ul>
         )}
 
-        {extraFiles.length > 0 && (
+        {shownExtras.length > 0 && (
           <>
             <span className={`text-xs text-stone-400 px-2 py-0.5 w-fit ${STRIP}`}>
               from other folders
             </span>
             <ul className="border-none shrink-0 max-h-32 overflow-y-auto no-scrollbar text-xs flex flex-col items-start gap-px">
-              {extraFiles.map((path) => {
-                const parts = path.split(/[\\/]/).filter(Boolean)
-                const name = parts.at(-1) ?? path
-                const parent = parts.length > 1 ? `${parts.at(-2)}/` : ''
-                return row(path, parent, name)
-              })}
+              {shownExtras.map(({ path, folder, name }) => row(path, folder, name))}
             </ul>
           </>
         )}
