@@ -137,6 +137,7 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
+Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's visuals and code on and off in the mixer. Off macOS, visuals are Ctrl+Alt+G because Ctrl+G is go to line there. The Poiesis layer has no visuals channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.

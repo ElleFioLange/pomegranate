@@ -233,6 +233,23 @@ function createMenu(): void {
           click: () => {
             mainWindowRef?.webContents.send('actions:format')
           }
+        },
+        { type: 'separator' },
+        // Turn the focused patch's channels on and off in the mixer. Off the Mac, Ctrl+G is the
+        // editor's go to line, so visuals take Ctrl+Alt+G there.
+        {
+          label: 'Toggle Patch Visuals',
+          accelerator: isMac ? 'Command+G' : 'Ctrl+Alt+G',
+          click: () => {
+            mainWindowRef?.webContents.send('mixer:toggle', 'graphics')
+          }
+        },
+        {
+          label: 'Toggle Patch Code',
+          accelerator: 'CmdOrCtrl+E',
+          click: () => {
+            mainWindowRef?.webContents.send('mixer:toggle', 'editors')
+          }
         }
       ]
     }
