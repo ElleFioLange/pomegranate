@@ -1,4 +1,5 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
+import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
 import { ReactNode, useCallback, useRef, useState } from 'react'
 
 export type HeaderProps = {
@@ -55,15 +56,15 @@ type TabProps = {
 }
 
 function Tab({ instanceId, name, closable = false, hint }: TabProps) {
-  const { focused, setFocused, unloadSource, renameLayer } = useSourcesStore()
+  const { focused, setFocused, renameLayer } = useSourcesStore()
   const [editing, setEditing] = useState(false)
 
   const handleClose = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation()
-      unloadSource(instanceId)
+      useConfirmCloseStore.getState().request(instanceId)
     },
-    [unloadSource, instanceId]
+    [instanceId]
   )
 
   return (

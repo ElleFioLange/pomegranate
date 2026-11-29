@@ -298,9 +298,8 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 └──────────────────────────────────┴──────────────────┘
 ```
 
-The right sidebar runs the full height: Mixer 44%, Controls 42% (enough for the patch and
-Poiesis controls without scrolling in a ~980px-tall window; the patch selector is a short 16px
-strip), Devices 14%. The monitors are two rows: the focused patch's o0–o3 on
+The right sidebar runs the full height: Mixer 50%, Controls 38% (the patch selector is a short
+16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two rows: the focused patch's o0–o3 on
 top and, under a plain divider, the other layers in a row that scrolls sideways (the mouse wheel
 scrolls it too). Tiles only carry small captions (o0–o3, a layer's name, "program"). Both rows
 share one tile size (`--tile-h`): up to half the panel's height, narrow enough that o0–o3 fit
@@ -383,7 +382,10 @@ Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab 
 
 ### Sessions (`.pom`, `src/renderer/src/stores/useSessionStore.ts`)
 
-File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file
+File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays;
+like a tab's ×, it asks first: `useConfirmCloseStore.request` → `components/ConfirmClose.tsx`, where
+Close has focus, Enter answers with the focused button and Escape or a click outside keeps the
+patch; session loading still closes layers directly with `unloadSource`), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file
 is JSON (`format: "pomegranate-session"`, `version: 1`) holding the working directory, every layer (source,
 name, and the source's own `serialize` data, e.g. Hydra's patch text as it stands, path, speed,
 performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), and the fade

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Layout from './components/Layout'
 import FullPreview from './components/FullPreview'
+import ConfirmClose from './components/ConfirmClose'
 import { useBrowserStore } from './stores/useBrowserStore'
 import { PerformanceWindow } from './windows/performance/PerformanceWindow'
 import { usePerformanceStore } from './stores/usePerformanceStore'
@@ -92,7 +93,7 @@ function App(): React.JSX.Element {
       useSourcesStore.getState().addLayer()
     })
 
-    // Cmd+W closes the focused layer; Ctrl+Tab and Ctrl+Shift+Tab cycle through the Hydra layers
+    // Cmd+W closes the focused layer once confirmed (ConfirmClose); Ctrl+Tab and Ctrl+Shift+Tab cycle through the Hydra layers
     const unsubCloseLayer = window.api.actions.onCloseLayer(() =>
       useSourcesStore.getState().closeFocused()
     )
@@ -157,6 +158,7 @@ function App(): React.JSX.Element {
     <>
       <Layout />
       <FullPreview />
+      <ConfirmClose />
       <PerformanceWindow />
     </>
   )

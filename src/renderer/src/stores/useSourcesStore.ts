@@ -1,4 +1,5 @@
 import { SourceDefinition, ActiveSource } from '@renderer/sources/types'
+import { useConfirmCloseStore } from './useConfirmCloseStore'
 import { extraOverlays } from '@renderer/graphics/overlayIds'
 import { create } from 'zustand'
 import { v4 as uuid } from 'uuid'
@@ -150,9 +151,10 @@ export const useSourcesStore = create<SourcesState>((set, get) => ({
     set({ focused, ...(instance && !instance.manifest.pinned && { lastLayer: focused }) })
   },
 
+  // Cmd+W: asks before closing (ConfirmClose)
   closeFocused: () => {
-    const { focused, unloadSource } = get()
-    if (focused) unloadSource(focused)
+    const { focused } = get()
+    if (focused) useConfirmCloseStore.getState().request(focused)
   },
 
   cycleLayer: (step) => {
