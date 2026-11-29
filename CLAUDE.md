@@ -298,7 +298,9 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 └──────────────────────────────────┴──────────────────┘
 ```
 
-The right sidebar runs the full height. The monitors are two rows: the focused patch's o0–o3 on
+The right sidebar runs the full height: Mixer 44%, Controls 42% (enough for the patch and
+Poiesis controls without scrolling in a ~980px-tall window; the patch selector is a short 16px
+strip), Devices 14%. The monitors are two rows: the focused patch's o0–o3 on
 top and, under a plain divider, the other layers in a row that scrolls sideways (the mouse wheel
 scrolls it too). Tiles only carry small captions (o0–o3, a layer's name, "program"). Both rows
 share one tile size (`--tile-h`): up to half the panel's height, narrow enough that o0–o3 fit

@@ -16,6 +16,9 @@ const PERFORMANCE_TEXT_CONTROLS: {
   { key: 'y', label: 'text y', min: 0, max: 95, unit: '%' }
 ]
 
+// The patch selector is a short strip: small text, the same widths as before
+const SELECTOR = 'h-4 text-[10px] leading-none py-0'
+
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
@@ -32,7 +35,7 @@ export default function Controls({ instanceId }: UIProps) {
   return (
     <div>
       <div className="p-4 text-xs flex flex-col gap-1 font-neon">
-        <div className="flex items-center gap-1 my-1" role="group" aria-label="Patches to control">
+        <div className="flex items-center gap-1" role="group" aria-label="Patches to control">
           <div className="flex flex-wrap gap-1 grow">
             {layers.map(({ instanceId: id, name }, index) => {
               const isFocused = id === instanceId
@@ -40,7 +43,7 @@ export default function Controls({ instanceId }: UIProps) {
               return (
                 <button
                   key={id}
-                  className={`min-w-6 px-1.5 ${isFocused ? 'bg-highlight border-highlight text-stone-50 cursor-default' : isSelected ? 'bg-highlight/40 border-highlight text-stone-50' : 'text-stone-400'}`}
+                  className={`${SELECTOR} min-w-6 px-1.5 ${isFocused ? 'bg-highlight border-highlight text-stone-50 cursor-default' : isSelected ? 'bg-highlight/40 border-highlight text-stone-50' : 'text-stone-400'}`}
                   onClick={() => !isFocused && toggle(id)}
                   aria-pressed={isSelected}
                   title={
@@ -55,7 +58,7 @@ export default function Controls({ instanceId }: UIProps) {
             })}
           </div>
           <button
-            className="shrink-0"
+            className={`${SELECTOR} shrink-0 px-1`}
             onClick={selectAll}
             title="Control every open patch"
             disabled={layers.length < 2}
@@ -63,7 +66,7 @@ export default function Controls({ instanceId }: UIProps) {
             all
           </button>
           <button
-            className="shrink-0"
+            className={`${SELECTOR} shrink-0 px-1`}
             onClick={clear}
             title="Control only the patch you're on"
             disabled={

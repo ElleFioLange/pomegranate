@@ -13,7 +13,8 @@ const EDITOR_MIN = 40
 const EDITOR_MAX = 80
 
 // Left: the editor on top, monitors below. Right: a full-height sidebar with the
-// mixer on top, the focused layer's controls below it and the devices at the bottom.
+// mixer on top, the focused layer's controls below it and the devices at the bottom. Controls
+// gets enough height by default for the patch and Poiesis controls to fit without scrolling.
 export default function Layout() {
   const leftRef = useRef<HTMLDivElement>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
@@ -59,13 +60,13 @@ export default function Layout() {
 
       <Panel defaultSize={32} minSize={18} collapsible>
         <PanelGroup direction="vertical">
-          <Panel defaultSize={52} minSize={25}>
+          <Panel defaultSize={44} minSize={25}>
             <Mixer />
           </Panel>
 
           <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={34} collapsible>
+          <Panel defaultSize={42} collapsible>
             <Controls />
           </Panel>
 
