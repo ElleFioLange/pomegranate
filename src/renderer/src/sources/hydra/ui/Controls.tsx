@@ -10,9 +10,9 @@ const PERFORMANCE_TEXT_CONTROLS: {
   max: number
   unit: string
 }[] = [
-  { key: 'fontSize', label: 'size', min: 8, max: 200, unit: 'px' },
-  { key: 'x', label: 'x', min: 0, max: 95, unit: '%' },
-  { key: 'y', label: 'y', min: 0, max: 95, unit: '%' }
+  { key: 'fontSize', label: 'text size', min: 8, max: 200, unit: 'px' },
+  { key: 'x', label: 'text x', min: 0, max: 95, unit: '%' },
+  { key: 'y', label: 'text y', min: 0, max: 95, unit: '%' }
 ]
 
 export default function Controls({ instanceId }: UIProps) {
@@ -74,9 +74,17 @@ export default function Controls({ instanceId }: UIProps) {
         </div>
         <div className="flex justify-between items-center my-1">
           <span className="font-bold text-sm">PATCH</span>
-          <button onClick={() => setSpeed(1)}>reset</button>
+          <button
+            onClick={() => {
+              setSpeed(1)
+              setPerformanceText(DEFAULT_PERFORMANCE_TEXT)
+            }}
+            title="Back to normal speed and the default code text layout"
+          >
+            reset
+          </button>
         </div>
-        <label className="grid grid-cols-[40px_auto_48px] gap-2 items-center">
+        <label className="grid grid-cols-[72px_auto_48px] gap-2 items-center">
           <span>speed</span>
           <input
             type="range"
@@ -88,12 +96,8 @@ export default function Controls({ instanceId }: UIProps) {
           />
           <span className="text-right text-stone-400">{speed.toFixed(2)}×</span>
         </label>
-        <div className="flex justify-between items-center my-1">
-          <span className="font-bold text-sm">PERFORMANCE TEXT</span>
-          <button onClick={() => setPerformanceText(DEFAULT_PERFORMANCE_TEXT)}>reset</button>
-        </div>
         {PERFORMANCE_TEXT_CONTROLS.map(({ key, label, min, max, unit }) => (
-          <label key={key} className="grid grid-cols-[40px_auto_48px] gap-2 items-center">
+          <label key={key} className="grid grid-cols-[72px_auto_48px] gap-2 items-center">
             <span>{label}</span>
             <input
               type="range"
