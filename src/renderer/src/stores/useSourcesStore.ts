@@ -29,6 +29,8 @@ interface SourcesState {
   closeFocused: () => void
   /** Focuses the next (1) or previous (-1) Hydra layer in tab order, wrapping around. */
   cycleLayer: (step: number) => void
+  /** Cmd/Ctrl+1–9: the nth patch in tab order (Poiesis isn't counted) */
+  selectLayer: (index: number) => void
   /** Switches to the Poiesis layer, or back to the last Hydra layer when Poiesis is showing. */
   togglePoiesis: () => void
 }
@@ -161,15 +163,22 @@ export const useSourcesStore = create<SourcesState>((set, get) => ({
     const { active, focused, lastLayer, setFocused } = get()
     const layers = Object.values(active).filter(({ manifest }) => !manifest.pinned)
     if (layers.length === 0) return
-    const current = layers.findIndex(({ instanceId }) => instanceId === focused)
+    // From Poiesis, step from the patch you came from
+    const from = layers.findIndex(({ instanceId }) => instanceId === focused)
+    const current =
+      from !== -1 ? from : layers.findIndex(({ instanceId }) => instanceId === lastLayer)
     if (current === -1) {
-      // From Poiesis: back to the layer you came from, or the first one
-      const last = layers.find(({ instanceId }) => instanceId === lastLayer) ?? layers[0]
-      setFocused(last.instanceId)
+      setFocused(layers[step > 0 ? 0 : layers.length - 1].instanceId)
       return
     }
     const next = (current + step + layers.length) % layers.length
     setFocused(layers[next].instanceId)
+  },
+
+  selectLayer: (index) => {
+    const layers = Object.values(get().active).filter(({ manifest }) => !manifest.pinned)
+    const layer = layers[index]
+    if (layer) get().setFocused(layer.instanceId)
   },
 
   togglePoiesis: () => {

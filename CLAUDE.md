@@ -376,7 +376,11 @@ Every layer you add is Hydra (`addLayer`). Pinned sources (`manifest.pinned`, i.
 instance per session, created by `startSession` at startup along with "Layer 1", and can't be
 closed or renamed. Their tab sits on its own in the editor header's right corner, and **Cmd+P**
 (`togglePoiesis`) switches to Poiesis and back to the last Hydra layer (`lastLayer`). Ctrl+Tab and
-Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab order, skipping Poiesis. Each
+Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab order, skipping Poiesis,
+and so do **Cmd/Ctrl+[** and **Cmd/Ctrl+]**; **Cmd/Ctrl+1–9** pick the nth patch (`selectLayer`). Those
+two are caught on the window before the editors (`utils/actions/patchKeys.ts`, so CodeMirror's
+indent keys never see them) and pause while the close confirmation is open. From Poiesis,
+`cycleLayer` steps from `lastLayer`. Each
 `ActiveSource` has a `name` ("Layer N", counting up from the highest open one; renamable with
 `renameLayer`). Opening or saving a patch file renames its layer after the file (`nameLayerAfterFile`). The header's run button evaluates only the focused layer (`runFocused`, same as Cmd+Shift+Enter).
 

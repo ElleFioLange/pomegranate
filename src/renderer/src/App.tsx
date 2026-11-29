@@ -18,6 +18,7 @@ import {
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
+import { installPatchKeys } from './utils/actions/patchKeys'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 
 function App(): React.JSX.Element {
@@ -111,6 +112,9 @@ function App(): React.JSX.Element {
       useSourcesStore.getState().togglePoiesis()
     )
 
+    // Cmd+1–9 pick a patch, Cmd+[ and Cmd+] step through them
+    const uninstallPatchKeys = installPatchKeys()
+
     // Cmd+L: the Poiesis layer between its text and its config
     const unsubPoiesisSurface = window.api.actions.onTogglePoiesisSurface(togglePoiesisSurface)
 
@@ -126,6 +130,7 @@ function App(): React.JSX.Element {
       navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)
       unsubMixerToggle()
       unsubPoiesisSurface()
+      uninstallPatchKeys()
       unsubPerformance()
       unsubActions()
       unsubPreview()
