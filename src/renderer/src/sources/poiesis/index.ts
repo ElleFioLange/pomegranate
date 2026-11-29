@@ -11,6 +11,8 @@ import Controls from './ui/Controls'
 import { createPoiesisStore, PoiesisState } from './store'
 import cleanup from './cleanup'
 import { serialize, restore } from './session'
+// Follows the Devices panel's microphone
+import './audio/devices'
 
 const PoiesisSource: SourceDefinition<PoiesisState> = {
   manifest: manifest as SourceManifest,

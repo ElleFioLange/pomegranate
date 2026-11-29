@@ -5,7 +5,6 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { promises as fs } from 'fs'
 import { getSettingsManager } from './settings/manager'
-import type { Settings } from '../types/settings'
 import { getAudifyCapture } from './audio/audify-capture'
 import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
@@ -742,17 +741,6 @@ function setupIPCHandlers(): void {
   ipcMain.handle('audio:get-status', async (): Promise<AudioCaptureStatus> => {
     const audioCapture = getAudifyCapture()
     return audioCapture.getStatus()
-  })
-
-  // ============================================================================
-  // Settings Handlers
-  // ============================================================================
-  ipcMain.handle('settings:get', async (): Promise<Settings> => {
-    return settingsManager.get()
-  })
-
-  ipcMain.handle('settings:save', async (_, settings: Settings): Promise<void> => {
-    await settingsManager.set(settings)
   })
 }
 

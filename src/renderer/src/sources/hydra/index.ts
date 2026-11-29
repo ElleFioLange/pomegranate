@@ -6,6 +6,8 @@ import init from './init'
 import process from './process'
 import cleanup from './cleanup'
 import { serialize, restore } from './session'
+// Follows the Devices panel's microphone and camera
+import './devices'
 
 import Workspace from './ui/Workspace'
 import Monitor from './ui/Monitor'

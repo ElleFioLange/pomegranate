@@ -6,6 +6,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '../../../store'
 import { AudioManager } from '@renderer/sources/poiesis/audio/AudioManager'
+import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
 import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
 import { editorRegistry } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
@@ -148,9 +149,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
       async function initializeSystems() {
         // Initialize audio system
         try {
-          // Load settings to get selected audio device
-          const settings = await window.api.settings.get()
-          const deviceId = settings.audio.deviceId || undefined
+          // The microphone chosen in the Devices panel
+          const deviceId = await chosenAudifyDevice()
 
           audioManager = new AudioManager()
           await audioManager.initialize(deviceId)

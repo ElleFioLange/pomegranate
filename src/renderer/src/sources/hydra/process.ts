@@ -23,12 +23,21 @@ export async function evalPatch(
   await evalFunc(synth, load)
 }
 
-export default async function process(instanceId: string) {
+/** Run: evaluates the layer's patch as it stands in the editor. */
+export default function process(instanceId: string): Promise<void> {
   const { getInstance } = useSourcesStore.getState()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
-  const { shader, hydra, monitorHydra, speed } = instance.useStore.getState()
+  return evaluateShader(instanceId, instance.useStore.getState().shader)
+}
+
+/** Evaluates a patch on a layer and its monitor, and records it as the layer's evaluated patch. */
+export async function evaluateShader(instanceId: string, shader: string): Promise<void> {
+  const { getInstance } = useSourcesStore.getState()
+  const instance = getInstance(instanceId) as ActiveSource<HydraState>
+  const { hydra, monitorHydra, speed, setEvaluatedShader } = instance.useStore.getState()
 
   await evalPatch(hydra.synth, shader)
+  setEvaluatedShader(shader)
   // The speed control wins over any `speed = ...` in the patch
   hydra.synth.speed = speed
   console.log('Shader evaluated successfully')

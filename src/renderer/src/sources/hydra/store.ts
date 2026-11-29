@@ -20,6 +20,9 @@ export interface HydraState extends SourceState {
 
   // Input objects
   shader: string
+  // The patch as last run on the layer (null until it first runs); device changes re-run this,
+  // not edits that haven't been run yet
+  evaluatedShader: string | null
   // Doc position of the first visible character in the main editor; performance views scroll to it
   scrollPos: number
 
@@ -45,6 +48,7 @@ export interface HydraState extends SourceState {
   setHydra: (hydra: HydraInstance) => void
   setCanvas: (canvas: HTMLCanvasElement) => void
   setShader: (shader: string) => void
+  setEvaluatedShader: (shader: string) => void
   setScrollPos: (scrollPos: number) => void
   setShaderPath: (path: string | null) => void
   setShaderName: (name: string | null) => void
@@ -64,6 +68,7 @@ export const createHydraStore = (instanceId: string) => {
     hydra: null,
     canvas: null,
     shader: '',
+    evaluatedShader: null,
     scrollPos: 0,
     shaderPath: null,
     shaderName: 'new-shader',
@@ -79,6 +84,8 @@ export const createHydraStore = (instanceId: string) => {
     setCanvas: (canvas) => set({ canvas }),
 
     setShader: (shader) => set({ shader }),
+
+    setEvaluatedShader: (evaluatedShader) => set({ evaluatedShader }),
 
     setScrollPos: (scrollPos) => set({ scrollPos }),
 

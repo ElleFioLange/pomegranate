@@ -275,7 +275,9 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 │  Monitors                        ├──────────────────┤
 │  o0 o1 o2 o3      │ program      │  Controls        │
 │  ──────────────── │              │  - speed, text   │
-│  other layers ⇢   │              │                  │
+│  other layers ⇢   │              ├──────────────────┤
+│                                  │  Devices         │
+│                                  │  - mic, camera   │
 └──────────────────────────────────┴──────────────────┘
 ```
 
@@ -305,6 +307,16 @@ area and the monitors everything under it.
   the focused patch's values, and moving one (or a reset) sets that same value on every selected
   patch; selecting a patch changes nothing on it. The selection outlasts switching layers and
   drops closed patches.
+- **Devices.tsx** - The microphone and camera patches use (`stores/useDevicesStore.ts`; null is
+  the system default, kept in localStorage, lists refreshed on `devicechange`).
+  `installDeviceDefaults()` (called first thing in `App.tsx`) wraps `getUserMedia` so requests
+  that name no device (Hydra's audio, a plain `s0.initCam()`) use the chosen ones; `initCam(n)`
+  still picks camera n. On a change, `sources/hydra/devices.ts` restarts every Hydra instance's
+  audio (it patches `Hydra.prototype._initAudio` to remember each instance), stops camera streams
+  that followed the old choice, and re-runs each layer's `evaluatedShader` (the patch as last run,
+  set by `evaluateShader` in `process.ts`), never unrun edits; a showing patch preview is redone.
+  Poiesis (`sources/poiesis/audio/devices.ts`) matches the mic to an audify device by name and
+  calls `AudioManager.switchDevice`.
 - **Stage.tsx** - Scaled replica of the performance window for a compositor + editor overlays;
   used by `PreviewStage` and `ProgramMonitor`
 - **FileSystem.tsx** - File browser overlaid on the focused Hydra patch with a transparent
@@ -346,7 +358,7 @@ Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEG
 Open dialog accepts both extensions); saving writes the new format.
 
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
-folder is `Pomegranate` and settings (only `workingDirectory` and audio, no UI) live in `pomegranate-settings.json`; nothing is carried over
+folder is `Pomegranate` and settings (only `workingDirectory`, no UI or IPC; the main process reads it) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
 
 ### Sources Store (`src/renderer/src/stores/useSourcesStore.ts`)

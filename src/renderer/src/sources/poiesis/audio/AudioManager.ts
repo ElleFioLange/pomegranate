@@ -51,6 +51,15 @@ export class AudioManager {
   }
 
   /**
+   * Capture from another device (undefined: the default input), keeping the channels' state
+   */
+  async switchDevice(deviceId?: string): Promise<void> {
+    await window.api.audio.stop()
+    const result = await window.api.audio.start(deviceId)
+    if (!result.success) throw new Error(result.error || 'Failed to start audio capture')
+  }
+
+  /**
    * Process incoming audio buffer from main process
    * Buffer is NON-INTERLEAVED: [ch0[0...511], ch1[0...511], ...], one block per device channel
    * (up to 16). Channels the device doesn't have stay silent.

@@ -4,6 +4,7 @@ import Workspace from './Workspace'
 import Controls from './Controls'
 import Monitors from './Monitors'
 import Mixer from './Mixer'
+import Devices from './Devices'
 
 // The editor's header (h-8) sits above its 16:9 area
 const EDITOR_HEADER = 32
@@ -12,7 +13,7 @@ const EDITOR_MIN = 40
 const EDITOR_MAX = 80
 
 // Left: the editor on top, monitors below. Right: a full-height sidebar with the
-// mixer on top and the focused layer's controls below.
+// mixer on top, the focused layer's controls below it and the devices at the bottom.
 export default function Layout() {
   const leftRef = useRef<HTMLDivElement>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
@@ -58,14 +59,20 @@ export default function Layout() {
 
       <Panel defaultSize={32} minSize={18} collapsible>
         <PanelGroup direction="vertical">
-          <Panel defaultSize={60} minSize={25}>
+          <Panel defaultSize={52} minSize={25}>
             <Mixer />
           </Panel>
 
           <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={40} collapsible>
+          <Panel defaultSize={34} collapsible>
             <Controls />
+          </Panel>
+
+          <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+
+          <Panel defaultSize={14} minSize={8} collapsible>
+            <Devices />
           </Panel>
         </PanelGroup>
       </Panel>

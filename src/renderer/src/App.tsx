@@ -13,6 +13,7 @@ import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { useWorkingDirectoryStore } from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
+import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -21,6 +22,12 @@ function App(): React.JSX.Element {
   const [sourcesLoaded, setSourcesLoaded] = useState(false)
 
   useEffect(() => {
+    // Patches' microphone and camera follow the Devices panel (before any Hydra starts its audio)
+    installDeviceDefaults()
+    void useDevicesStore.getState().refresh()
+    const refreshDevices = () => void useDevicesStore.getState().refresh()
+    navigator.mediaDevices?.addEventListener('devicechange', refreshDevices)
+
     // Initialize the compositor
     const compositor = new Compositor()
     setCompositorRef(compositor)
@@ -106,6 +113,7 @@ function App(): React.JSX.Element {
     })
 
     return () => {
+      navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)
       unsubMixerToggle()
       unsubPerformance()
       unsubActions()

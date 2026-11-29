@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { Settings } from '../types/settings'
 import type { AudioDevice, AudioCaptureStatus, AudioBufferData } from '../types/audio'
 
 /**
@@ -267,24 +266,6 @@ const api = {
     onStopped: (callback: () => void) => {
       ipcRenderer.on('audio:stopped', callback)
     }
-  },
-
-  // ============================================================================
-  // Settings API
-  // ============================================================================
-  settings: {
-    /**
-     * Get current application settings
-     * @returns Promise resolving to current settings
-     */
-    get: (): Promise<Settings> => ipcRenderer.invoke('settings:get'),
-
-    /**
-     * Save application settings
-     * @param settings - Settings to save
-     * @returns Promise resolving when settings are saved
-     */
-    save: (settings: Settings): Promise<void> => ipcRenderer.invoke('settings:save', settings)
   }
 }
 

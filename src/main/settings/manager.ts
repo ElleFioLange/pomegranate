@@ -28,10 +28,6 @@ export class SettingsManager {
 
       // Merge with defaults to ensure all fields exist
       this.settings = {
-        audio: {
-          ...DEFAULT_SETTINGS.audio,
-          ...parsed.audio
-        },
         workingDirectory:
           typeof parsed.workingDirectory === 'string' ? parsed.workingDirectory : null
       }
