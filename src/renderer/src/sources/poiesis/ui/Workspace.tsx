@@ -7,7 +7,12 @@ import ConfigEditor from './components/config/Editor'
 // import { useEffect, useRef } from 'react'
 // import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 
-export default function PoiesisWorkspace({ instanceId, environment, ...props }: WorkspaceProps) {
+export default function PoiesisWorkspace({
+  instanceId,
+  environment,
+  channel,
+  ...props
+}: WorkspaceProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
   const { openSurface } = instance.useStore()
@@ -30,10 +35,14 @@ export default function PoiesisWorkspace({ instanceId, environment, ...props }: 
 
   if (!environment) return <div />
 
+  // The editor shows whichever surface is open; the mixer's overlays show the text (main
+  // overlay) or the config (its "config" channel) whatever the editor shows
+  const surface = environment === 'main' ? openSurface : channel === 'config' ? 'config' : 'poiesis'
+
   return (
     <div className="size-full" {...props}>
       {/* <canvas className="size-full block absolute" ref={canvasRef} /> */}
-      {openSurface === 'poiesis' ? (
+      {surface === 'poiesis' ? (
         <PoiesisEditor instanceId={instanceId} environment={environment} />
       ) : (
         <ConfigEditor instanceId={instanceId} />

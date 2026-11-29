@@ -2,6 +2,7 @@ import { cssBlendMode } from '@renderer/graphics/blendModes'
 import { MixerParams } from '@renderer/stores/useGraphicsStore'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { UIProps } from '@renderer/sources/types'
+import { splitOverlayId } from '@renderer/graphics/overlayIds'
 
 type EditorOverlaysProps = {
   editors: Record<string, MixerParams>
@@ -25,7 +26,8 @@ export default function EditorOverlays({
       {editorsOrder.map((id) => {
         const params = editors[id]
         if (!params?.enabled) return null
-        const source = getInstance(id)
+        const { instanceId, channel } = splitOverlayId(id)
+        const source = getInstance(instanceId)
         if (source === undefined || source.Workspace === undefined) return null
         return (
           <div
@@ -36,7 +38,7 @@ export default function EditorOverlays({
               mixBlendMode: cssBlendMode(params.blendMode)
             }}
           >
-            <source.Workspace instanceId={id} environment={environment} />
+            <source.Workspace instanceId={instanceId} environment={environment} channel={channel} />
           </div>
         )
       })}

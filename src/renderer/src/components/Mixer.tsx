@@ -13,6 +13,7 @@ import {
   useMixerPresetsStore
 } from '@renderer/stores/useMixerPresetsStore'
 import Header from './common/Header'
+import { extraOverlays, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 
 type ChannelControlProps = {
@@ -66,6 +67,10 @@ type LayerGroupProps = {
   focused: boolean
   editor?: Partial<MixerParams>
   graphics?: Partial<MixerParams>
+  /** The main overlay's channel name ("code", or the source's editorLabel) */
+  editorLabel?: string
+  /** Extra overlays (e.g. Poiesis's config): channel name, overlay id and params */
+  extras?: { channel: string; id: string; params: Partial<MixerParams> }[]
   updateParams: GraphicsState['updateParams']
   /** Reordering is armed from the grip only; omitted for layers that don't move */
   drag?: {
@@ -75,7 +80,17 @@ type LayerGroupProps = {
 }
 
 /** A layer's channels grouped together: its graphics and the code shown over them. */
-function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }: LayerGroupProps) {
+function LayerGroup({
+  id,
+  name,
+  focused,
+  editor,
+  graphics,
+  editorLabel = 'code',
+  extras = [],
+  updateParams,
+  drag
+}: LayerGroupProps) {
   const setFocused = useSourcesStore((state) => state.setFocused)
   // Row drag (reorder) only arms from the ⠿ grip — a draggable row swallows
   // mousedown-drag on the range inputs, making the slider thumbs undraggable.
@@ -120,12 +135,21 @@ function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }:
       )}
       {editor && (
         <ChannelControl
-          label="code"
-          title={`${name} code overlay`}
+          label={editorLabel}
+          title={`${name} ${editorLabel} overlay`}
           params={editor}
           update={(updates) => updateParams(id, 'editors', updates)}
         />
       )}
+      {extras.map(({ channel, id: extraId, params }) => (
+        <ChannelControl
+          key={extraId}
+          label={channel}
+          title={`${name} ${channel} overlay`}
+          params={params}
+          update={(updates) => updateParams(extraId, 'editors', updates)}
+        />
+      ))}
     </div>
   )
 }
@@ -153,6 +177,14 @@ export function MixerSections({
 
   const layers = graphicsOrder.filter((id) => graphics[id] && getInstance(id))
   const editorOnly = editorsOrder.filter((id) => !graphics[id] && editors[id] && getInstance(id))
+  const extrasOf = (id: string) =>
+    extraOverlays(id, editorsOrder)
+      .filter((extraId) => editors[extraId])
+      .map((extraId) => ({
+        channel: splitOverlayId(extraId).channel ?? '',
+        id: extraId,
+        params: editors[extraId]
+      }))
 
   // Move a layer's graphics and its code overlay to the target layer's place
   function moveLayer(from: string, to: string) {
@@ -175,6 +207,8 @@ export function MixerSections({
           focused={id === focused}
           graphics={graphics[id]}
           editor={editors[id]}
+          editorLabel={getInstance(id)!.manifest.editorLabel}
+          extras={extrasOf(id)}
           updateParams={updateParams}
           drag={{
             onDragStart: () => {
@@ -195,6 +229,8 @@ export function MixerSections({
           name={getInstance(id)!.name}
           focused={id === focused}
           editor={editors[id]}
+          editorLabel={getInstance(id)!.manifest.editorLabel}
+          extras={extrasOf(id)}
           updateParams={updateParams}
         />
       ))}

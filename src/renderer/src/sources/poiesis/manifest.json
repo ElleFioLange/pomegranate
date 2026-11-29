@@ -3,5 +3,6 @@
   "name": "Poiesis",
   "outputTypes": ["editor"],
   "allowMultiple": false,
-  "pinned": true
+  "pinned": true,
+  "editorLabel": "text"
 }

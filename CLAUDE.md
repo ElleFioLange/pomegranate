@@ -84,6 +84,13 @@ on `main` for it.
   CodeMirror's select-line) and the editor header's always-present **switch to config / switch to
   poiesis** button call `togglePoiesisSurface` (`surface.ts`), which flips `openSurface` on the
   focused Poiesis layer.
+  Two mixer channels: **text** (the main overlay, keyed by the instance id; the label comes from
+  `manifest.editorLabel`) and **config** (an extra overlay keyed `${instanceId}/config`, off by
+  default). Extra overlays (`graphics/overlayIds.ts`: `overlayId`, `splitOverlayId`,
+  `extraOverlays`) are listed in the layer's mixer group, rendered by `EditorOverlays` with
+  `channel` on `WorkspaceProps`, remapped with their layer in sessions and removed with it. The
+  Poiesis Workspace shows `openSurface` in the main editor, and in overlays the text or, for the
+  `config` channel, the config.
 
 ### Electron Process Architecture
 

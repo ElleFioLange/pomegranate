@@ -1,4 +1,5 @@
 import { SourceDefinition, ActiveSource } from '@renderer/sources/types'
+import { extraOverlays } from '@renderer/graphics/overlayIds'
 import { create } from 'zustand'
 import { v4 as uuid } from 'uuid'
 import { useGraphicsStore } from './useGraphicsStore'
@@ -113,7 +114,9 @@ export const useSourcesStore = create<SourcesState>((set, get) => ({
     const instance = active[instanceId]
     if (!instance || instance.manifest.pinned) return
     instance.cleanup(instanceId)
-    useGraphicsStore.getState().removeSource(instanceId)
+    const graphics = useGraphicsStore.getState()
+    for (const id of extraOverlays(instanceId, graphics.editorsOrder)) graphics.removeSource(id)
+    graphics.removeSource(instanceId)
     const newActive = { ...active }
     delete newActive[instanceId]
 

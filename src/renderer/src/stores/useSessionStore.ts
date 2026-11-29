@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { overlayId, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from './useSourcesStore'
 import { useBrowserStore } from './useBrowserStore'
 import { MixerParams, useGraphicsStore } from './useGraphicsStore'
@@ -36,7 +37,13 @@ type LlyFile = {
 }
 
 /** Rewrites a mix's ids through a map, dropping ids the map doesn't know. */
-function remapMix(mix: MixSnapshot, map: (id: string) => string | undefined): MixSnapshot {
+function remapMix(mix: MixSnapshot, mapLayer: (id: string) => string | undefined): MixSnapshot {
+  // Extra overlays ("<layer>/config") follow their layer
+  const map = (id: string) => {
+    const { instanceId, channel } = splitOverlayId(id)
+    const mapped = mapLayer(instanceId)
+    return mapped && channel ? overlayId(mapped, channel) : mapped
+  }
   const params = (record: Record<string, MixerParams>) =>
     Object.fromEntries(
       Object.entries(record).flatMap(([id, value]) => {

@@ -20,6 +20,8 @@ export type SourceManifest = {
   allowMultiple: boolean
   /** A pinned source gets one instance per session, created at startup, and can't be closed. */
   pinned?: boolean
+  /** The mixer's name for the main editor overlay (default "code") */
+  editorLabel?: string
 }
 
 export type UIProps = {
@@ -27,7 +29,11 @@ export type UIProps = {
   environment?: 'main' | 'performance' | 'preview'
 }
 
-export type WorkspaceProps = UIProps & HTMLProps<HTMLDivElement>
+export type WorkspaceProps = UIProps &
+  HTMLProps<HTMLDivElement> & {
+    /** Which of the source's overlays to show, for an extra overlay (see graphics/overlayIds) */
+    channel?: string
+  }
 export type RendererProps = UIProps & HTMLProps<HTMLCanvasElement>
 
 type SourceBase = {
