@@ -302,7 +302,7 @@ area and the monitors everything under it.
 - **Controls.tsx** - Focused layer's controls (Hydra: Save/Save as, speed, performance text).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
-  or removes it, **all** selects every patch and **only this** clears the rest. The sliders show
+  or removes it, **all** selects every patch and **reset** clears the rest. The sliders show
   the focused patch's values, and moving one (or a reset) sets that same value on every selected
   patch; selecting a patch changes nothing on it. The selection outlasts switching layers and
   drops closed patches.

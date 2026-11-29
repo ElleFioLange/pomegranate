@@ -106,7 +106,7 @@ export default function Controls({ instanceId }: UIProps) {
               !layers.some(({ instanceId: id }) => id !== instanceId && selected.includes(id))
             }
           >
-            only this
+            reset
           </button>
         </div>
         <div className="flex justify-between items-center my-1">
