@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react'
+import { fontStack } from '@renderer/utils/fonts'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
@@ -57,7 +58,12 @@ const runKeymap = [
 
 const MAIN_FONT_SIZE = 14
 
-const fontSizeTheme = (fontSize: number) => EditorView.theme({ '&': { fontSize: `${fontSize}px` } })
+// Size, and in the performance window and preview the chosen font (the editor keeps its own)
+const textTheme = (fontSize: number, font: string | null) =>
+  EditorView.theme({
+    '&': { fontSize: `${fontSize}px` },
+    ...(font && { '& .cm-content': { fontFamily: `${fontStack(font)} !important` } })
+  })
 
 export default function Workspace({ instanceId, environment }: WorkspaceProps) {
   const editorRef = useRef<HTMLDivElement>(null)
@@ -68,6 +74,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
   const { shader, setShader, scrollPos, setScrollPos, performanceText } = instance.useStore()
   const isPerformance = environment === 'performance' || environment === 'preview'
   const fontSize = isPerformance ? performanceText.fontSize : MAIN_FONT_SIZE
+  const font = isPerformance ? performanceText.font : null
 
   useEffect(
     () => {
@@ -198,7 +205,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           highlightActiveLine(),
           javascript(),
           hydraTheme,
-          fontSizeCompartment.current.of(fontSizeTheme(fontSize)),
+          fontSizeCompartment.current.of(textTheme(fontSize, font)),
           syntaxHighlighting(highlightStyle),
           EditorView.lineWrapping,
           history(),
@@ -255,9 +262,9 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
 
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: fontSizeCompartment.current.reconfigure(fontSizeTheme(fontSize))
+      effects: fontSizeCompartment.current.reconfigure(textTheme(fontSize, font))
     })
-  }, [fontSize])
+  }, [fontSize, font])
 
   // Update editor content when input changes from outside
   useEffect(() => {

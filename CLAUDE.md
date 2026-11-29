@@ -55,7 +55,8 @@ on `main` for it.
   undefined) into 0, and the hover preview checks each frame and remakes its instance after a
   failed draw, showing the error on the card.
   The shader text shown in the performance window is laid out by `performanceText`
-  (`{ fontSize, x, y }` — px, and % of window for the top-left offset; `setPerformanceText`
+  (`{ font, fontSize, x, y }` — any font family (only performance/preview use it, through the
+  same `Compartment` as the size), px, and % of window for the top-left offset; `setPerformanceText`
   merges partial updates, `DEFAULT_PERFORMANCE_TEXT` resets). `ui/Controls.tsx` exposes sliders;
   `ui/Workspace.tsx` applies them only when `environment === 'performance'` (font size via a
   CodeMirror `Compartment`, position via absolute `left`/`top`). The main editor stays at 14px.
@@ -317,7 +318,7 @@ area and the monitors everything under it.
   layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it)
 - **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
-  While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
+  While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text font`, `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
   or removes it, **all** selects every patch and **reset** clears the rest. The sliders show

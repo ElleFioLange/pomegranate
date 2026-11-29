@@ -1,10 +1,11 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
 import { DEFAULT_PERFORMANCE_TEXT, HydraState, PerformanceText } from '../store'
+import FontSelect from '@renderer/components/common/FontSelect'
 import { hydraLayers, setOnTargets, useControlTargets } from '../controlTargets'
 
 const PERFORMANCE_TEXT_CONTROLS: {
-  key: keyof PerformanceText
+  key: 'fontSize' | 'x' | 'y'
   label: string
   min: number
   max: number
@@ -95,6 +96,14 @@ export default function Controls({ instanceId }: UIProps) {
             max={2}
           />
           <span className="text-right text-stone-400">{speed.toFixed(2)}×</span>
+        </label>
+        <label className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
+          <span>text font</span>
+          <FontSelect
+            value={performanceText.font}
+            onChange={(font) => setPerformanceText({ font })}
+            title="The code's font in the performance window (the editor keeps its own)"
+          />
         </label>
         {PERFORMANCE_TEXT_CONTROLS.map(({ key, label, min, max, unit }) => (
           <label key={key} className="grid grid-cols-[72px_auto_48px] gap-2 items-center">

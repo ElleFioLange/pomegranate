@@ -33,8 +33,9 @@ export function restore(instanceId: string, data: unknown): void {
   if (speed !== undefined) setSpeed(speed)
 
   if (isRecord(data.performanceText)) {
-    const { fontSize, x, y } = data.performanceText
+    const { font, fontSize, x, y } = data.performanceText
     setPerformanceText({
+      ...(str(font) && { font: str(font) }),
       ...(num(fontSize) !== undefined && { fontSize: num(fontSize) }),
       ...(num(x) !== undefined && { x: num(x) }),
       ...(num(y) !== undefined && { y: num(y) })

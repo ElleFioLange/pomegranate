@@ -6,12 +6,19 @@ type HydraInstance = any
 // Layout of the shader text overlay in the performance window.
 // x/y are the text box's top-left offset as a percentage of the window.
 export type PerformanceText = {
+  /** Any font family; only the performance window and preview use it, never the editor */
+  font: string
   fontSize: number
   x: number
   y: number
 }
 
-export const DEFAULT_PERFORMANCE_TEXT: PerformanceText = { fontSize: 14, x: 0, y: 0 }
+export const DEFAULT_PERFORMANCE_TEXT: PerformanceText = {
+  font: 'Monaspace Neon',
+  fontSize: 14,
+  x: 0,
+  y: 0
+}
 
 export interface HydraState extends SourceState {
   // Hydra objects
