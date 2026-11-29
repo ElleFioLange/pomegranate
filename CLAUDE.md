@@ -332,7 +332,7 @@ area and the monitors everything under it.
   from scratch in a small hidden Hydra instance (`sources/hydra/hoverPreview.ts`, created when the
   browser first opens, never in the compositor, rendering only while a card shows) and shows it in
   a card beside the list. A search box above the list filters it (every word, any order) and is
-  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down pick a file,
+  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P, macOS only since elsewhere those are New Layer and Toggle Poiesis) pick a file,
   Enter opens it, Escape clears the search and then hides the browser.
 
 ### Layers

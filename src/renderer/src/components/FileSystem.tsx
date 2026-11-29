@@ -158,10 +158,18 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     pick === null || shown.length === 0 ? null : shown[Math.min(pick, shown.length - 1)].path
 
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // Ctrl+N and Ctrl+P step down and up too, as in Emacs and VS Code's quick open
+    const ctrlOnly = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+    const step =
+      event.key === 'ArrowDown' || (ctrlOnly && event.key === 'n')
+        ? 'down'
+        : event.key === 'ArrowUp' || (ctrlOnly && event.key === 'p')
+          ? 'up'
+          : null
+    if (step) {
       event.preventDefault()
       if (shown.length === 0) return
-      const down = event.key === 'ArrowDown'
+      const down = step === 'down'
       const from = pick === null ? null : Math.min(pick, shown.length - 1)
       if (from === null) setPicked(down ? 0 : shown.length - 1)
       else setPicked((from + (down ? 1 : -1) + shown.length) % shown.length)
