@@ -49,7 +49,7 @@ function BrowserButton() {
   const { open, toggle } = useBrowserStore()
   return (
     <button
-      className={`h-5 px-2 py-0 text-xs border-stone-600 ${open ? 'bg-stone-600 text-stone-50' : 'hover:bg-stone-700'}`}
+      className={`h-5 px-2 py-0 text-xs border-stone-600 ${open ? 'bg-highlight border-highlight text-stone-50' : ''}`}
       onClick={toggle}
       title={`${open ? 'Hide' : 'Show'} the file browser (Cmd+O)`}
       aria-pressed={open}
@@ -62,7 +62,7 @@ function BrowserButton() {
 function PlayButton() {
   return (
     <button
-      className="h-5 px-2 py-0 flex items-center gap-1 text-xs border-stone-600 hover:bg-stone-700"
+      className="h-5 px-2 py-0 flex items-center gap-1 text-xs border-stone-600"
       onClick={runFocused}
       title="Run this patch (⌘⇧Enter). ⌘Enter previews it first"
       aria-label="Run this patch"

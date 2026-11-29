@@ -34,7 +34,7 @@ export default function ConfigNavigation({ keys, onKeyClick }: ConfigNavigationP
         </div>
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="text-stone-100 px-2 hover:bg-stone-700 rounded transition-colors"
+          className="text-stone-100 px-2 hover:bg-highlight rounded transition-colors"
           aria-label={isCollapsed ? 'Expand' : 'Collapse'}
         >
           {isCollapsed ? '<' : '>'}
@@ -46,7 +46,7 @@ export default function ConfigNavigation({ keys, onKeyClick }: ConfigNavigationP
             <li key={key}>
               <button
                 onClick={() => onKeyClick(key)}
-                className="w-full text-left px-3 py-1.5 text-sm text-stone-100 hover:bg-stone-700 transition-colors"
+                className="w-full text-left px-3 py-1.5 text-sm text-stone-100 hover:bg-highlight transition-colors"
               >
                 {key}
               </button>

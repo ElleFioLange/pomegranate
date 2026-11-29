@@ -133,10 +133,10 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           backgroundColor: '#29252480' // stone-800/50
         },
         '.cm-selectionBackground': {
-          backgroundColor: '#44403c !important' // stone-700
+          backgroundColor: '#b5163e80 !important' // highlight/50
         },
         '&.cm-focused .cm-selectionBackground': {
-          backgroundColor: '#44403c !important'
+          backgroundColor: '#b5163eb0 !important' // highlight/70
         },
         '.cm-cursor': {
           borderLeftColor: '#f5f5f4'

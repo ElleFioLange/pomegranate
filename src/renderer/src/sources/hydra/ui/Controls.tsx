@@ -39,7 +39,7 @@ export default function Controls({ instanceId }: UIProps) {
               return (
                 <button
                   key={id}
-                  className={`min-w-6 px-1.5 ${isFocused ? 'bg-stone-200 text-stone-950 hover:bg-stone-200' : isSelected ? 'bg-stone-500 text-stone-50' : 'text-stone-400'}`}
+                  className={`min-w-6 px-1.5 ${isFocused ? 'bg-highlight border-highlight text-stone-50 cursor-default' : isSelected ? 'bg-highlight/40 border-highlight text-stone-50' : 'text-stone-400'}`}
                   onClick={() => !isFocused && toggle(id)}
                   aria-pressed={isSelected}
                   title={

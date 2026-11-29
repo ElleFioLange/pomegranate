@@ -29,7 +29,7 @@ function ChannelControl({ label, title, params, update }: ChannelControlProps) {
     <div className="grid grid-cols-[12px_56px_minmax(0,1fr)_auto] gap-2 items-center">
       <span />
       <button
-        className={`text-left text-xs border-none bg-transparent hover:bg-transparent p-0 text-stone-400 ${enabled ? 'hover:line-through' : 'line-through opacity-60'}`}
+        className={`text-left text-xs border-none bg-transparent hover:bg-transparent p-0 text-stone-400 hover:text-highlight ${enabled ? 'hover:line-through' : 'line-through opacity-60'}`}
         onClick={() => update({ enabled: !enabled })}
         title={`${title}: click to turn ${enabled ? 'off' : 'on'}`}
       >
@@ -87,7 +87,7 @@ function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }:
       onDragEnd={() => setDragArmed(false)}
       onDragOver={(e) => drag && e.preventDefault()}
       onDrop={drag?.onDrop}
-      className={`flex flex-col gap-1 rounded-sm px-1 py-1.5 border ${focused ? 'border-stone-600 bg-stone-800/50' : 'border-transparent'}`}
+      className={`flex flex-col gap-1 rounded-sm px-1 py-1.5 border ${focused ? 'border-highlight bg-stone-800/50' : 'border-transparent'}`}
     >
       <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-2 items-center">
         {drag ? (
@@ -103,7 +103,7 @@ function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }:
           <span />
         )}
         <button
-          className="text-left text-xs border-none bg-transparent hover:bg-transparent p-0 hover:underline truncate"
+          className="text-left text-xs border-none bg-transparent hover:bg-transparent p-0 hover:text-highlight truncate"
           onClick={() => setFocused(id)}
           title={`Show ${name}`}
         >
@@ -250,7 +250,7 @@ function Presets({ mix, onRecall }: PresetsProps) {
               {preset.name}
             </button>
             <button
-              className="absolute -top-2 -right-2 border-none bg-transparent hover:bg-transparent text-xs leading-none text-stone-400 hover:text-stone-100 opacity-0 group-hover:opacity-100"
+              className="absolute -top-2 -right-2 border-none bg-transparent hover:bg-transparent text-xs leading-none text-stone-400 hover:text-highlight opacity-0 group-hover:opacity-100"
               onClick={() => deletePreset(preset.id)}
               title="Delete preset"
             >

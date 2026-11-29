@@ -10,6 +10,9 @@
   --font-neon: 'Monaspace Neon';
   --font-radon: 'Monaspace Radon';
   --font-xenon: 'Monaspace Xenon';
+
+  /* Pomegranate's highlight: hovers, selections, focus and the key controls */
+  --color-highlight: #b5163e;
 }
 
 @layer base {
@@ -19,7 +22,7 @@
   }
 
   button {
-    @apply border border-stone-700 bg-stone-900/50 text-sm px-1 place-items-center cursor-pointer hover:bg-stone-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply border border-stone-700 bg-stone-900/50 text-sm px-1 place-items-center cursor-pointer hover:bg-highlight hover:border-highlight transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-stone-900/50 disabled:hover:border-stone-700;
   }
 
   ul {
@@ -27,7 +30,7 @@
   }
 
   li {
-    @apply bg-stone-900 even:bg-stone-800 p-1 hover:bg-stone-700/70 cursor-pointer;
+    @apply bg-stone-900 even:bg-stone-800 p-1 hover:bg-highlight/70 cursor-pointer;
   }
 
   input[type='range'] {
@@ -39,7 +42,23 @@
   input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    @apply h-3 w-1 bg-stone-200;
+    @apply h-3 w-1 bg-highlight;
+  }
+
+  input[type='range']:hover::-webkit-slider-thumb {
+    @apply bg-stone-50;
+  }
+
+  ::selection {
+    @apply bg-highlight text-stone-50;
+  }
+
+  :focus-visible {
+    @apply outline outline-1 outline-highlight;
+  }
+
+  select {
+    @apply hover:border-highlight;
   }
 
   #root {

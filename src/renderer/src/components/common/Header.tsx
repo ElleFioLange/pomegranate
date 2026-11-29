@@ -78,7 +78,7 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
         />
       ) : (
         <button
-          className={`text-xs border-none bg-transparent ${instanceId === focused ? 'cursor-default' : 'hover:underline'}`}
+          className={`text-xs border-none bg-transparent ${instanceId === focused ? 'cursor-default hover:bg-transparent' : 'hover:bg-transparent hover:text-highlight'}`}
           onClick={() => setFocused(instanceId)}
           onDoubleClick={closable ? () => setEditing(true) : undefined}
           title={hint ?? 'Double-click to rename'}
@@ -88,7 +88,7 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
       )}
       {closable && (
         <button
-          className="text-xs border-none bg-transparent opacity-0 group-hover:opacity-100 text-stone-400 hover:text-stone-100 leading-none px-0.5 -mt-px"
+          className="text-xs border-none bg-transparent opacity-0 group-hover:opacity-100 text-stone-400 hover:bg-transparent hover:text-highlight leading-none px-0.5 -mt-px"
           onClick={handleClose}
           title="Close layer"
         >
@@ -106,7 +106,7 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
         >
           <path
             d="M31.748 8C42.2299 8 51.9055 1 64 1V0H0V1C13.1024 1 21.2661 8 31.748 8Z"
-            fill="#D6D3D1"
+            fill="#b5163e"
           />
         </svg>
       )}
@@ -126,7 +126,7 @@ function RenameInput({ name, onDone }: { name: string; onDone: (name: string | n
   return (
     <input
       autoFocus
-      className="text-xs w-24 bg-stone-800 border border-stone-600 rounded-sm px-1 outline-none"
+      className="text-xs w-24 bg-stone-800 border border-highlight rounded-sm px-1 outline-none"
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onFocus={(e) => e.target.select()}

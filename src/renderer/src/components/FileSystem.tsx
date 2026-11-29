@@ -183,7 +183,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     <li key={path} className="max-w-full">
       <button
         ref={path === pickedPath ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
-        className={`max-w-full text-left border-none px-2 py-0.5 truncate ${path === currentPath ? 'bg-stone-600/90 text-stone-50' : path === pickedPath ? 'bg-stone-700/90 text-stone-50' : `${STRIP} hover:bg-stone-700/90`}`}
+        className={`max-w-full text-left border-none px-2 py-0.5 truncate ${path === currentPath ? 'bg-highlight/90 text-stone-50' : path === pickedPath ? 'bg-highlight/50 text-stone-50' : `${STRIP} hover:bg-highlight/50`}`}
         onClick={() => void select(path)}
         onMouseEnter={(event) => hover(path, name, event.currentTarget)}
         onMouseLeave={leave}
@@ -230,7 +230,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
             </button>
           )}
           <button
-            className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-stone-100 px-1"
+            className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight px-1"
             onClick={() => setOpen(false)}
             title="Hide the file browser (Cmd+O)"
             aria-label="Hide the file browser"
@@ -271,7 +271,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           placeholder="Search files"
           aria-label="Search files"
           spellCheck={false}
-          className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-stone-500 outline-none text-stone-100 placeholder:text-stone-500`}
+          className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-highlight outline-none text-stone-100 placeholder:text-stone-500`}
         />
 
         {directory === null ? (

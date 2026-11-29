@@ -387,7 +387,12 @@ interface SourcesState {
 - **Tailwind CSS v4** with stone color palette
 - Background: `bg-stone-950` (body), `bg-stone-800` (dividers), `bg-stone-700` (panels)
 - Text: `text-stone-100`
-- Hover: `hover:bg-stone-600`, `hover:bg-stone-800`
+- Highlight `#b5163e` (`--color-highlight` in `assets/main.css`, so `bg-highlight`,
+  `text-highlight`, `border-highlight`, `outline-highlight`): button and list hovers, text
+  selection (`::selection` and both editors' `.cm-selectionBackground`), `:focus-visible`, slider
+  thumbs, the focused tab's marker, the focused mixer group, the Controls patch selector, the
+  file browser's current/picked file and the open **files** button. Text-only buttons hover to
+  `text-highlight`. The preview toggle keeps its amber.
 
 ## Path Aliases
 

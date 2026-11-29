@@ -41,7 +41,7 @@ export default function CanvasMirror({
       height={HEIGHT}
       title={title}
       onClick={onClick}
-      className={`${className} ${onClick ? 'cursor-pointer hover:outline hover:outline-stone-500' : ''}`}
+      className={`${className} ${onClick ? 'cursor-pointer hover:outline hover:outline-highlight' : ''}`}
     />
   )
 }
