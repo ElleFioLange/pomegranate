@@ -300,7 +300,8 @@ area and the monitors everything under it.
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: o0–o3) over a scrolling row of the other Hydra
   layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it)
-- **Controls.tsx** - Focused layer's controls. Hydra: one PATCH section with speed and the code text's `text size`, `text x`, `text y` (one reset for all).
+- **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
+  While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text size`, `text x`, `text y` (one reset for all).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
   or removes it, **all** selects every patch and **reset** clears the rest. The sliders show
