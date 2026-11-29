@@ -42,8 +42,6 @@ type SourceBase = {
   Controls?: FunctionComponent<UIProps>
   Monitor?: FunctionComponent<UIProps>
   Renderer?: FunctionComponent<RendererProps>
-  /** Rendered once at app level while the source is registered (e.g. input device hooks). */
-  Background?: FunctionComponent
 
   /** What a .pom session file keeps for one layer of this source (must be JSON-safe). */
   serialize?: (instanceId: string) => unknown

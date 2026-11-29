@@ -32,10 +32,6 @@ export class SettingsManager {
           ...DEFAULT_SETTINGS.audio,
           ...parsed.audio
         },
-        malletKeyboard: {
-          ...DEFAULT_SETTINGS.malletKeyboard,
-          ...parsed.malletKeyboard
-        },
         workingDirectory:
           typeof parsed.workingDirectory === 'string' ? parsed.workingDirectory : null
       }

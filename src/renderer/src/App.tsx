@@ -16,7 +16,7 @@ import { useSessionStore } from './stores/useSessionStore'
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
   const { setCompositorRef } = useGraphicsStore()
-  const { registerSource, registered } = useSourcesStore()
+  const { registerSource } = useSourcesStore()
   const [sourcesLoaded, setSourcesLoaded] = useState(false)
 
   useEffect(() => {
@@ -133,9 +133,6 @@ function App(): React.JSX.Element {
       <Layout />
       <FullPreview />
       <PerformanceWindow />
-      {Object.values(registered).map(({ manifest, Background }) =>
-        Background ? <Background key={manifest.id} /> : null
-      )}
     </>
   )
 }

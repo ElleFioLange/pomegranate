@@ -68,8 +68,8 @@ on `main` for it.
   Controls slider (0–2×) overrides any `speed = ...` in a patch.
 - **poiesis** (`sources/poiesis/`, optional) - The poetic text layer: typed text whose
   config keywords (YAML) trigger audio-reactive shader effects on the text. Includes its config
-  editor, `AudioManager` (multichannel capture via audify in the main process), and the Mallet MIDI
-  keyboard (`mallet/`, mounted through `Background`). It is on by default; set
+  editor and `AudioManager` (multichannel capture via audify in the main process). It is on by
+  default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
   imported. There is no Settings window (Cmd+, was removed). Its config schema still accepts the old `ableton:` keys so
   existing configs parse, but nothing acts on them. To drop it for good, delete `sources/poiesis/`,
@@ -127,7 +127,6 @@ type SourceDefinition<StoreType> = {
   Controls?: FunctionComponent<UIProps>
   Monitor?: FunctionComponent<UIProps>
   Renderer?: FunctionComponent<RendererProps>
-  Background?: FunctionComponent // mounted once at app level while registered
 }
 ```
 

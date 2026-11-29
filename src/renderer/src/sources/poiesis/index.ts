@@ -11,7 +11,6 @@ import Controls from './ui/Controls'
 import { createPoiesisStore, PoiesisState } from './store'
 import cleanup from './cleanup'
 import { serialize, restore } from './session'
-import MalletKeyboard from './mallet/MalletKeyboard'
 
 const PoiesisSource: SourceDefinition<PoiesisState> = {
   manifest: manifest as SourceManifest,
@@ -22,7 +21,6 @@ const PoiesisSource: SourceDefinition<PoiesisState> = {
 
   Workspace,
   Controls,
-  Background: MalletKeyboard,
 
   serialize,
   restore,
