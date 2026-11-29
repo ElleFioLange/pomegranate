@@ -150,9 +150,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         try {
           // Load settings to get selected audio device
           const settings = await window.api.settings.get()
-          const deviceId = settings.audio.autoDetect
-            ? undefined
-            : settings.audio.deviceId || undefined
+          const deviceId = settings.audio.deviceId || undefined
 
           audioManager = new AudioManager()
           await audioManager.initialize(deviceId)

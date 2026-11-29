@@ -35,7 +35,7 @@ export type OperatorConfigurationKey = {
 }
 
 export type AudioReactivityConfig = {
-  audioChannel: number // 0-15 (BlackHole channel index)
+  audioChannel: number // 0-15 (input device channel index)
   visualEffect: string // Effect preset name (e.g., 'kaleidoscope')
   beatDetection?: boolean // Optional: enable beat detection
 }

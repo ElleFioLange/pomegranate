@@ -52,7 +52,7 @@ export class AudifyCapture extends EventEmitter {
 
   /**
    * Start audio capture from specified device
-   * @param deviceId - Optional device ID. If not provided, auto-detects BlackHole 16ch
+   * @param deviceId - Optional device ID. If not provided, uses the default input
    */
   async start(deviceId?: string): Promise<void> {
     if (this.isRunning) {
@@ -64,38 +64,14 @@ export class AudifyCapture extends EventEmitter {
       // List devices
       const devices = await this.listDevices()
 
-      let selectedDevice: AudioDevice | undefined
-
-      // Priority: specified deviceId → BlackHole 16ch → error
-      if (deviceId) {
-        selectedDevice = devices.find((d) => d.id === deviceId)
-        if (selectedDevice) {
-          console.log('Using specified audio device:', selectedDevice.name)
-        } else {
-          throw new Error(`Device ID not found: ${deviceId}`)
-        }
-      }
-
-      // Fallback to BlackHole if no device specified
+      // The chosen device, or the system's default input
+      const selectedDevice = deviceId
+        ? devices.find((d) => d.id === deviceId)
+        : (devices.find((d) => d.isDefault) ?? devices[0])
       if (!selectedDevice) {
-        selectedDevice = devices.find(
-          (d) => d.name.includes('BlackHole 16ch') || d.name.includes('BlackHole16ch')
-        )
-        if (selectedDevice) {
-          console.log('Auto-detected BlackHole 16ch:', selectedDevice.name)
-        } else {
-          throw new Error(
-            'BlackHole 16ch not found. Please install BlackHole from existential.audio or specify a device ID.'
-          )
-        }
+        throw new Error(deviceId ? `Device ID not found: ${deviceId}` : 'No audio input device')
       }
-
-      // Verify channel count
-      if (selectedDevice.channelCount < 16) {
-        console.warn(
-          `Device ${selectedDevice.name} has only ${selectedDevice.channelCount} channels (expected 16)`
-        )
-      }
+      console.log('Using audio device:', selectedDevice.name)
 
       // Store device info
       this.deviceInfo = selectedDevice
@@ -124,7 +100,7 @@ export class AudifyCapture extends EventEmitter {
           try {
             // Convert Buffer to Float32Array
             // Using RTAUDIO_NONINTERLEAVED (0x1) flag below, so buffer format is:
-            // [ch0[0...511], ch1[0...511], ..., ch15[0...511]] (16 × 512 = 8192 samples)
+            // [ch0[0...511], ch1[0...511], ...] (channelCount × 512 samples)
             const float32Data = new Float32Array(
               inputBuffer.buffer,
               inputBuffer.byteOffset,

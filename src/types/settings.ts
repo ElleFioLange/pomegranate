@@ -2,10 +2,8 @@
  * Audio settings for the application
  */
 export interface AudioSettings {
-  /** Audio device ID to use, or null for auto-detect */
+  /** Audio device ID to use, or null for the default input */
   deviceId: string | null
-  /** Whether to auto-detect BlackHole device */
-  autoDetect: boolean
 }
 
 /**
@@ -22,8 +20,7 @@ export interface Settings {
  */
 export const DEFAULT_SETTINGS: Settings = {
   audio: {
-    deviceId: null,
-    autoDetect: true
+    deviceId: null
   },
   workingDirectory: null
 }

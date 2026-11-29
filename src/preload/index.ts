@@ -204,7 +204,7 @@ const api = {
 
     /**
      * Start audio capture from specified device
-     * @param deviceId - Optional device ID. If not provided, auto-detects BlackHole 16ch
+     * @param deviceId - Optional device ID. If not provided, uses the default input
      * @returns Promise resolving to result with success/error
      */
     start: (deviceId?: string): Promise<{ success: boolean; error?: string }> =>

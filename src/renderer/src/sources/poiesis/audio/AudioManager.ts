@@ -1,10 +1,10 @@
 import Meyda from 'meyda'
 import type { AudioFeatures, AudioChannel } from './types'
-import type { AudioDevice, AudioBufferData } from 'src/types/audio'
+import type { AudioBufferData } from 'src/types/audio'
 
 /**
  * AudioManager handles multi-channel audio capture and feature extraction
- * Captures up to 16 channels from BlackHole virtual audio device
+ * Captures up to 16 channels from the chosen input device (the default input if none)
  * Uses Meyda library for robust audio feature extraction
  * Extracts amplitude, frequency bands, and optional beat detection per channel
  *
@@ -17,50 +17,10 @@ export class AudioManager {
 
   /**
    * Initialize audio system and capture from specified device
-   * @param deviceId - Optional device ID to use. If not provided, auto-detects BlackHole or uses system default
+   * @param deviceId - Optional device ID to use. If not provided, uses the system default input
    */
   async initialize(deviceId?: string): Promise<void> {
     try {
-      // List audio devices from main process
-      const devices = await window.api.audio.listDevices()
-      console.log(
-        'Available audio devices:',
-        devices.map((d) => d.name)
-      )
-
-      let selectedDevice: AudioDevice | undefined
-
-      // Priority: specified deviceId → BlackHole 16ch → error
-      if (deviceId) {
-        selectedDevice = devices.find((d) => d.id === deviceId)
-        if (selectedDevice) {
-          console.log('Using specified audio device:', selectedDevice.name)
-        } else {
-          console.warn(`Device not found: ${deviceId}, falling back to auto-detect`)
-        }
-      }
-
-      // Fallback to BlackHole if no device specified
-      if (!selectedDevice) {
-        selectedDevice = devices.find(
-          (d) => d.name.includes('BlackHole 16ch') || d.name.includes('BlackHole16ch')
-        )
-        if (selectedDevice) {
-          console.log('Auto-detected BlackHole 16ch:', selectedDevice.name)
-        } else {
-          throw new Error(
-            'BlackHole 16ch not found. Please install BlackHole from existential.audio.'
-          )
-        }
-      }
-
-      // Verify channel count
-      if (selectedDevice.channelCount < 16) {
-        console.warn(
-          `Device ${selectedDevice.name} has only ${selectedDevice.channelCount} channels (expected 16)`
-        )
-      }
-
       // Initialize channel state (16 channels)
       for (let i = 0; i < 16; i++) {
         this.channels.push({
@@ -78,7 +38,7 @@ export class AudioManager {
       window.api.audio.onBuffer(this.audioBufferCallback)
 
       // Start audio capture in main process
-      const result = await window.api.audio.start(selectedDevice.id)
+      const result = await window.api.audio.start(deviceId)
       if (!result.success) {
         throw new Error(result.error || 'Failed to start audio capture')
       }
@@ -92,25 +52,23 @@ export class AudioManager {
 
   /**
    * Process incoming audio buffer from main process
-   * Buffer is NON-INTERLEAVED: [ch0[0...511], ch1[0...511], ..., ch15[0...511]]
-   * Total length: 16 channels × 512 samples = 8192 samples
+   * Buffer is NON-INTERLEAVED: [ch0[0...511], ch1[0...511], ...], one block per device channel
+   * (up to 16). Channels the device doesn't have stay silent.
    */
   private processAudioBuffer(data: AudioBufferData): void {
     const float32Data = data.buffer
+    const channels = Math.min(data.channels, this.channels.length)
 
-    // Verify buffer size (16 channels × 512 samples = 8192)
-    const expectedLength = 16 * this.bufferSize
-    if (float32Data.length !== expectedLength) {
-      console.warn(`Unexpected buffer size: ${float32Data.length}, expected ${expectedLength}`)
+    if (float32Data.length !== channels * this.bufferSize) {
+      console.warn(
+        `Unexpected buffer size: ${float32Data.length}, expected ${channels * this.bufferSize}`
+      )
       return
     }
 
-    // Split non-interleaved buffer into 16 separate channel buffers
-    for (let ch = 0; ch < 16; ch++) {
+    for (let ch = 0; ch < channels; ch++) {
       const startIdx = ch * this.bufferSize
-      const endIdx = startIdx + this.bufferSize
-      const channelBuffer = float32Data.slice(startIdx, endIdx)
-      this.channels[ch].buffer = channelBuffer
+      this.channels[ch].buffer = float32Data.slice(startIdx, startIdx + this.bufferSize)
     }
   }
 
