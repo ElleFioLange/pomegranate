@@ -1,7 +1,7 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
-import { POIESIS_FONTS, PoiesisState, TextStyle } from './store'
+import { PoiesisState, TextStyle } from './store'
 
 const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<PoiesisState> | undefined)
@@ -33,7 +33,7 @@ export function restore(instanceId: string, data: unknown): void {
 function readTextStyle(data: Record<string, unknown>): Partial<TextStyle> {
   const style: Partial<TextStyle> = {}
   const font = str(data.font)
-  if (font && POIESIS_FONTS.includes(font)) style.font = font
+  if (font) style.font = font
   const fontSize = num(data.fontSize)
   if (fontSize !== undefined && fontSize > 0) style.fontSize = fontSize
   if (data.align === 'left' || data.align === 'center' || data.align === 'right') {

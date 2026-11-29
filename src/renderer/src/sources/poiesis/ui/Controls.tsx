@@ -1,6 +1,7 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
-import { DEFAULT_TEXT_STYLE, POIESIS_FONTS, PoiesisState, TextAlign } from '../store'
+import { DEFAULT_TEXT_STYLE, PoiesisState, TextAlign } from '../store'
+import FontSelect from '@renderer/components/common/FontSelect'
 
 const ALIGNMENTS: TextAlign[] = ['left', 'center', 'right']
 
@@ -23,17 +24,7 @@ export default function Controls({ instanceId }: UIProps) {
       </div>
       <label className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
         <span>font</span>
-        <select
-          value={textStyle.font}
-          onChange={({ target: { value } }) => setTextStyle({ font: value })}
-          className="bg-stone-900 border border-stone-700 text-xs px-1 py-0.5 cursor-pointer"
-        >
-          {POIESIS_FONTS.map((font) => (
-            <option key={font} value={font}>
-              {font.replace('Monaspace ', '').toLowerCase()}
-            </option>
-          ))}
-        </select>
+        <FontSelect value={textStyle.font} onChange={(font) => setTextStyle({ font })} />
       </label>
       <label className="grid grid-cols-[72px_auto_48px] gap-2 items-center">
         <span>text size</span>

@@ -13,6 +13,7 @@ export type TextAlign = 'left' | 'center' | 'right'
 
 /** How the Poiesis text looks, set from the POIESIS controls */
 export type TextStyle = {
+  /** Any font family: one of Pomegranate's or one installed on the system */
   font: string
   /** px, in the performance window and preview (the main editor stays at 24px) */
   fontSize: number
@@ -21,26 +22,12 @@ export type TextStyle = {
   background: boolean
 }
 
-export const POIESIS_FONTS = [
-  'Monaspace Xenon',
-  'Monaspace Argon',
-  'Monaspace Krypton',
-  'Monaspace Neon',
-  'Monaspace Radon',
-  'sans-serif',
-  'serif'
-]
-
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   font: 'Monaspace Xenon',
   fontSize: 48,
   align: 'center',
   background: true
 }
-
-/** The CSS for a text style's font: the chosen face, falling back to the app's */
-export const fontStack = (font: string): string =>
-  POIESIS_FONTS.includes(font) && font.includes(' ') ? `'${font}', sans-serif` : font
 
 export interface PoiesisState extends SourceState {
   // Poiesis

@@ -76,7 +76,8 @@ on `main` for it.
   existing configs parse, but nothing acts on them. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
   config IPC in main/preload.
-  Text style (`textStyle` in `store.ts`: `font` from `POIESIS_FONTS`, `fontSize`, `align`,
+  Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
+  `fontSize`, `align`,
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
   controls and saved in sessions. `TextOverlay` (performance/preview) applies all four; the main
   editor applies font, alignment and background through CSS variables and stays at 24px.
@@ -358,6 +359,14 @@ area and the monitors everything under it.
   saved as `configDirectory` and falls back to the working directory until one is picked;
   sessions keep `configDirectory` and `configExtraFiles` too. Configs open via `config:read` and
   the store's `loadConfig(content, path)`.
+
+### Fonts (`utils/fonts.ts`, `components/common/FontSelect.tsx`)
+
+Font pickers list Pomegranate's bundled Monaspace faces (`BUNDLED_FONTS`), the generic families
+(`GENERIC_FONTS`) and every installed family from Chromium's `queryLocalFonts()`
+(`loadSystemFonts`/`useSystemFonts`: kept once it answers, asked again on each pointer-down on a
+picker until then, since Chromium may only answer during a click). A saved font that isn't
+installed shows as "not installed". `fontStack(font)` quotes a family and adds a fallback.
 
 ### Layers
 

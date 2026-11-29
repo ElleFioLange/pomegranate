@@ -3,7 +3,8 @@ import { keyRegex } from '@renderer/sources/poiesis/lib/keyRegex'
 import KeywordRenderer from './KeywordRenderer'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
-import { fontStack, PoiesisState } from '@renderer/sources/poiesis/store'
+import { PoiesisState } from '@renderer/sources/poiesis/store'
+import { fontStack } from '@renderer/utils/fonts'
 
 type TextOverlayProps = {
   instanceId: string
