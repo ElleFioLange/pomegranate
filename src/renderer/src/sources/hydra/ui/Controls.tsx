@@ -1,8 +1,6 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
 import { DEFAULT_PERFORMANCE_TEXT, HydraState, PerformanceText } from '../store'
-import { useWorkingDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
-import { nameLayerAfterFile } from '@renderer/utils/actions/openPatch'
 import { hydraLayers, setOnTargets, useControlTargets } from '../controlTargets'
 
 const PERFORMANCE_TEXT_CONTROLS: {
@@ -20,8 +18,7 @@ const PERFORMANCE_TEXT_CONTROLS: {
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
-  const { shaderPath, performanceText, speed } = instance.useStore()
-  const refreshFiles = useWorkingDirectoryStore((state) => state.refresh)
+  const { performanceText, speed } = instance.useStore()
   const active = useSourcesStore((state) => state.active)
   const layers = hydraLayers(active)
   const { selected, toggle, selectAll, clear } = useControlTargets()
@@ -31,43 +28,9 @@ export default function Controls({ instanceId }: UIProps) {
   const setPerformanceText = (updates: Partial<PerformanceText>) =>
     setOnTargets(instanceId, (state) => state.setPerformanceText(updates))
 
-  const handleSave = async () => {
-    const { shader: currentShader, shaderPath: currentPath } = instance.useStore.getState()
-    if (!currentPath) {
-      await handleSaveAs()
-      return
-    }
-    const result = await window.api.hydraFile.save(currentShader, currentPath)
-    if (result.success) nameLayerAfterFile(instanceId, currentPath)
-    void refreshFiles()
-  }
-
-  const handleSaveAs = async () => {
-    const { shader: currentShader } = instance.useStore.getState()
-    const result = await window.api.hydraFile.saveAs(currentShader)
-    if (result.success && result.path) {
-      const { setShaderPath, setShaderName } = instance.useStore.getState()
-      setShaderPath(result.path)
-      setShaderName(
-        result.path
-          .split('/')
-          .at(-1)
-          ?.replace(/\.[^.]+$/, '') ?? result.path
-      )
-      nameLayerAfterFile(instanceId, result.path)
-      void refreshFiles()
-    }
-  }
-
   return (
     <div>
-      <div className="flex gap-2 p-4 pb-2">
-        <button onClick={handleSave} title={shaderPath ?? 'Not saved yet'}>
-          Save
-        </button>
-        <button onClick={handleSaveAs}>Save as</button>
-      </div>
-      <div className="px-4 pb-4 text-xs flex flex-col gap-1 font-neon">
+      <div className="p-4 text-xs flex flex-col gap-1 font-neon">
         <div className="flex items-center gap-1 my-1" role="group" aria-label="Patches to control">
           <div className="flex flex-wrap gap-1 grow">
             {layers.map(({ instanceId: id, name }, index) => {

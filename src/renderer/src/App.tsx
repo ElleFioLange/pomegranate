@@ -12,6 +12,7 @@ import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { useWorkingDirectoryStore } from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
+import { savePatch, savePatchAs } from './utils/actions/savePatch'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -54,7 +55,12 @@ function App(): React.JSX.Element {
     // Cmd+F formats the focused patch (Hydra patches are also formatted whenever they're evaluated)
     const unsubFormat = window.api.actions.onFormat(formatPatch)
 
-    // File menu: .pom sessions
+    // File menu: the focused patch (Cmd+S, Cmd+Shift+S)
+    const unsubSavePatch = window.api.hydraFile.onSaveMenu((action) => {
+      void (action === 'save' ? savePatch() : savePatchAs())
+    })
+
+    // File menu: .pom sessions (Cmd+Alt+O, Cmd+Alt+S, Cmd+Alt+Shift+S)
     const unsubSession = window.api.session.onMenu((action) => {
       void useSessionStore.getState()[action]()
     })
@@ -107,6 +113,7 @@ function App(): React.JSX.Element {
       unsubRunAll()
       unsubFormat()
       unsubSession()
+      unsubSavePatch()
       unsubTogglePreview()
       unsubTogglePoiesis()
       unsubFullPreview()

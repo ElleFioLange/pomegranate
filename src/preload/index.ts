@@ -42,6 +42,12 @@ const api = {
   // Hydra File API
   // ============================================================================
   hydraFile: {
+    /** File menu: Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S), for the focused layer */
+    onSaveMenu: (callback: (action: 'save' | 'saveAs') => void): (() => void) => {
+      const handler = (_: unknown, action: 'save' | 'saveAs'): void => callback(action)
+      ipcRenderer.on('patch:save', handler)
+      return () => ipcRenderer.removeListener('patch:save', handler)
+    },
     save: (
       content: string,
       path: string
@@ -61,7 +67,7 @@ const api = {
   // Session File API (.pom)
   // ============================================================================
   session: {
-    /** File menu: Open Session (Cmd+O), Save Session (Cmd+S), Save Session As (Cmd+Shift+S) */
+    /** File menu: Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S) */
     onMenu: (callback: (action: 'open' | 'save' | 'saveAs') => void): (() => void) => {
       const handler = (_: unknown, action: 'open' | 'save' | 'saveAs'): void => callback(action)
       ipcRenderer.on('session:menu', handler)

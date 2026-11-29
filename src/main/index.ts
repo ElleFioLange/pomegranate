@@ -71,13 +71,24 @@ function createMenu(): void {
         },
         { type: 'separator' as const },
         {
-          label: 'Save Session',
+          label: 'Save Patch',
           accelerator: 'CmdOrCtrl+S',
+          click: () => mainWindowRef?.webContents.send('patch:save', 'save')
+        },
+        {
+          label: 'Save Patch As...',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => mainWindowRef?.webContents.send('patch:save', 'saveAs')
+        },
+        { type: 'separator' as const },
+        {
+          label: 'Save Session',
+          accelerator: 'CmdOrCtrl+Alt+S',
           click: () => mainWindowRef?.webContents.send('session:menu', 'save')
         },
         {
           label: 'Save Session As...',
-          accelerator: 'CmdOrCtrl+Shift+S',
+          accelerator: 'CmdOrCtrl+Alt+Shift+S',
           click: () => mainWindowRef?.webContents.send('session:menu', 'saveAs')
         }
       ]

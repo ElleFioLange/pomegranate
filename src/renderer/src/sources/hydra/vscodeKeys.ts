@@ -201,6 +201,8 @@ const POMEGRANATE_KEYS = new Set([
   'Mod-Alt-o',
   'Mod-s',
   'Mod-Shift-s',
+  'Mod-Alt-s',
+  'Mod-Alt-Shift-s',
   'Mod-p',
   'Mod-Shift-o',
   'Mod-Alt-p',

@@ -274,9 +274,8 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 ├──────────────────────────────────┤                  │
 │  Monitors                        ├──────────────────┤
 │  o0 o1 o2 o3      │ program      │  Controls        │
-│  ──────────────── │              │  - save          │
+│  ──────────────── │              │  - speed, text   │
 │  other layers ⇢   │              │                  │
-│                                  │  - speed, text   │
 └──────────────────────────────────┴──────────────────┘
 ```
 
@@ -299,7 +298,7 @@ area and the monitors everything under it.
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: o0–o3) over a scrolling row of the other Hydra
   layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it)
-- **Controls.tsx** - Focused layer's controls (Hydra: Save/Save as, speed, performance text).
+- **Controls.tsx** - Focused layer's controls (Hydra: speed, performance text).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
   or removes it, **all** selects every patch and **reset** clears the rest. The sliders show
@@ -336,7 +335,7 @@ Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab 
 
 ### Sessions (`.pom`, `src/renderer/src/stores/useSessionStore.ts`)
 
-File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays), Toggle File Browser (Cmd+O), Open Session (Cmd+Alt+O), Save Session (Cmd+S), Save Session As (Cmd+Shift+S). A `.pom` file
+File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file
 is JSON (`format: "pomegranate-session"`, `version: 1`) holding the working directory, every layer (source,
 name, and the source's own `serialize` data, e.g. Hydra's patch text as it stands, path, speed,
 performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), and the fade
