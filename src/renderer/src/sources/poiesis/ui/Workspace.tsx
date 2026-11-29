@@ -45,7 +45,7 @@ export default function PoiesisWorkspace({
       {surface === 'poiesis' ? (
         <PoiesisEditor instanceId={instanceId} environment={environment} />
       ) : (
-        <ConfigEditor instanceId={instanceId} />
+        <ConfigEditor instanceId={instanceId} environment={environment} />
       )}
     </div>
   )

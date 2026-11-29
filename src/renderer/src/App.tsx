@@ -19,6 +19,7 @@ import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
 import { installPatchKeys } from './utils/actions/patchKeys'
+import { installEditorFocus } from './utils/editorFocus'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 
 function App(): React.JSX.Element {
@@ -112,6 +113,9 @@ function App(): React.JSX.Element {
       useSourcesStore.getState().togglePoiesis()
     )
 
+    // Typing goes to the editor (or the file browser's search) whenever nothing else needs it
+    const uninstallEditorFocus = installEditorFocus()
+
     // Cmd+1–9 pick a patch, Cmd+[ and Cmd+] step through them
     const uninstallPatchKeys = installPatchKeys()
 
@@ -131,6 +135,7 @@ function App(): React.JSX.Element {
       unsubMixerToggle()
       unsubPoiesisSurface()
       uninstallPatchKeys()
+      uninstallEditorFocus()
       unsubPerformance()
       unsubActions()
       unsubPreview()

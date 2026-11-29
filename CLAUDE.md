@@ -366,6 +366,18 @@ area and the monitors everything under it.
   sessions keep `configDirectory` and `configExtraFiles` too. Configs open via `config:read` and
   the store's `loadConfig(content, path)`.
 
+### Where typing goes (`utils/editorFocus.ts`)
+
+`installEditorFocus()` (App) keeps the keyboard on the layer's editor whenever nothing else needs
+it. "Home" is the file browser's search (`BROWSER_SEARCH_ID`) while the browser is open, otherwise
+the focused layer's main editor: each registers with `registerHomeEditor(instanceId, view)` in
+`stores/editorRegistry.ts` (the Hydra patch, the Poiesis text, the Poiesis config in `main` only).
+`focusHome()` runs after a click on anything that isn't a text field, a select or the editor
+itself (buttons, sliders, tabs, monitors, empty space), after a select changes, when the focus
+falls to the page (the browser, a rename box or the close prompt goes away), and when the
+focused layer, the browser's open state or Poiesis's surface (`surface.ts`) changes. It leaves
+the close confirmation alone while it's open.
+
 ### Fonts (`utils/fonts.ts`, `components/common/FontSelect.tsx`)
 
 Font pickers list Pomegranate's bundled Monaspace faces (`BUNDLED_FONTS`), the generic families

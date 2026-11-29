@@ -1,4 +1,5 @@
 import { KeyboardEvent, useEffect, useRef, useState } from 'react'
+import { BROWSER_SEARCH_ID } from '@renderer/utils/editorFocus'
 import {
   useConfigDirectoryStore,
   useWorkingDirectoryStore
@@ -339,6 +340,7 @@ function FileBrowser({
 
         <input
           ref={searchRef}
+          id={BROWSER_SEARCH_ID}
           type="text"
           value={query}
           onChange={(event) => {

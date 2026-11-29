@@ -14,6 +14,7 @@ import { HydraState } from '../store'
 import { WorkspaceProps } from '@renderer/sources/types'
 import run, { formatPatch, previewPatch, runFocused } from '@renderer/utils/actions/run'
 import { registerEditorView } from '../editorViews'
+import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
@@ -237,6 +238,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
 
       viewRef.current = view
       const unregister = isPerformance ? undefined : registerEditorView(instanceId, view)
+      const unregisterHome = isPerformance ? undefined : registerHomeEditor(instanceId, view)
       if (!isPerformance) void validateLayer(instanceId)
 
       // Main editor publishes the first visible character so performance views can follow it.
@@ -252,6 +254,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
       return () => {
         view.scrollDOM.removeEventListener('scroll', handleScroll)
         unregister?.()
+        unregisterHome?.()
         view.destroy()
         viewRef.current = null
       }

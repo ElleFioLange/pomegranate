@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react'
+import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
@@ -15,9 +16,11 @@ import { PoiesisState } from '@renderer/sources/poiesis/store'
 
 interface ConfigEditorProps {
   instanceId: string
+  /** Only the main editor is where typing goes; overlays show the config read-only in spirit */
+  environment?: 'main' | 'performance' | 'preview'
 }
 
-export default function ConfigEditor({ instanceId }: ConfigEditorProps) {
+export default function ConfigEditor({ instanceId, environment }: ConfigEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
@@ -206,6 +209,7 @@ export default function ConfigEditor({ instanceId }: ConfigEditorProps) {
     })
 
     viewRef.current = view
+    const unregisterHome = environment === 'main' ? registerHomeEditor(instanceId, view) : undefined
 
     // Extract initial keys
     // if (onTopLevelKeysChange) {
@@ -215,6 +219,7 @@ export default function ConfigEditor({ instanceId }: ConfigEditorProps) {
 
     // Cleanup
     return () => {
+      unregisterHome?.()
       view.destroy()
       viewRef.current = null
     }

@@ -9,7 +9,7 @@ import { fontStack } from '@renderer/utils/fonts'
 import { AudioManager } from '@renderer/sources/poiesis/audio/AudioManager'
 import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
 import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
-import { editorRegistry } from '@renderer/stores/editorRegistry'
+import { editorRegistry, registerHomeEditor } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
@@ -107,12 +107,15 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
 
     viewRef.current = view
     editorRegistry.set(view)
+    // Only the main editor makes a view (the others show TextOverlay)
+    const unregisterHome = registerHomeEditor(instanceId, view)
     // Start with the cursor at the end of the text, ready to type
     view.dispatch({ selection: { anchor: view.state.doc.length } })
 
     // Cleanup
     return () => {
       if (editorRegistry.get() === view) editorRegistry.set(null)
+      unregisterHome()
       view.destroy()
       viewRef.current = null
     }
