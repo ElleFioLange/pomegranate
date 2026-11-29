@@ -12,6 +12,8 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '@renderer/sources/hydra/store'
 import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 import Stage from './Stage'
+import type { PoiesisState } from '@renderer/sources/poiesis/store'
+import { togglePoiesisSurface } from '@renderer/sources/poiesis/surface'
 
 const NO_EDITORS = {}
 const NO_EDITORS_ORDER: string[] = []
@@ -59,6 +61,20 @@ function BrowserButton() {
   )
 }
 
+/** Always there on the Poiesis layer, top right: Cmd+L does the same */
+function SurfaceButton({ instance }: { instance: ActiveSource<PoiesisState> }) {
+  const openSurface = instance.useStore((state) => state.openSurface)
+  return (
+    <button
+      className="h-5 px-2 py-0 text-xs border-stone-600"
+      onClick={togglePoiesisSurface}
+      title="Switch between the text and its config (⌘L)"
+    >
+      {openSurface === 'poiesis' ? 'switch to config' : 'switch to poiesis'}
+    </button>
+  )
+}
+
 function PlayButton() {
   return (
     <button
@@ -86,6 +102,7 @@ export default function Workspace() {
   )
 
   const isHydra = focusedSurface?.manifest.id === 'hydra'
+  const isPoiesis = focusedSurface?.manifest.id === 'poiesis'
 
   return (
     <div className="size-full flex flex-col">
@@ -96,6 +113,9 @@ export default function Workspace() {
           focusedSurface && !previewActive ? (
             <>
               {isHydra && <BrowserButton />}
+              {isPoiesis && (
+                <SurfaceButton instance={focusedSurface as ActiveSource<PoiesisState>} />
+              )}
               <PlayButton />
             </>
           ) : null

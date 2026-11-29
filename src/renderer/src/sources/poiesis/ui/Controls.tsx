@@ -8,7 +8,7 @@ const ALIGNMENTS: TextAlign[] = ['left', 'center', 'right']
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { openSurface, setOpenSurface, textStyle, setTextStyle } = instance.useStore()
+  const { textStyle, setTextStyle } = instance.useStore()
 
   const handleOpen = async () => {
     const { openConfig } = instance.useStore.getState()
@@ -81,9 +81,6 @@ export default function Controls({ instanceId }: UIProps) {
         </div>
       </div>
       <div className="flex gap-2 mt-2">
-        <button onClick={() => setOpenSurface(openSurface === 'poiesis' ? 'config' : 'poiesis')}>
-          {openSurface}
-        </button>
         <button onClick={handleOpen}>Open config</button>
       </div>
     </div>

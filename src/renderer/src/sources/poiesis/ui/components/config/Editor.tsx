@@ -5,6 +5,7 @@ import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
 import { yaml } from '@codemirror/lang-yaml'
 import { foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
+import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { tags } from '@lezer/highlight'
 import * as jsyaml from 'js-yaml'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
@@ -181,7 +182,7 @@ export default function ConfigEditor({ instanceId }: ConfigEditorProps) {
         syntaxHighlighting(highlightStyle),
         EditorView.lineWrapping,
         history(),
-        keymap.of([...defaultKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
+        keymap.of([surfaceKey, ...defaultKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const newValue = update.state.doc.toString()

@@ -10,6 +10,7 @@ import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
 import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
 import { editorRegistry } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
+import { surfaceKey } from '@renderer/sources/poiesis/surface'
 
 // Where each line sits in the editor for each alignment
 const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -80,7 +81,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         poiesisTheme,
         EditorView.lineWrapping,
         history(),
-        keymap.of(defaultKeymap),
+        keymap.of([surfaceKey, ...defaultKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const newValue = update.state.doc.toString()

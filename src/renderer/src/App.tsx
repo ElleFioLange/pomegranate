@@ -13,6 +13,7 @@ import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { useWorkingDirectoryStore } from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
+import { togglePoiesisSurface } from './sources/poiesis/surface'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 
 function App(): React.JSX.Element {
@@ -104,6 +105,9 @@ function App(): React.JSX.Element {
       useSourcesStore.getState().togglePoiesis()
     )
 
+    // Cmd+L: the Poiesis layer between its text and its config
+    const unsubPoiesisSurface = window.api.actions.onTogglePoiesisSurface(togglePoiesisSurface)
+
     // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer
     const unsubMixerToggle = window.api.actions.onToggleMixerChannel((channel) => {
       const { focused } = useSourcesStore.getState()
@@ -115,6 +119,7 @@ function App(): React.JSX.Element {
     return () => {
       navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)
       unsubMixerToggle()
+      unsubPoiesisSurface()
       unsubPerformance()
       unsubActions()
       unsubPreview()

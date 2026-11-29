@@ -183,6 +183,12 @@ const api = {
       ipcRenderer.on('poiesis:toggle', handler)
       return () => ipcRenderer.removeListener('poiesis:toggle', handler)
     },
+    /** Cmd+L: the Poiesis layer between its text and its config */
+    onTogglePoiesisSurface: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('poiesis:surface', handler)
+      return () => ipcRenderer.removeListener('poiesis:surface', handler)
+    },
     onTogglePreview: (callback: () => void): (() => void) => {
       const handler = (): void => callback()
       ipcRenderer.on('preview:toggle', handler)

@@ -1,0 +1,29 @@
+import { useSourcesStore } from '@renderer/stores/useSourcesStore'
+import { ActiveSource } from '@renderer/sources/types'
+import type { PoiesisState } from './store'
+
+// The Poiesis editors bind Cmd+L themselves (CodeMirror would select the line), and the app menu
+// may fire for the same key press; whichever comes second within this window is skipped.
+const SAME_PRESS_MS = 150
+let lastToggle = -Infinity
+
+/** Cmd/Ctrl+L and the header button: switch the focused Poiesis layer between text and config. */
+export function togglePoiesisSurface(): void {
+  const now = performance.now()
+  if (now - lastToggle < SAME_PRESS_MS) return
+  lastToggle = now
+  const { active, focused } = useSourcesStore.getState()
+  const source = focused ? active[focused] : undefined
+  if (source?.manifest.id !== 'poiesis') return
+  const { openSurface, setOpenSurface } = (source as ActiveSource<PoiesisState>).useStore.getState()
+  setOpenSurface(openSurface === 'poiesis' ? 'config' : 'poiesis')
+}
+
+/** For the editors' keymaps: Mod-l switches surface instead of selecting the line */
+export const surfaceKey = {
+  key: 'Mod-l',
+  run: () => {
+    togglePoiesisSurface()
+    return true
+  }
+}

@@ -181,6 +181,11 @@ function createMenu(): void {
           }
         },
         {
+          label: 'Switch Poiesis Text / Config',
+          accelerator: 'CmdOrCtrl+L',
+          click: () => mainWindowRef?.webContents.send('poiesis:surface')
+        },
+        {
           label: 'Toggle Preview',
           accelerator: 'CmdOrCtrl+Alt+P',
           click: () => {

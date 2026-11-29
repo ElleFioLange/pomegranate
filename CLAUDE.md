@@ -80,6 +80,10 @@ on `main` for it.
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
   controls and saved in sessions. `TextOverlay` (performance/preview) applies all four; the main
   editor applies font, alignment and background through CSS variables and stays at 24px.
+  **Cmd+L** (Window menu → `poiesis:surface` IPC, and bound in both Poiesis editors ahead of
+  CodeMirror's select-line) and the editor header's always-present **switch to config / switch to
+  poiesis** button call `togglePoiesisSurface` (`surface.ts`), which flips `openSurface` on the
+  focused Poiesis layer.
 
 ### Electron Process Architecture
 
