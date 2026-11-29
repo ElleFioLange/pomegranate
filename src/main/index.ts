@@ -14,7 +14,6 @@ import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 const settingsManager = getSettingsManager()
 
 let mainWindowRef: BrowserWindow | null = null
-let settingsWindowRef: BrowserWindow | null = null
 let performanceWindowRef: BrowserWindow | null = null
 
 function createMenu(): void {
@@ -28,12 +27,6 @@ function createMenu(): void {
             label: app.name,
             submenu: [
               { role: 'about' as const },
-              { type: 'separator' as const },
-              {
-                label: 'Settings...',
-                accelerator: 'CmdOrCtrl+,',
-                click: () => createSettingsWindow()
-              },
               { type: 'separator' as const },
               { role: 'services' as const },
               { type: 'separator' as const },
@@ -109,13 +102,7 @@ function createMenu(): void {
           : [
               { role: 'delete' as const },
               { type: 'separator' as const },
-              { role: 'selectAll' as const },
-              { type: 'separator' as const },
-              {
-                label: 'Settings...',
-                accelerator: 'CmdOrCtrl+,',
-                click: () => createSettingsWindow()
-              }
+              { role: 'selectAll' as const }
             ])
       ]
     },
@@ -325,39 +312,6 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
-}
-
-function createSettingsWindow(): void {
-  // Don't create duplicate windows
-  if (settingsWindowRef && !settingsWindowRef.isDestroyed()) {
-    settingsWindowRef.focus()
-    return
-  }
-
-  const settingsWindow = new BrowserWindow({
-    width: 600,
-    height: 400,
-    title: 'Settings',
-    resizable: false,
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
-    }
-  })
-
-  settingsWindowRef = settingsWindow
-
-  // Load settings HTML
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    settingsWindow.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/settings.html`)
-  } else {
-    settingsWindow.loadFile(join(__dirname, '../renderer/settings.html'))
-  }
-
-  // Cleanup on close
-  settingsWindow.on('closed', () => {
-    settingsWindowRef = null
-  })
 }
 
 // This method will be called when Electron has finished

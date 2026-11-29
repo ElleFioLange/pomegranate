@@ -71,7 +71,7 @@ on `main` for it.
   editor, `AudioManager` (multichannel capture via audify in the main process), and the Mallet MIDI
   keyboard (`mallet/`, mounted through `Background`). It is on by default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
-  imported, and Settings shows nothing. Its config schema still accepts the old `ableton:` keys so
+  imported. There is no Settings window (Cmd+, was removed). Its config schema still accepts the old `ableton:` keys so
   existing configs parse, but nothing acts on them. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
   config IPC in main/preload.
@@ -347,7 +347,7 @@ Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEG
 Open dialog accepts both extensions); saving writes the new format.
 
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
-folder is `Pomegranate` and settings live in `pomegranate-settings.json`; nothing is carried over
+folder is `Pomegranate` and settings (only `workingDirectory` and audio, no UI) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
 
 ### Sources Store (`src/renderer/src/stores/useSourcesStore.ts`)
