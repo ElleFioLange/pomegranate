@@ -86,6 +86,10 @@ on `main` for it.
   CodeMirror's select-line) and the editor header's always-present **switch to config / switch to
   poiesis** button call `togglePoiesisSurface` (`surface.ts`), which flips `openSurface` on the
   focused Poiesis layer.
+  Switching to Poiesis (`focus.ts`, a `useSourcesStore` subscription) hides the file browser if a
+  config is open (`hasConfig`: a path or any config text) and opens the config browser if not.
+  The main text editor takes the focus (cursor at the end) whenever it shows with the browser
+  closed, so you can type at once, or pick a config from the focused search first.
   Two mixer channels: **text** (the main overlay, keyed by the instance id; the label comes from
   `manifest.editorLabel`) and **config** (an extra overlay keyed `${instanceId}/config`, off by
   default). Extra overlays (`graphics/overlayIds.ts`: `overlayId`, `splitOverlayId`,

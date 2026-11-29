@@ -11,6 +11,7 @@ import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
 import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
 import { editorRegistry } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
+import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 
 // Where each line sits in the editor for each alignment
@@ -106,6 +107,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
 
     viewRef.current = view
     editorRegistry.set(view)
+    // Start with the cursor at the end of the text, ready to type
+    view.dispatch({ selection: { anchor: view.state.doc.length } })
 
     // Cleanup
     return () => {
@@ -115,6 +118,16 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []) // Only run once on mount
+
+  // In the main editor, take the focus whenever it shows and the file browser isn't over it
+  // (switching to Poiesis or to the text, or after picking a config), so typing goes straight in
+  const browserOpen = useBrowserStore((state) => state.open)
+  useEffect(() => {
+    if (environment !== 'main' || browserOpen) return
+    // After whatever had the focus (the previous editor, the browser) has gone
+    const frame = requestAnimationFrame(() => viewRef.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [environment, browserOpen])
 
   // Update editor content when poiesis changes from outside
   useEffect(() => {
