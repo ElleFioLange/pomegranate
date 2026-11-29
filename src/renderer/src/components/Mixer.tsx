@@ -258,7 +258,12 @@ function Presets({ mix, onRecall }: PresetsProps) {
   return (
     <>
       <div className="flex justify-between items-center gap-2 my-1">
-        <span className="font-bold text-sm">PRESETS</span>
+        <span className="flex gap-2">
+          <span className="font-bold text-sm">PRESETS</span>
+          <button onClick={() => savePreset(mix)} title="Save the current mix as a new preset">
+            + save
+          </button>
+        </span>
         <label
           className="flex items-center gap-2"
           title="Crossfade time for recalling presets on the live mix and for send to live"
@@ -294,9 +299,6 @@ function Presets({ mix, onRecall }: PresetsProps) {
             </button>
           </div>
         ))}
-        <button onClick={() => savePreset(mix)} title="Save the current mix as a new preset">
-          + save
-        </button>
       </div>
     </>
   )
