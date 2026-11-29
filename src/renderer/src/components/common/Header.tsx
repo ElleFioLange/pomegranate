@@ -88,7 +88,7 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
       )}
       {closable && (
         <button
-          className="text-xs border-none bg-transparent opacity-0 group-hover:opacity-100 text-stone-400 hover:bg-transparent hover:text-highlight leading-none px-0.5 -mt-px"
+          className="text-xs border-none bg-transparent text-stone-400 hover:bg-transparent hover:text-highlight leading-none px-0.5 -mt-px"
           onClick={handleClose}
           title="Close layer"
         >
