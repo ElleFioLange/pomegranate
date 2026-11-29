@@ -29,7 +29,8 @@ export class SettingsManager {
       // Merge with defaults to ensure all fields exist
       this.settings = {
         workingDirectory:
-          typeof parsed.workingDirectory === 'string' ? parsed.workingDirectory : null
+          typeof parsed.workingDirectory === 'string' ? parsed.workingDirectory : null,
+        configDirectory: typeof parsed.configDirectory === 'string' ? parsed.configDirectory : null
       }
 
       console.log('Settings loaded:', this.settings)

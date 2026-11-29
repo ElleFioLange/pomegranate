@@ -5,7 +5,7 @@ import { usePreviewStore } from '@renderer/stores/usePreviewStore'
 import PreviewStage from './PreviewStage'
 import { runFocused } from '@renderer/utils/actions/run'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
-import FileSystem from './FileSystem'
+import { ConfigBrowser, PatchBrowser } from './FileSystem'
 import PreviewPip from '@renderer/sources/hydra/ui/PreviewPip'
 import ValidityIndicator from '@renderer/sources/hydra/ui/ValidityIndicator'
 import { ActiveSource } from '@renderer/sources/types'
@@ -53,7 +53,7 @@ function BrowserButton() {
     <button
       className={`h-5 px-2 py-0 text-xs border-stone-600 ${open ? 'bg-highlight border-highlight text-stone-50' : ''}`}
       onClick={toggle}
-      title={`${open ? 'Hide' : 'Show'} the file browser (Cmd+O)`}
+      title={`${open ? 'Hide' : 'Show'} the file browser (Cmd+O): patches here, configs on Poiesis`}
       aria-pressed={open}
     >
       files
@@ -112,7 +112,7 @@ export default function Workspace() {
         actions={
           focusedSurface && !previewActive ? (
             <>
-              {isHydra && <BrowserButton />}
+              {(isHydra || isPoiesis) && <BrowserButton />}
               {isPoiesis && (
                 <SurfaceButton instance={focusedSurface as ActiveSource<PoiesisState>} />
               )}
@@ -156,7 +156,10 @@ export default function Workspace() {
               {isHydra ? <PreviewPip instanceId={focusedSurface.instanceId} /> : null}
 
               {isHydra && browserOpen ? (
-                <FileSystem instance={focusedSurface as ActiveSource<HydraState>} />
+                <PatchBrowser instance={focusedSurface as ActiveSource<HydraState>} />
+              ) : null}
+              {isPoiesis && browserOpen ? (
+                <ConfigBrowser instance={focusedSurface as ActiveSource<PoiesisState>} />
               ) : null}
             </>
           )}

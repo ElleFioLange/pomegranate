@@ -4,7 +4,7 @@ import { useSourcesStore } from './useSourcesStore'
 import { useBrowserStore } from './useBrowserStore'
 import { MixerParams, useGraphicsStore } from './useGraphicsStore'
 import { MixSnapshot, MixerPreset, mergeOrder, useMixerPresetsStore } from './useMixerPresetsStore'
-import { useWorkingDirectoryStore } from './useWorkingDirectoryStore'
+import { useConfigDirectoryStore, useWorkingDirectoryStore } from './useWorkingDirectoryStore'
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
 import { v4 as uuid } from 'uuid'
@@ -29,6 +29,9 @@ type LlyFile = {
   workingDirectory: string | null
   /** Files opened from outside the working directory, listed in the browser */
   extraFiles: string[]
+  /** The Poiesis config folder, and configs opened from elsewhere */
+  configDirectory: string | null
+  configExtraFiles: string[]
   focused: string | null
   layers: LlyLayer[]
   mixer: LlyMix
@@ -110,6 +113,8 @@ export function serializeSession(): LlyFile {
     version: VERSION,
     workingDirectory: useWorkingDirectoryStore.getState().directory,
     extraFiles: useWorkingDirectoryStore.getState().extraFiles,
+    configDirectory: useConfigDirectoryStore.getState().directory,
+    configExtraFiles: useConfigDirectoryStore.getState().extraFiles,
     focused: focused ? (toFile(focused) ?? null) : null,
     layers,
     mixer: remapMix(live, toFile),
@@ -196,6 +201,13 @@ export async function restoreSession(content: string): Promise<void> {
   useWorkingDirectoryStore
     .getState()
     .setExtraFiles(extraFiles.filter((path): path is string => typeof path === 'string'))
+
+  const configDirectory = str(file.configDirectory)
+  if (configDirectory) await useConfigDirectoryStore.getState().setDirectory(configDirectory)
+  const configExtraFiles = Array.isArray(file.configExtraFiles) ? file.configExtraFiles : []
+  useConfigDirectoryStore
+    .getState()
+    .setExtraFiles(configExtraFiles.filter((path): path is string => typeof path === 'string'))
 
   const focused = str(file.focused)
   const focusedId = focused ? toInstance(focused) : undefined

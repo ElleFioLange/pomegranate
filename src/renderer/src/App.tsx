@@ -10,7 +10,10 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
-import { useWorkingDirectoryStore } from './stores/useWorkingDirectoryStore'
+import {
+  useConfigDirectoryStore,
+  useWorkingDirectoryStore
+} from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
@@ -38,6 +41,8 @@ function App(): React.JSX.Element {
 
     // List the working directory's .js files for the file browser
     void useWorkingDirectoryStore.getState().load()
+    // and the Poiesis config folder's .yaml files
+    void useConfigDirectoryStore.getState().load()
 
     // Register the mixer's sources (Hydra, plus Poiesis when enabled)
     loadSources()

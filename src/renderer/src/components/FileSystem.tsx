@@ -1,8 +1,13 @@
 import { KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { useWorkingDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
+import {
+  useConfigDirectoryStore,
+  useWorkingDirectoryStore
+} from '@renderer/stores/useWorkingDirectoryStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '@renderer/sources/hydra/store'
+import type { PoiesisState } from '@renderer/sources/poiesis/store'
+import { openConfigFile, openConfigFromAnywhere } from '@renderer/sources/poiesis/openConfig'
 import { openPatchFile, openPatchFromAnywhere } from '@renderer/utils/actions/openPatch'
 import { useSessionStore } from '@renderer/stores/useSessionStore'
 import {
@@ -39,20 +44,79 @@ function matches(path: string, query: string): boolean {
     .every((word) => haystack.includes(word))
 }
 
-/**
- * File browser over the focused Hydra patch (Cmd+O). Lists every .js file in the working
- * directory, then files opened from other folders this session; picking one opens it in the layer
- * and hides the browser. Open file, Open folder and Open session sit under the folder name. The background is
- * transparent so a running patch stays visible. The list refreshes when the window regains focus.
- * Hovering a file runs it in a small hidden Hydra instance and shows it in a card beside the list.
- * A search box at the top filters the list and has focus whenever the browser opens, in an
- * existing layer or a new one: Up and Down pick a file, Enter opens it, Escape clears the search
- * and then hides the browser.
- */
-export default function FileSystem({ instance }: { instance: ActiveSource<HydraState> }) {
-  const { directory, files, truncated, extraFiles, choose, refresh } = useWorkingDirectoryStore()
-  const setOpen = useBrowserStore((state) => state.setOpen)
+type FileBrowserProps = {
+  /** The layer it opens files in; the search refocuses when this changes */
+  instanceId: string
+  useFolder: typeof useWorkingDirectoryStore
+  /** The file the layer has open, marked in the list */
+  currentPath: string | null
+  /** "patch" or "config", for labels */
+  noun: string
+  /** What the folder lists, e.g. ".js" */
+  extensions: string
+  open: (path: string) => Promise<boolean>
+  openElsewhere: () => Promise<boolean>
+  /** Hover a file to run it in a card (Hydra patches) */
+  hoverPreview: boolean
+}
+
+/** The file browser over the focused Hydra patch: its .js patches */
+export function PatchBrowser({ instance }: { instance: ActiveSource<HydraState> }) {
   const currentPath = instance.useStore((state) => state.shaderPath)
+  return (
+    <FileBrowser
+      instanceId={instance.instanceId}
+      useFolder={useWorkingDirectoryStore}
+      currentPath={currentPath}
+      noun="patch"
+      extensions=".js"
+      open={openPatchFile}
+      openElsewhere={openPatchFromAnywhere}
+      hoverPreview
+    />
+  )
+}
+
+/** The file browser over Poiesis: its .yaml configs, from their own folder */
+export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisState> }) {
+  const currentPath = instance.useStore((state) => state.configPath)
+  return (
+    <FileBrowser
+      instanceId={instance.instanceId}
+      useFolder={useConfigDirectoryStore}
+      currentPath={currentPath}
+      noun="config"
+      extensions=".yaml"
+      open={(path) => openConfigFile(instance, path)}
+      openElsewhere={() => openConfigFromAnywhere(instance)}
+      hoverPreview={false}
+    />
+  )
+}
+
+/**
+ * File browser over the focused layer (Cmd+O): Hydra patches from the working directory, or
+ * Poiesis configs from the config folder. Lists every matching file in the folder, then files
+ * opened from other folders this session; picking one opens it in the layer and hides the
+ * browser. Open file, Open folder and Open session sit under the folder name. The background is
+ * transparent so the layer stays visible. The list refreshes when the window regains focus.
+ * For patches, hovering a file runs it in a small hidden Hydra instance and shows it in a card
+ * beside the list. A search box at the top filters the list and has focus whenever the browser
+ * opens, in an existing layer or a new one: Up and Down pick a file, Enter opens it, Escape clears
+ * the search and then hides the browser.
+ */
+function FileBrowser({
+  instanceId,
+  useFolder,
+  currentPath,
+  noun,
+  extensions,
+  open,
+  openElsewhere: openFromAnywhere,
+  hoverPreview
+}: FileBrowserProps) {
+  const { directory, files, truncated, extraFiles, choose, refresh } = useFolder()
+  const setOpen = useBrowserStore((state) => state.setOpen)
 
   useEffect(() => {
     const onFocus = () => void refresh()
@@ -72,11 +136,13 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     setCard(null)
   }
   useEffect(() => {
+    if (!hoverPreview) return
     prepareHoverPreview()
     return clearHover
-  }, [])
+  }, [hoverPreview])
 
   const hover = (path: string, name: string, row: HTMLElement) => {
+    if (!hoverPreview) return
     window.clearTimeout(hoverTimer.current)
     hoverTimer.current = window.setTimeout(async () => {
       const outer = outerRef.current?.getBoundingClientRect()
@@ -118,17 +184,17 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
     // After the layer's editor has mounted, so it can't take the focus back
     const frame = requestAnimationFrame(() => searchRef.current?.focus())
     return () => cancelAnimationFrame(frame)
-  }, [instance.instanceId])
+  }, [instanceId])
 
   const folderName = directory?.split(/[\\/]/).filter(Boolean).at(-1) ?? directory
 
   const select = async (path: string) => {
     clearHover()
-    if (await openPatchFile(path)) setOpen(false)
+    if (await open(path)) setOpen(false)
   }
 
   const openElsewhere = async () => {
-    if (await openPatchFromAnywhere()) setOpen(false)
+    if (await openFromAnywhere()) setOpen(false)
   }
 
   // What the search leaves, in list order: working-folder files, then files from other folders
@@ -228,7 +294,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
         className="pointer-events-auto w-80 max-w-full max-h-full min-h-0 flex flex-col gap-2 font-neon"
       >
         <div className={`flex items-center gap-2 text-xs px-2 py-1 ${STRIP}`}>
-          <span className="font-bold text-sm shrink-0">FILES</span>
+          <span className="font-bold text-sm shrink-0">{noun.toUpperCase()}S</span>
           <span className="truncate grow text-stone-300" title={directory ?? undefined}>
             {folderName ?? 'No folder open'}
           </span>
@@ -251,11 +317,15 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           <button
             className={STRIP}
             onClick={() => void openElsewhere()}
-            title="Open a .js file from any folder in this layer. Files from outside this folder are added to the list for this session."
+            title={`Open a ${extensions} ${noun} from any folder. Files from outside this folder are added to the list for this session.`}
           >
             Open file
           </button>
-          <button className={STRIP} onClick={() => void choose()} title="Change the working folder">
+          <button
+            className={STRIP}
+            onClick={() => void choose()}
+            title={`Change the folder ${noun}s are listed from`}
+          >
             Open folder
           </button>
           <button
@@ -276,7 +346,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
             setPicked(null)
           }}
           onKeyDown={onSearchKey}
-          placeholder="Search files"
+          placeholder={`Search ${noun}s`}
           aria-label="Search files"
           spellCheck={false}
           className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-highlight outline-none text-stone-100 placeholder:text-stone-500`}
@@ -284,11 +354,11 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
 
         {directory === null ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
-            Open a folder to list its .js patches.
+            Open a folder to list its {extensions} {noun}s.
           </span>
         ) : files.length === 0 ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
-            No .js files in this folder.
+            No {extensions} files in this folder.
           </span>
         ) : shownFiles.length === 0 ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>

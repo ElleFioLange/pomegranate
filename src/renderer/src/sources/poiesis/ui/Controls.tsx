@@ -10,11 +10,6 @@ export default function Controls({ instanceId }: UIProps) {
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
   const { textStyle, setTextStyle } = instance.useStore()
 
-  const handleOpen = async () => {
-    const { openConfig } = instance.useStore.getState()
-    await openConfig()
-  }
-
   return (
     <div className="px-4 pb-4 text-xs flex flex-col gap-1 font-neon">
       <div className="flex justify-between items-center my-1">
@@ -79,9 +74,6 @@ export default function Controls({ instanceId }: UIProps) {
             {textStyle.background ? 'on' : 'off'}
           </button>
         </div>
-      </div>
-      <div className="flex gap-2 mt-2">
-        <button onClick={handleOpen}>Open config</button>
       </div>
     </div>
   )

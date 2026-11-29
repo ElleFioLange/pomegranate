@@ -4,6 +4,7 @@ import jsyaml from 'js-yaml'
 import { ConfigFlags, ConfigurationJSON } from '@renderer/sources/poiesis/lib/config'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
+import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
 import { KeywordShaderManager } from './lib/KeywordShaderManager'
 // import { useHydraStore } from './useHydraStore'
 // import parseInput, { ParseAbletonResult } from '@renderer/sources/poiesis/lib/keyRegex'
@@ -72,7 +73,10 @@ export interface PoiesisState extends SourceState {
   setParsedConfig: (parsedConfig: ConfigurationJSON) => void
   saveConfig: () => Promise<void>
   saveConfigAs: () => Promise<void>
-  openConfig: () => Promise<void>
+  /** Asks for a config file; returns its path if one opened */
+  openConfig: () => Promise<string | null>
+  /** Uses a config file's text; returns whether it parsed */
+  loadConfig: (content: string, path: string) => boolean
   newConfig: () => void
   setConfigPath: (path: string | null) => void
   setConfigName: (name: string | null) => void
@@ -177,6 +181,7 @@ export const createPoiesisStore = (instanceId: string) => {
               .at(-1)
               ?.replace(/\.[^.]+$/, '') ?? null
           set({ configPath: result.path ?? null, configName: name, error: null })
+          void useConfigDirectoryStore.getState().refresh()
         } else if (result.error && result.error !== 'No file selected') {
           set({ error: result.error })
         }
@@ -188,28 +193,39 @@ export const createPoiesisStore = (instanceId: string) => {
     openConfig: async () => {
       try {
         const result = await window.api.config.open()
-        if (!result.success || !result.content || !result.path) return
-        const name =
-          result.path
-            .split('/')
-            .at(-1)
-            ?.replace(/\.[^.]+$/, '') ?? null
-        const { parsedConfig, flags, err } = parseConfig(result.content)
+        if (!result.success || result.content === undefined || !result.path) return null
+        return get().loadConfig(result.content, result.path) ? result.path : null
+      } catch (err) {
+        set({ error: err instanceof Error ? err.message : 'Failed to open config file' })
+        return null
+      }
+    },
+
+    loadConfig: (content, path) => {
+      const name =
+        path
+          .split(/[\\/]/)
+          .at(-1)
+          ?.replace(/\.[^.]+$/, '') ?? null
+      try {
+        const { parsedConfig, flags, err } = parseConfig(content)
         if (err) throw err
         set({
-          config: result.content,
+          config: content,
           parsedConfig,
           configFlags: flags,
-          configPath: result.path,
+          configPath: path,
           configName: name,
           isValid: true,
           error: null
         })
+        return true
       } catch (err) {
         set({
           error: err instanceof Error ? err.message : 'Failed to open config file',
           isValid: false
         })
+        return false
       }
     },
 

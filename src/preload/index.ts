@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { FolderKind } from '../types/settings'
 import type { AudioDevice, AudioCaptureStatus, AudioBufferData } from '../types/audio'
 
 /**
@@ -34,7 +35,11 @@ const api = {
     saveAs: (content: string): Promise<{ success: boolean; path?: string; error?: string }> =>
       ipcRenderer.invoke('config:saveAs', content),
     open: (): Promise<{ success: boolean; content?: string; path?: string; error?: string }> =>
-      ipcRenderer.invoke('config:open')
+      ipcRenderer.invoke('config:open'),
+    read: (
+      path: string
+    ): Promise<{ success: boolean; content?: string; path?: string; error?: string }> =>
+      ipcRenderer.invoke('config:read', path)
   },
 
   // ============================================================================
@@ -89,20 +94,23 @@ const api = {
   // ============================================================================
   // Working Directory API (file browser)
   // ============================================================================
+  // `kind` picks the patch folder (default) or the Poiesis config folder
   workingDirectory: {
-    /** The saved working directory, or where Pomegranate was launched from, or null */
-    get: (): Promise<string | null> => ipcRenderer.invoke('workdir:get'),
+    /** The saved folder (configs: else the working directory; patches: else where Pomegranate was launched from), or null */
+    get: (kind?: FolderKind): Promise<string | null> => ipcRenderer.invoke('workdir:get', kind),
     /** Pick a folder; returns it, or null if cancelled */
-    open: (): Promise<string | null> => ipcRenderer.invoke('workdir:open'),
+    open: (kind?: FolderKind): Promise<string | null> => ipcRenderer.invoke('workdir:open', kind),
     /** Switch to a known folder; returns it, or null if it no longer exists */
-    set: (directory: string): Promise<string | null> =>
-      ipcRenderer.invoke('workdir:set', directory),
+    set: (directory: string, kind?: FolderKind): Promise<string | null> =>
+      ipcRenderer.invoke('workdir:set', directory, kind),
+    /** Patches: .js files; configs: .yaml and .yml */
     list: (
-      directory: string
+      directory: string,
+      kind?: FolderKind
     ): Promise<{
       files: { name: string; path: string; relativePath: string }[]
       truncated: boolean
-    }> => ipcRenderer.invoke('workdir:list', directory)
+    }> => ipcRenderer.invoke('workdir:list', directory, kind)
   },
 
   // ============================================================================

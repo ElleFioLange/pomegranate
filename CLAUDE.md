@@ -335,7 +335,7 @@ area and the monitors everything under it.
   calls `AudioManager.switchDevice`.
 - **Stage.tsx** - Scaled replica of the performance window for a compositor + editor overlays;
   used by `PreviewStage` and `ProgramMonitor`
-- **FileSystem.tsx** - File browser overlaid on the focused Hydra patch with a transparent
+- **FileSystem.tsx** - File browser overlaid on the focused Hydra patch or Poiesis, with a transparent
   background (`useBrowserStore.open`; toggled by the header's **files** button or **Cmd+O**). Lists
   every `.js` file in the working directory (`useWorkingDirectoryStore`; main-process `workdir:*`
   IPC, saved in settings as `workingDirectory`). Skips hidden folders and `node_modules`; refreshes
@@ -350,6 +350,14 @@ area and the monitors everything under it.
   a card beside the list. A search box above the list filters it (every word, any order) and is
   focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P, macOS only since elsewhere those are New Layer and Toggle Poiesis) pick a file,
   Enter opens it, Escape clears the search and then hides the browser.
+  `FileBrowser` is shared by `PatchBrowser` (Hydra: `.js`, hover previews) and `ConfigBrowser`
+  (Poiesis: `.yaml`/`.yml` configs, opened with `sources/poiesis/openConfig.ts`, no previews).
+  Both stores come from `createDirectoryStore(kind)` in `useWorkingDirectoryStore.ts`
+  (`useWorkingDirectoryStore` for patches, `useConfigDirectoryStore` for configs); every
+  `workdir:*` call takes a `FolderKind` (`'patches'` default, `'configs'`). The config folder is
+  saved as `configDirectory` and falls back to the working directory until one is picked;
+  sessions keep `configDirectory` and `configExtraFiles` too. Configs open via `config:read` and
+  the store's `loadConfig(content, path)`.
 
 ### Layers
 
@@ -374,7 +382,7 @@ Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEG
 Open dialog accepts both extensions); saving writes the new format.
 
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
-folder is `Pomegranate` and settings (only `workingDirectory`, no UI or IPC; the main process reads it) live in `pomegranate-settings.json`; nothing is carried over
+folder is `Pomegranate` and settings (only `workingDirectory` and `configDirectory`, no UI or IPC; the main process reads them) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
 
 ### Sources Store (`src/renderer/src/stores/useSourcesStore.ts`)

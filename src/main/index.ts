@@ -8,6 +8,7 @@ import { getSettingsManager } from './settings/manager'
 import { getAudifyCapture } from './audio/audify-capture'
 import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
+import type { FolderKind } from '../types/settings'
 
 // Initialize settings manager
 const settingsManager = getSettingsManager()
@@ -547,31 +548,51 @@ function setupIPCHandlers(): void {
   // ============================================================================
   // Working Directory (file browser)
   // ============================================================================
-  ipcMain.handle('workdir:get', workingFolder)
+  // Each takes the kind of folder: Hydra patches, or Poiesis configs
+  ipcMain.handle('workdir:get', (_, kind: FolderKind = 'patches') =>
+    kind === 'configs' ? configFolder() : workingFolder()
+  )
 
   // File server: its address, and the files imported into it
   ipcMain.on('fileServer:url', (event) => {
     event.returnValue = fileServerUrl()
   })
 
-  ipcMain.handle('workdir:open', async (): Promise<string | null> => {
-    const result = await dialog.showOpenDialog(mainWindowRef!, {
-      title: 'Open Working Directory',
-      properties: ['openDirectory', 'createDirectory']
-    })
-    if (result.canceled || result.filePaths.length === 0) return null
-    const directory = result.filePaths[0]
-    await saveWorkingDirectory(directory)
-    return directory
-  })
+  ipcMain.handle(
+    'workdir:open',
+    async (_, kind: FolderKind = 'patches'): Promise<string | null> => {
+      const result = await dialog.showOpenDialog(mainWindowRef!, {
+        title: kind === 'configs' ? 'Open Config Folder' : 'Open Working Directory',
+        properties: ['openDirectory', 'createDirectory']
+      })
+      if (result.canceled || result.filePaths.length === 0) return null
+      const directory = result.filePaths[0]
+      await saveFolder(kind, directory)
+      return directory
+    }
+  )
 
-  ipcMain.handle('workdir:set', async (_, directory: string): Promise<string | null> => {
-    if (!(await isDirectory(directory))) return null
-    await saveWorkingDirectory(directory)
-    return directory
-  })
+  ipcMain.handle(
+    'workdir:set',
+    async (_, directory: string, kind: FolderKind = 'patches'): Promise<string | null> => {
+      if (!(await isDirectory(directory))) return null
+      await saveFolder(kind, directory)
+      return directory
+    }
+  )
 
-  ipcMain.handle('workdir:list', async (_, directory: string) => listJsFiles(directory))
+  ipcMain.handle('workdir:list', async (_, directory: string, kind: FolderKind = 'patches') =>
+    listFiles(directory, kind === 'configs' ? CONFIG_EXTENSIONS : PATCH_EXTENSIONS)
+  )
+
+  ipcMain.handle('config:read', async (_, path: string) => {
+    try {
+      const content = await fs.readFile(path, 'utf-8')
+      return { success: true, content, path }
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to read config' }
+    }
+  })
 
   // ============================================================================
   // Hydra File Handlers
@@ -668,7 +689,7 @@ function setupIPCHandlers(): void {
     try {
       const result = await dialog.showSaveDialog(mainWindowRef!, {
         title: 'Save Configuration File',
-        defaultPath: 'config.yaml',
+        defaultPath: join((await configFolder()) ?? '', 'config.yaml'),
         filters: [
           { name: 'YAML Files', extensions: ['yaml', 'yml'] },
           { name: 'All Files', extensions: ['*'] }
@@ -690,6 +711,7 @@ function setupIPCHandlers(): void {
     try {
       const result = await dialog.showOpenDialog(mainWindowRef!, {
         title: 'Open Configuration File',
+        defaultPath: (await configFolder()) ?? undefined,
         filters: [
           { name: 'YAML Files', extensions: ['yaml', 'yml'] },
           { name: 'All Files', extensions: ['*'] }
@@ -786,16 +808,28 @@ async function isDirectory(path: string): Promise<boolean> {
   }
 }
 
-async function saveWorkingDirectory(directory: string): Promise<void> {
-  await settingsManager.set({ ...settingsManager.get(), workingDirectory: directory })
+/** The saved config folder, or the working directory until one is picked */
+async function configFolder(): Promise<string | null> {
+  const saved = settingsManager.get().configDirectory
+  if (saved && (await isDirectory(saved))) return saved
+  return workingFolder()
 }
 
+async function saveFolder(kind: FolderKind, directory: string): Promise<void> {
+  const key = kind === 'configs' ? 'configDirectory' : 'workingDirectory'
+  await settingsManager.set({ ...settingsManager.get(), [key]: directory })
+}
+
+const PATCH_EXTENSIONS = ['.js']
+const CONFIG_EXTENSIONS = ['.yaml', '.yml']
+
 /**
- * Every .js file under a directory, skipping hidden folders and node_modules.
- * Capped in depth and count so opening a huge folder can't hang the app.
+ * Every file with one of these extensions under a directory, skipping hidden folders and
+ * node_modules. Capped in depth and count so opening a huge folder can't hang the app.
  */
-async function listJsFiles(
-  root: string
+async function listFiles(
+  root: string,
+  extensions: string[]
 ): Promise<{ files: { name: string; path: string; relativePath: string }[]; truncated: boolean }> {
   const files: { name: string; path: string; relativePath: string }[] = []
   let truncated = false
@@ -813,7 +847,7 @@ async function listJsFiles(
       const path = join(directory, entry.name)
       if (entry.isDirectory()) {
         if (!WORKDIR_SKIP.has(entry.name) && depth < WORKDIR_MAX_DEPTH) await walk(path, depth + 1)
-      } else if (entry.isFile() && entry.name.endsWith('.js')) {
+      } else if (entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext))) {
         if (files.length >= WORKDIR_MAX_FILES) {
           truncated = true
           return

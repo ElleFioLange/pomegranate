@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { FolderKind } from '../../../types/settings'
 
 export type WorkingFile = { name: string; path: string; relativePath: string }
 
@@ -9,10 +10,10 @@ export function isInside(path: string, directory: string | null): boolean {
   return path.startsWith(folder + '/') || path.startsWith(folder + '\\')
 }
 
-interface WorkingDirectoryState {
+export interface WorkingDirectoryState {
   directory: string | null
   files: WorkingFile[]
-  /** More .js files exist than the browser lists */
+  /** More files exist than the browser lists */
   truncated: boolean
   /** Files opened from outside the working directory, listed for this session only */
   extraFiles: string[]
@@ -30,48 +31,56 @@ interface WorkingDirectoryState {
   setExtraFiles: (paths: string[]) => void
 }
 
-export const useWorkingDirectoryStore = create<WorkingDirectoryState>((set, get) => ({
-  directory: null,
-  files: [],
-  truncated: false,
-  extraFiles: [],
+/** A folder the file browser lists: the patch folder or the Poiesis config folder */
+const createDirectoryStore = (kind: FolderKind) =>
+  create<WorkingDirectoryState>((set, get) => ({
+    directory: null,
+    files: [],
+    truncated: false,
+    extraFiles: [],
 
-  load: async () => {
-    const directory = await window.api.workingDirectory.get()
-    set({ directory })
-    await get().refresh()
-  },
+    load: async () => {
+      const directory = await window.api.workingDirectory.get(kind)
+      set({ directory })
+      await get().refresh()
+    },
 
-  choose: async () => {
-    const directory = await window.api.workingDirectory.open()
-    if (!directory) return
-    set({ directory })
-    await get().refresh()
-  },
+    choose: async () => {
+      const directory = await window.api.workingDirectory.open(kind)
+      if (!directory) return
+      set({ directory })
+      await get().refresh()
+    },
 
-  setDirectory: async (directory) => {
-    const found = await window.api.workingDirectory.set(directory)
-    if (!found) return
-    set({ directory: found })
-    await get().refresh()
-  },
+    setDirectory: async (directory) => {
+      const found = await window.api.workingDirectory.set(directory, kind)
+      if (!found) return
+      set({ directory: found })
+      await get().refresh()
+    },
 
-  refresh: async () => {
-    const { directory } = get()
-    if (!directory) {
-      set({ files: [], truncated: false })
-      return
-    }
-    const { files, truncated } = await window.api.workingDirectory.list(directory)
-    // Ignore a stale answer if the folder changed while listing
-    if (get().directory === directory) set({ files, truncated })
-  },
+    refresh: async () => {
+      const { directory } = get()
+      if (!directory) {
+        set({ files: [], truncated: false })
+        return
+      }
+      const { files, truncated } = await window.api.workingDirectory.list(directory, kind)
+      // Ignore a stale answer if the folder changed while listing
+      if (get().directory === directory) set({ files, truncated })
+    },
 
-  addExtraFile: (path) => {
-    const { directory, extraFiles } = get()
-    if (isInside(path, directory) || extraFiles.includes(path)) return
-    set({ extraFiles: [...extraFiles, path] })
-  },
+    addExtraFile: (path) => {
+      const { directory, extraFiles } = get()
+      if (isInside(path, directory) || extraFiles.includes(path)) return
+      set({ extraFiles: [...extraFiles, path] })
+    },
 
-  setExtraFiles: (paths) => set({ extraFiles: [...new Set(paths)] })
-}))
+    setExtraFiles: (paths) => set({ extraFiles: [...new Set(paths)] })
+  }))
+
+/** The Hydra patch folder (.js files) */
+export const useWorkingDirectoryStore = createDirectoryStore('patches')
+
+/** The Poiesis config folder (.yaml files); the patch folder until one is picked */
+export const useConfigDirectoryStore = createDirectoryStore('configs')
