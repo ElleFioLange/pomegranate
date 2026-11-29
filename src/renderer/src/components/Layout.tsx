@@ -60,19 +60,19 @@ export default function Layout() {
 
       <Panel defaultSize={32} minSize={18} collapsible>
         <PanelGroup direction="vertical">
-          <Panel defaultSize={44} minSize={25}>
+          <Panel defaultSize={50} minSize={25}>
             <Mixer />
           </Panel>
 
           <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={42} collapsible>
+          <Panel defaultSize={38} collapsible>
             <Controls />
           </Panel>
 
           <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={14} minSize={8} collapsible>
+          <Panel defaultSize={12} minSize={12} maxSize={12} collapsedSize={4} collapsible>
             <Devices />
           </Panel>
         </PanelGroup>
