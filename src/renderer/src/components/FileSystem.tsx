@@ -253,7 +253,7 @@ export default function FileSystem({ instance }: { instance: ActiveSource<HydraS
           <button
             className={STRIP}
             onClick={() => void useSessionStore.getState().open()}
-            title="Open a .lly session (Cmd+Alt+O)"
+            title="Open a .pom session (Cmd+Alt+O)"
           >
             Open session
           </button>

@@ -9,13 +9,15 @@ import run from '@renderer/utils/actions/run'
 import { v4 as uuid } from 'uuid'
 
 /**
- * A .lly session file: every open layer (with its patch text as it stands, saved or not),
+ * A .pom session file: every open layer (with its patch text as it stands, saved or not),
  * the mixer, its presets, and the working directory. JSON, so it diffs and hand-edits fine.
  *
  * Layers are keyed "layer-1", "layer-2"... in the file, and the mixer refers to those keys,
- * since instance ids are new every time Lily starts.
+ * since instance ids are new every time Pomegranate starts.
  */
-const FORMAT = 'lily-session'
+const FORMAT = 'pomegranate-session'
+/** What .lly files saved before the app was renamed from Lily say; still opened */
+const LEGACY_FORMAT = 'lily-session'
 const VERSION = 1
 
 type LlyLayer = { id: string; source: string; name: string; data?: unknown }
@@ -109,12 +111,14 @@ export function serializeSession(): LlyFile {
   }
 }
 
-/** Replaces the current session with one read from a .lly file. Throws if it isn't one. */
+/** Replaces the current session with one read from a .pom file. Throws if it isn't one. */
 export async function restoreSession(content: string): Promise<void> {
   const file: unknown = JSON.parse(content)
-  if (!isRecord(file) || file.format !== FORMAT) throw new Error('Not a Lily session file')
+  if (!isRecord(file) || (file.format !== FORMAT && file.format !== LEGACY_FORMAT)) {
+    throw new Error('Not a Pomegranate session file')
+  }
   if ((num(file.version) ?? 0) > VERSION) {
-    throw new Error('This session was saved by a newer version of Lily')
+    throw new Error('This session was saved by a newer version of Pomegranate')
   }
 
   const sources = useSourcesStore.getState()
@@ -205,8 +209,11 @@ interface SessionState {
   saveAs: () => Promise<void>
 }
 
+/** A path's last part, extension included (.pom, or .lly from before the rename) */
+const fileName = (path: string): string => path.split(/[\\/]/).at(-1) ?? path
+
 const setTitle = (path: string | null) => {
-  document.title = path ? `${baseName(path)} · Lily` : 'Lily'
+  document.title = path ? `${baseName(path)} · Pomegranate` : 'Pomegranate'
 }
 
 export const useSessionStore = create<SessionState>((set, get) => ({
@@ -224,7 +231,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       setTitle(path)
     } catch (err) {
       console.error('[session] Failed to open', err)
-      alert(`Couldn't open ${baseName(path)}.lly: ${err instanceof Error ? err.message : err}`)
+      alert(`Couldn't open ${fileName(path)}: ${err instanceof Error ? err.message : err}`)
     }
   },
 
@@ -241,7 +248,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
     const content = JSON.stringify(serializeSession(), null, 2)
     const result = await window.api.session.saveAs(
       content,
-      path ? `${baseName(path)}.lly` : undefined
+      path ? `${baseName(path)}.pom` : undefined
     )
     if (result.success && result.path) {
       set({ path: result.path })

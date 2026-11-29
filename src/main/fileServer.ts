@@ -5,7 +5,7 @@ import { createReadStream, promises as fs } from 'fs'
 import { basename, extname, join, resolve, sep } from 'path'
 
 /**
- * Lily's own file server, for patches that load files: `loadScript('hydra-text.js')`,
+ * Pomegranate's own file server, for patches that load files: `loadScript('hydra-text.js')`,
  * `s0.initImage('reds.svg')`. It serves the files and folders linked with File > Import, then the
  * working folder, by the file's name or its path inside the folder. It listens on 127.0.0.1 only, on port 3000 when that's
  * free (so patches written for a server there keep working) and on any free port otherwise.
@@ -113,7 +113,7 @@ async function locate(urlPath: string): Promise<string | null> {
 }
 
 /**
- * Lily's own pages (file:// when built, localhost in dev) may read what the server sends; web
+ * Pomegranate's own pages (file:// when built, localhost in dev) may read what the server sends; web
  * pages open in a browser on the same machine may not.
  */
 function allowedOrigin(origin: string | undefined): string | null {

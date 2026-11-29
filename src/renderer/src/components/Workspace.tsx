@@ -90,7 +90,7 @@ export default function Workspace() {
   return (
     <div className="size-full flex flex-col">
       <Header
-        title="LILY"
+        title="POMEGRANATE"
         showTabs
         actions={
           focusedSurface && !previewActive ? (

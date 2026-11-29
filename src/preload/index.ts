@@ -4,7 +4,7 @@ import type { Settings } from '../types/settings'
 import type { AudioDevice, AudioCaptureStatus, AudioBufferData } from '../types/audio'
 
 /**
- * Preload Script: exposes Lily's IPC API to the renderer via contextBridge.
+ * Preload Script: exposes Pomegranate's IPC API to the renderer via contextBridge.
  */
 
 // Custom APIs for renderer
@@ -58,7 +58,7 @@ const api = {
   },
 
   // ============================================================================
-  // Session File API (.lly)
+  // Session File API (.pom)
   // ============================================================================
   session: {
     /** File menu: Open Session (Cmd+O), Save Session (Cmd+S), Save Session As (Cmd+Shift+S) */
@@ -85,7 +85,7 @@ const api = {
   // Working Directory API (file browser)
   // ============================================================================
   workingDirectory: {
-    /** The saved working directory, or where Lily was launched from, or null */
+    /** The saved working directory, or where Pomegranate was launched from, or null */
     get: (): Promise<string | null> => ipcRenderer.invoke('workdir:get'),
     /** Pick a folder; returns it, or null if cancelled */
     open: (): Promise<string | null> => ipcRenderer.invoke('workdir:open'),
@@ -282,7 +282,7 @@ const api = {
   }
 }
 
-export type LilyAPI = typeof api
+export type PomegranateAPI = typeof api
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise

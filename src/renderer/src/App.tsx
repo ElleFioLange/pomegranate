@@ -54,7 +54,7 @@ function App(): React.JSX.Element {
     // Cmd+F formats the focused patch (Hydra patches are also formatted whenever they're evaluated)
     const unsubFormat = window.api.actions.onFormat(formatPatch)
 
-    // File menu: .lly sessions
+    // File menu: .pom sessions
     const unsubSession = window.api.session.onMenu((action) => {
       void useSessionStore.getState()[action]()
     })

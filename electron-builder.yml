@@ -1,5 +1,5 @@
 appId: com.electron.app
-productName: lily
+productName: Pomegranate
 directories:
   buildResources: build
 files:
@@ -12,7 +12,7 @@ files:
 asarUnpack:
   - resources/**
 win:
-  executableName: lily
+  executableName: pomegranate
 nsis:
   artifactName: ${name}-${version}-setup.${ext}
   shortcutName: ${productName}

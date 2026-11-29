@@ -14,7 +14,7 @@ export class SettingsManager {
 
   constructor() {
     this.settings = { ...DEFAULT_SETTINGS }
-    this.settingsPath = join(app.getPath('userData'), 'lily-settings.json')
+    this.settingsPath = join(app.getPath('userData'), 'pomegranate-settings.json')
   }
 
   /**

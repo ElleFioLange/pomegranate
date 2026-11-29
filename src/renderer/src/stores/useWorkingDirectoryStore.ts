@@ -17,7 +17,7 @@ interface WorkingDirectoryState {
   /** Files opened from outside the working directory, listed for this session only */
   extraFiles: string[]
 
-  /** Loads the saved directory (or where Lily was launched from) and lists it */
+  /** Loads the saved directory (or where Pomegranate was launched from) and lists it */
   load: () => Promise<void>
   /** Asks for a folder and switches to it */
   choose: () => Promise<void>

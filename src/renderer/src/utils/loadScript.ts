@@ -1,6 +1,6 @@
 import { resolveFileUrl } from './fileUrl'
 
-/** Loads a script by URL, or by file name from Lily's file server */
+/** Loads a script by URL, or by file name from Pomegranate's file server */
 export default function loadScript(url: string) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')

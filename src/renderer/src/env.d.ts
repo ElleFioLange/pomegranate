@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Set to "false" to build Lily without the Poiesis text layer. */
-  readonly VITE_LILY_POIESIS?: string
+  /** Set to "false" to build Pomegranate without the Poiesis text layer. */
+  readonly VITE_POMEGRANATE_POIESIS?: string
 }
 
 declare module 'hydra-synth/src/glsl/glsl-functions.js' {

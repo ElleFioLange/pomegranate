@@ -2,7 +2,7 @@ import { FunctionComponent, HTMLProps } from 'react'
 import { StoreApi, UseBoundStore } from 'zustand'
 
 /**
- * Lily is a Hydra video mixer. A "source" is one kind of layer the mixer can hold:
+ * Pomegranate is a Hydra video mixer. A "source" is one kind of layer the mixer can hold:
  * Hydra (always available) and, when enabled, Poiesis text. Sources are registered
  * statically in `sources/index.ts`; there is no dynamic plugin discovery.
  */
@@ -45,9 +45,9 @@ type SourceBase = {
   /** Rendered once at app level while the source is registered (e.g. input device hooks). */
   Background?: FunctionComponent
 
-  /** What a .lly session file keeps for one layer of this source (must be JSON-safe). */
+  /** What a .pom session file keeps for one layer of this source (must be JSON-safe). */
   serialize?: (instanceId: string) => unknown
-  /** Applies data from a .lly session file; ignore anything that isn't valid. */
+  /** Applies data from a .pom session file; ignore anything that isn't valid. */
   restore?: (instanceId: string, data: unknown) => void
 }
 

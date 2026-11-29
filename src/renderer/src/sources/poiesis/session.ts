@@ -7,7 +7,7 @@ const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<PoiesisState> | undefined)
     ?.useStore
 
-/** The Poiesis layer in a .lly file: its text, its keyword config and where that config lives. */
+/** The Poiesis layer in a .pom file: its text, its keyword config and where that config lives. */
 export function serialize(instanceId: string) {
   const state = getStore(instanceId)?.getState()
   if (!state) return undefined

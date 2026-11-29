@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Lily is an Electron application for live visual performance: a **Hydra-only video mixer**. You
+Pomegranate (formerly Lily) is an Electron application for live visual performance: a **Hydra-only video mixer**. You
 run any number of Hydra layers, mix them (alpha, blend mode, order, presets, crossfades) into a
 projector output, and rehearse a separate mix in preview. Built with React, TypeScript, and Vite
 using the electron-vite build system.
@@ -42,7 +42,7 @@ on `main` for it.
   would insert a blank line); `run.ts` skips the menu's second call for the same key press.
   Editor keys (`editorKeys.ts`): VS Code keybindings read from `sources/hydra/keybindings.json`
   by `vscodeKeys.ts` (JSONC; paste a whole VS Code file in, unknown commands are ignored, keys
-  Lily uses are skipped, `-command` turns a key off). It maps cursor, word, line, page and
+  Pomegranate uses are skipped, `-command` turns a key off). It maps cursor, word, line, page and
   document movement with their Select variants, smart select expand/shrink, move/copy lines,
   insert cursor above/below, add next match, upper/lower case and the `$CURSOR_NUMBER` snippet.
   Option-only keys are matched by physical key, since macOS types a character for them.
@@ -70,7 +70,7 @@ on `main` for it.
   config keywords (YAML) trigger audio-reactive shader effects on the text. Includes its config
   editor, `AudioManager` (multichannel capture via audify in the main process), and the Mallet MIDI
   keyboard (`mallet/`, mounted through `Background`). It is on by default; set
-  `VITE_LILY_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
+  `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
   imported, and Settings shows nothing. Its config schema still accepts the old `ableton:` keys so
   existing configs parse, but nothing acts on them. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
@@ -87,7 +87,7 @@ free port otherwise) so patches load files by name. **File > Import** (the only 
 the UI lists or adds them) links files or folders for good, kept as paths in
 `userData/imported-files.json`, never in a session. A request is served from, in order: a linked
 file with that name, the path inside each linked folder (newest link first), then the path inside
-the working folder; nothing outside those. Lily's own pages (file:// or localhost) get CORS; other
+the working folder; nothing outside those. Pomegranate's own pages (file:// or localhost) get CORS; other
 web pages on the machine don't. Range requests work for video. The renderer reads the address
 synchronously (`window.api.fileServer.url`); `utils/fileUrl.ts` sends any URL without a scheme or
 leading `/` to it, used by `loadScript` and by s0–s3's `initImage`/`initVideo` (Hydra's source
@@ -314,7 +314,7 @@ area and the monitors everything under it.
   IPC, saved in settings as `workingDirectory`). Skips hidden folders and `node_modules`; refreshes
   on window focus. Picking a file opens it in the focused layer (`utils/actions/openPatch.ts`) and
   hides the browser. Every new empty layer (`addLayer`, so also Layer 1 at launch) opens the
-  browser; opening a `.lly` session hides it so the restored patches show. Its **Open file** button
+  browser; opening a `.pom` session hides it so the restored patches show. Its **Open file** button
   opens a `.js` from any folder (`openPatchFromAnywhere`); a file from outside the working
   directory joins `extraFiles` ("from other folders") without changing the directory, and is saved
   in the session file. **Open folder** and **Open session** sit beside it. Hovering a file runs it
@@ -334,15 +334,21 @@ Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab 
 `ActiveSource` has a `name` ("Layer N", counting up from the highest open one; renamable with
 `renameLayer`). Opening or saving a patch file renames its layer after the file (`nameLayerAfterFile`). The header's run button evaluates only the focused layer (`runFocused`, same as Cmd+Shift+Enter).
 
-### Sessions (`.lly`, `src/renderer/src/stores/useSessionStore.ts`)
+### Sessions (`.pom`, `src/renderer/src/stores/useSessionStore.ts`)
 
-File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays), Toggle File Browser (Cmd+O), Open Session (Cmd+Alt+O), Save Session (Cmd+S), Save Session As (Cmd+Shift+S). A `.lly` file
-is JSON (`format: "lily-session"`, `version: 1`) holding the working directory, every layer (source,
+File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays), Toggle File Browser (Cmd+O), Open Session (Cmd+Alt+O), Save Session (Cmd+S), Save Session As (Cmd+Shift+S). A `.pom` file
+is JSON (`format: "pomegranate-session"`, `version: 1`) holding the working directory, every layer (source,
 name, and the source's own `serialize` data, e.g. Hydra's patch text as it stands, path, speed,
 performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), and the fade
 time. Opening one closes all unpinned layers, rebuilds them, reuses the pinned Poiesis layer,
 remaps the mixer onto the new instance ids and runs every patch. Sources opt in with
 `serialize`/`restore` on their definition; `restore` must ignore malformed data.
+Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEGACY_FORMAT`; the
+Open dialog accepts both extensions); saving writes the new format.
+
+The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
+folder is `Pomegranate` and settings live in `pomegranate-settings.json`; nothing is carried over
+from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
 
 ### Sources Store (`src/renderer/src/stores/useSourcesStore.ts`)
 

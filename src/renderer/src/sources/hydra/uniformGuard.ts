@@ -10,7 +10,7 @@ const FALLBACK = 0
  * returns no number its default, but array values aren't checked: `osc([x, y])` with `x` undefined
  * (say a variable only another patch defines) hands regl `undefined`. regl then throws in the
  * middle of drawing with a framebuffer still bound, and from then on every frame of that Hydra
- * instance draws into it, so the layer, monitor or preview freezes until Lily restarts, whatever
+ * instance draws into it, so the layer, monitor or preview freezes until Pomegranate restarts, whatever
  * patch runs next. Here each changing uniform's value is checked as it's read, and a missing one
  * becomes 0. Hydra's outputs share one class, so patching it through any Hydra covers every Hydra
  * in the window.

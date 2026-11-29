@@ -54,7 +54,7 @@ import keybindingsSource from './keybindings.json?raw'
  * Reads VS Code keybindings (keybindings.json, comments and trailing commas allowed) into
  * CodeMirror key bindings for the Hydra editor. Only editing commands CodeMirror can do are
  * taken: cursor movement, selection, lines and multiple cursors. Workbench, git, terminal and
- * other commands are skipped, and so is any key Lily itself uses (see LILY_KEYS). As in VS Code,
+ * other commands are skipped, and so is any key Pomegranate itself uses (see POMEGRANATE_KEYS). As in VS Code,
  * a later entry for the same key wins, and "-command" turns a binding off.
  */
 
@@ -190,8 +190,8 @@ const COMMANDS: Record<string, Run> = {
   deleteWordRight: deleteGroupForward
 }
 
-/** Keys Lily keeps for itself (menu and editor shortcuts), never taken by a VS Code binding */
-const LILY_KEYS = new Set([
+/** Keys Pomegranate keeps for itself (menu and editor shortcuts), never taken by a VS Code binding */
+const POMEGRANATE_KEYS = new Set([
   'Mod-Enter',
   'Mod-Shift-Enter',
   'Mod-Alt-Enter',
@@ -341,7 +341,7 @@ export function readVSCodeKeybindings(text: string): VSCodeKeys {
   for (const entry of parsed as Entry[]) {
     if (typeof entry.key !== 'string' || typeof entry.command !== 'string') continue
     const key = toCodeMirrorKey(entry.key)
-    if (!key || LILY_KEYS.has(key)) continue
+    if (!key || POMEGRANATE_KEYS.has(key)) continue
     if (entry.command.startsWith('-')) {
       const removed = entry.command.slice(1)
       if (bound.get(key) === COMMANDS[removed]) bound.delete(key)

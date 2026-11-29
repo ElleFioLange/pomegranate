@@ -1,4 +1,4 @@
-/** Small guards for reading untrusted .lly data. */
+/** Small guards for reading untrusted .pom data. */
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 

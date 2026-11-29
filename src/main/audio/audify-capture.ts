@@ -119,7 +119,7 @@ export class AudifyCapture extends EventEmitter {
         0x10 as RtAudioFormat, // RTAUDIO_FLOAT32
         this.sampleRate,
         this.bufferSize,
-        'lily-audio-capture',
+        'pomegranate-audio-capture',
         (inputBuffer: Buffer) => {
           try {
             // Convert Buffer to Float32Array

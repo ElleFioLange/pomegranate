@@ -7,7 +7,7 @@ const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<HydraState> | undefined)
     ?.useStore
 
-/** A Hydra layer in a .lly file: the patch text as it stands (saved or not) and its controls. */
+/** A Hydra layer in a .pom file: the patch text as it stands (saved or not) and its controls. */
 export function serialize(instanceId: string) {
   const state = getStore(instanceId)?.getState()
   if (!state) return undefined

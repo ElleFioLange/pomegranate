@@ -47,7 +47,7 @@ function createMenu(): void {
         ]
       : []),
 
-    // File menu: .lly session files
+    // File menu: .pom session files
     {
       label: 'File',
       submenu: [
@@ -516,7 +516,7 @@ function setupIPCHandlers(): void {
     }
   )
   // ============================================================================
-  // Session Files (.lly)
+  // Session Files (.pom)
   // ============================================================================
   ipcMain.handle('session:write', async (_, content: string, path: string) => {
     try {
@@ -533,15 +533,15 @@ function setupIPCHandlers(): void {
   ipcMain.handle('session:saveAs', async (_, content: string, suggestedName?: string) => {
     try {
       const result = await dialog.showSaveDialog(mainWindowRef!, {
-        title: 'Save Lily Session',
+        title: 'Save Pomegranate Session',
         defaultPath: join(
           settingsManager.get().workingDirectory ?? '',
-          suggestedName ?? 'session.lly'
+          suggestedName ?? 'session.pom'
         ),
-        filters: [{ name: 'Lily Session', extensions: ['lly'] }]
+        filters: [{ name: 'Pomegranate Session', extensions: ['pom'] }]
       })
       if (result.canceled || !result.filePath) return { success: false, error: 'No file selected' }
-      const path = result.filePath.endsWith('.lly') ? result.filePath : `${result.filePath}.lly`
+      const path = result.filePath.endsWith('.pom') ? result.filePath : `${result.filePath}.pom`
       await fs.writeFile(path, content, 'utf-8')
       return { success: true, path }
     } catch (err) {
@@ -555,9 +555,10 @@ function setupIPCHandlers(): void {
   ipcMain.handle('session:open', async () => {
     try {
       const result = await dialog.showOpenDialog(mainWindowRef!, {
-        title: 'Open Lily Session',
+        title: 'Open Pomegranate Session',
         defaultPath: settingsManager.get().workingDirectory ?? undefined,
-        filters: [{ name: 'Lily Session', extensions: ['lly'] }],
+        // .lly: sessions saved before the app was renamed from Lily
+        filters: [{ name: 'Pomegranate Session', extensions: ['pom', 'lly'] }],
         properties: ['openFile']
       })
       if (result.canceled || result.filePaths.length === 0) {
@@ -797,7 +798,7 @@ const WORKDIR_SKIP = new Set(['node_modules'])
 const WORKDIR_MAX_DEPTH = 6
 const WORKDIR_MAX_FILES = 1000
 
-/** The saved working directory, or where Lily was launched from, or null */
+/** The saved working directory, or where Pomegranate was launched from, or null */
 async function workingFolder(): Promise<string | null> {
   const saved = settingsManager.get().workingDirectory
   if (saved && (await isDirectory(saved))) return saved

@@ -1,6 +1,6 @@
 /**
  * Patches can load files by name: `loadScript('hydra-text.js')`, `s0.initImage('reds.svg')`.
- * A name or relative path (no scheme, not starting with /) goes to Lily's file server, which
+ * A name or relative path (no scheme, not starting with /) goes to Pomegranate's file server, which
  * serves imported files by name and the working folder's files by their path there. Full URLs
  * (http://, data:, blob:, ...) and absolute paths are left as they are.
  */

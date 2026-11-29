@@ -26,7 +26,7 @@ export default function init(instanceId: string) {
     precision: 'highp',
     autoLoop: true
   })
-  // s0.initImage('reds.svg') and the like load from Lily's file server
+  // s0.initImage('reds.svg') and the like load from Pomegranate's file server
   resolveSourceUrls(hydra as unknown as { s: object[] })
   // A patch's missing values can't freeze the layer
   guardUniforms(hydra as unknown as { o: object[] })
