@@ -8,6 +8,39 @@ import { KeywordShaderManager } from './lib/KeywordShaderManager'
 // import { useHydraStore } from './useHydraStore'
 // import parseInput, { ParseAbletonResult } from '@renderer/sources/poiesis/lib/keyRegex'
 
+export type TextAlign = 'left' | 'center' | 'right'
+
+/** How the Poiesis text looks, set from the POIESIS controls */
+export type TextStyle = {
+  font: string
+  /** px, in the performance window and preview (the main editor stays at 24px) */
+  fontSize: number
+  align: TextAlign
+  /** A dark band behind the text */
+  background: boolean
+}
+
+export const POIESIS_FONTS = [
+  'Monaspace Xenon',
+  'Monaspace Argon',
+  'Monaspace Krypton',
+  'Monaspace Neon',
+  'Monaspace Radon',
+  'sans-serif',
+  'serif'
+]
+
+export const DEFAULT_TEXT_STYLE: TextStyle = {
+  font: 'Monaspace Xenon',
+  fontSize: 48,
+  align: 'center',
+  background: true
+}
+
+/** The CSS for a text style's font: the chosen face, falling back to the app's */
+export const fontStack = (font: string): string =>
+  POIESIS_FONTS.includes(font) && font.includes(' ') ? `'${font}', sans-serif` : font
+
 export interface PoiesisState extends SourceState {
   // Poiesis
   poiesis: string
@@ -21,6 +54,11 @@ export interface PoiesisState extends SourceState {
   setScrollPercentage: (scrollPercentage: number) => void
   setAudioManager: (audioManager: AudioManager | null) => void
   setShaderManager: (shaderManager: KeywordShaderManager | null) => void
+
+  // Text style
+  textStyle: TextStyle
+  /** Merges partial updates; pass DEFAULT_TEXT_STYLE to reset */
+  setTextStyle: (updates: Partial<TextStyle>) => void
 
   // Config
   config: string
@@ -66,6 +104,11 @@ export const createPoiesisStore = (instanceId: string) => {
     setAudioManager: (audioManager) => set({ audioManager }),
 
     setShaderManager: (shaderManager) => set({ shaderManager }),
+
+    // Text style
+    textStyle: DEFAULT_TEXT_STYLE,
+
+    setTextStyle: (updates) => set((state) => ({ textStyle: { ...state.textStyle, ...updates } })),
 
     // Config
     config: '',

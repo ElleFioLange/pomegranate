@@ -3,7 +3,7 @@ import { keyRegex } from '@renderer/sources/poiesis/lib/keyRegex'
 import KeywordRenderer from './KeywordRenderer'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
-import { PoiesisState } from '@renderer/sources/poiesis/store'
+import { fontStack, PoiesisState } from '@renderer/sources/poiesis/store'
 
 type TextOverlayProps = {
   instanceId: string
@@ -15,7 +15,7 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, parsedConfig, scrollPercentage, shaderManager } = instance.useStore()
+  const { poiesis, parsedConfig, scrollPercentage, shaderManager, textStyle } = instance.useStore()
 
   // Handle scroll updates
   useEffect(() => {
@@ -81,11 +81,7 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
 
       // Add text before keyword
       if (start > marker) {
-        elements.push(
-          <span key={`text-${index}`} className="bg-stone-800/25">
-            {poiesis.slice(marker, start)}
-          </span>
-        )
+        elements.push(<span key={`text-${index}`}>{poiesis.slice(marker, start)}</span>)
       }
 
       // Add keyword renderer or plain keyword
@@ -129,9 +125,17 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
       <div
         ref={overlayRef}
         id="text-overlay"
-        className="w-full max-h-full overflow-y-auto text-center text-5xl pointer-events-none z-10 p-8 wrap-break-word whitespace-pre-wrap leading-[115%]"
+        className="w-full max-h-full overflow-y-auto pointer-events-none z-10 p-8 wrap-break-word whitespace-pre-wrap leading-[115%]"
+        style={{
+          fontFamily: fontStack(textStyle.font),
+          fontSize: `${textStyle.fontSize}px`,
+          textAlign: textStyle.align
+        }}
       >
-        {renderContent()}
+        {/* The background follows each line of text, not the whole box */}
+        <span className={textStyle.background ? 'bg-stone-800/25 box-decoration-clone' : undefined}>
+          {renderContent()}
+        </span>
       </div>
     </div>
   )

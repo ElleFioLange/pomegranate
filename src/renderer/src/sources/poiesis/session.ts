@@ -1,7 +1,7 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
-import { baseName, isRecord, str } from '@renderer/sources/session'
-import { PoiesisState } from './store'
+import { baseName, isRecord, num, str } from '@renderer/sources/session'
+import { POIESIS_FONTS, PoiesisState, TextStyle } from './store'
 
 const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<PoiesisState> | undefined)
@@ -11,8 +11,8 @@ const getStore = (instanceId: string) =>
 export function serialize(instanceId: string) {
   const state = getStore(instanceId)?.getState()
   if (!state) return undefined
-  const { poiesis, config, configPath } = state
-  return { poiesis, config, configPath }
+  const { poiesis, config, configPath, textStyle } = state
+  return { poiesis, config, configPath, textStyle }
 }
 
 export function restore(instanceId: string, data: unknown): void {
@@ -26,4 +26,19 @@ export function restore(instanceId: string, data: unknown): void {
   const configPath = str(data.configPath) ?? null
   setConfigPath(configPath)
   setConfigName(configPath ? baseName(configPath) : 'new-config')
+  if (isRecord(data.textStyle)) useStore.getState().setTextStyle(readTextStyle(data.textStyle))
+}
+
+/** The valid parts of a saved text style */
+function readTextStyle(data: Record<string, unknown>): Partial<TextStyle> {
+  const style: Partial<TextStyle> = {}
+  const font = str(data.font)
+  if (font && POIESIS_FONTS.includes(font)) style.font = font
+  const fontSize = num(data.fontSize)
+  if (fontSize !== undefined && fontSize > 0) style.fontSize = fontSize
+  if (data.align === 'left' || data.align === 'center' || data.align === 'right') {
+    style.align = data.align
+  }
+  if (typeof data.background === 'boolean') style.background = data.background
+  return style
 }

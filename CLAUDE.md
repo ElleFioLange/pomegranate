@@ -76,6 +76,10 @@ on `main` for it.
   existing configs parse, but nothing acts on them. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
   config IPC in main/preload.
+  Text style (`textStyle` in `store.ts`: `font` from `POIESIS_FONTS`, `fontSize`, `align`,
+  `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
+  controls and saved in sessions. `TextOverlay` (performance/preview) applies all four; the main
+  editor applies font, alignment and background through CSS variables and stays at 24px.
 
 ### Electron Process Architecture
 
@@ -301,7 +305,7 @@ area and the monitors everything under it.
   layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it)
 - **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
-  While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text size`, `text x`, `text y` (one reset for all).
+  While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
   or removes it, **all** selects every patch and **reset** clears the rest. The sliders show

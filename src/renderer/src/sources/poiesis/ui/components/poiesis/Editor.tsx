@@ -4,12 +4,15 @@ import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history } from '@codemirror/commands'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
-import { PoiesisState } from '../../../store'
+import { fontStack, PoiesisState } from '../../../store'
 import { AudioManager } from '@renderer/sources/poiesis/audio/AudioManager'
 import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
 import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
 import { editorRegistry } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
+
+// Where each line sits in the editor for each alignment
+const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
 
 type PoiesisEditorProps = {
   instanceId: string
@@ -21,7 +24,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, setAudioManager, setShaderManager } =
+  const { poiesis, setPoiesis, setScrollPercentage, setAudioManager, setShaderManager, textStyle } =
     instance.useStore()
 
   useEffect(() => {
@@ -41,19 +44,20 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
       },
       '.cm-content': {
         caretColor: '#fafaf9',
-        fontFamily: 'Monaspace Xenon',
+        // Font, alignment and background come from the text style (variables set below)
+        fontFamily: 'var(--poiesis-font)',
         color: '#fafaf9',
         fontSize: environment === 'main' ? '24px !important' : '48px !important',
         padding: '2rem',
         whiteSpace: 'pre-wrap',
         display: 'flex !important',
         flexDirection: 'column',
-        alignItems: 'center'
+        alignItems: 'var(--poiesis-items)'
       },
       '.cm-line': {
-        // textAlign: 'center',
+        textAlign: 'var(--poiesis-align)',
         width: 'fit-content',
-        backgroundColor: '#29252440' // stone-800/25
+        backgroundColor: 'var(--poiesis-background)'
       },
       '.cm-cursor': {
         borderLeftColor: '#fafaf9'
@@ -187,6 +191,14 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
       <div
         className="size-full flex items-center relative cursor-text"
         onClick={() => viewRef.current?.focus()}
+        style={
+          {
+            '--poiesis-font': fontStack(textStyle.font),
+            '--poiesis-align': textStyle.align,
+            '--poiesis-items': ITEMS[textStyle.align],
+            '--poiesis-background': textStyle.background ? '#29252440' : 'transparent' // stone-800/25
+          } as React.CSSProperties
+        }
       >
         <div
           ref={editorRef}
