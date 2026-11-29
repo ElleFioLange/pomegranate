@@ -22,7 +22,7 @@ type ChannelControlProps = {
   update: (updates: Partial<MixerParams>) => void
 }
 
-/** One channel of a layer (its code overlay or its visuals): on/off, opacity and blend mode. */
+/** One channel of a layer (its code overlay or its graphics): on/off, opacity and blend mode. */
 function ChannelControl({ label, title, params, update }: ChannelControlProps) {
   const enabled = params.enabled ?? false
   return (
@@ -74,7 +74,7 @@ type LayerGroupProps = {
   }
 }
 
-/** A layer's channels grouped together: its visuals and the code shown over them. */
+/** A layer's channels grouped together: its graphics and the code shown over them. */
 function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }: LayerGroupProps) {
   const setFocused = useSourcesStore((state) => state.setFocused)
   // Row drag (reorder) only arms from the ⠿ grip — a draggable row swallows
@@ -112,8 +112,8 @@ function LayerGroup({ id, name, focused, editor, graphics, updateParams, drag }:
       </div>
       {graphics && (
         <ChannelControl
-          label="visuals"
-          title={`${name} visuals`}
+          label="graphics"
+          title={`${name} graphics`}
           params={graphics}
           update={(updates) => updateParams(id, 'graphics', updates)}
         />
@@ -136,7 +136,7 @@ type MixerSectionsProps = Pick<
 >
 
 /**
- * The mix grouped by layer: each layer's visuals and code overlay together, in stacking order.
+ * The mix grouped by layer: each layer's graphics and code overlay together, in stacking order.
  * Moving a layer moves both. Layers with only a code overlay (Poiesis) come last and stay put.
  * Driven by either the live graphics store or the preview store.
  */
@@ -154,7 +154,7 @@ export function MixerSections({
   const layers = graphicsOrder.filter((id) => graphics[id] && getInstance(id))
   const editorOnly = editorsOrder.filter((id) => !graphics[id] && editors[id] && getInstance(id))
 
-  // Move a layer's visuals and its code overlay to the target layer's place
+  // Move a layer's graphics and its code overlay to the target layer's place
   function moveLayer(from: string, to: string) {
     const gFrom = graphicsOrder.indexOf(from)
     const gTo = graphicsOrder.indexOf(to)

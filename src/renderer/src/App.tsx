@@ -91,7 +91,7 @@ function App(): React.JSX.Element {
       useSourcesStore.getState().togglePoiesis()
     )
 
-    // Cmd+G and Cmd+E: the focused patch's visuals and code on or off in the mixer
+    // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer
     const unsubMixerToggle = window.api.actions.onToggleMixerChannel((channel) => {
       const { focused } = useSourcesStore.getState()
       const { updateParams, [channel]: params } = useGraphicsStore.getState()

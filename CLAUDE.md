@@ -137,7 +137,7 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
-Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's visuals and code on and off in the mixer. Off macOS, visuals are Ctrl+Alt+G because Ctrl+G is go to line there. The Poiesis layer has no visuals channel, so Cmd+G does nothing on it.
+Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS, graphics are Ctrl+Alt+G because Ctrl+G is go to line there. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
@@ -242,7 +242,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   canvas at displayed resolution and overlays editors with `environment="preview"`.
 - **Mixer** (`components/Mixer.tsx`) - `MixerSections` renders one group per layer from any
   store shaped like `GraphicsState`; the Mixer feeds it the live store or the preview store.
-  A group holds the layer's "visuals" (graphics) and "code" (editor overlay) channels, each with
+  A group holds the layer's "graphics" and "code" (editor overlay) channels, each with
   alpha, enable and a blend mode select. Dragging a group by its grip moves the layer in both
   `graphicsOrder` and `editorsOrder`. Editor-only layers (Poiesis) are listed last and don't move. Blend modes
   (`graphics/blendModes.ts`, `BLEND_MODES`) are stored as canvas `globalCompositeOperation` names;

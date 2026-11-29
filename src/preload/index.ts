@@ -183,7 +183,7 @@ const api = {
       ipcRenderer.on('preview:toggle', handler)
       return () => ipcRenderer.removeListener('preview:toggle', handler)
     },
-    /** Cmd+G (visuals) and Cmd+E (code): turn a mixer channel of the focused patch on or off */
+    /** Cmd+G (graphics) and Cmd+E (code): turn a mixer channel of the focused patch on or off */
     onToggleMixerChannel: (callback: (channel: 'graphics' | 'editors') => void): (() => void) => {
       const handler = (_event: Electron.IpcRendererEvent, channel: 'graphics' | 'editors'): void =>
         callback(channel)

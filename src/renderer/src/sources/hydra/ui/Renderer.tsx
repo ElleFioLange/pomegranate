@@ -8,7 +8,7 @@ const WIDTH = 1920
 const HEIGHT = 1080
 
 /**
- * The visuals behind the editor: the layer's live output, or, while this layer is being
+ * The graphics behind the editor: the layer's live output, or, while this layer is being
  * previewed (Cmd+Enter), the hidden preview instance. The live output then shows in the
  * corner picture-in-picture instead.
  */
