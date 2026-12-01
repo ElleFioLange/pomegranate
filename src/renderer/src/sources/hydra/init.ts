@@ -4,6 +4,7 @@ import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 import { ensurePatchPreview } from './patchPreview'
 import { resolveSourceUrls } from '@renderer/utils/fileUrl'
 import { guardUniforms } from './uniformGuard'
+import { registerHydra } from './outputs'
 
 export default function init(instanceId: string) {
   const useHydraStore = createHydraStore(instanceId)
@@ -26,6 +27,7 @@ export default function init(instanceId: string) {
     precision: 'highp',
     autoLoop: true
   })
+  registerHydra(hydra)
   // s0.initImage('reds.svg') and the like load from Pomegranate's file server
   resolveSourceUrls(hydra as unknown as { s: object[] })
   // A patch's missing values can't freeze the layer

@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 
-/** Small caption under each tile: o0–o3, a layer's name, or "program" */
+/** Small caption under each tile: o0–o7, a layer's name, or "program" */
 const CAPTION_HEIGHT = 14
 // gap-0.5 between a tile and its caption
 const CAPTION_GAP = 2

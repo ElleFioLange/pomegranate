@@ -7,6 +7,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { evalPatch } from './process'
 import { syntaxError } from './format'
+import { registerHydra } from './outputs'
 
 type HydraInstance = HydraState['hydra']
 
@@ -46,6 +47,7 @@ function checker(): HydraInstance {
     precision: 'lowp',
     autoLoop: false
   })
+  registerHydra(hydra)
   // No cameras, screens or media from the checker
   const noop = () => {}
   for (const source of (hydra as unknown as { s: Record<string, unknown>[] }).s) {

@@ -13,7 +13,7 @@ const GAP = 8
 const DIVIDER = 1
 // Room for the other layers' thin horizontal scrollbar
 const SCROLLBAR = 6
-// The focused patch's o0, o1, o2, o3 always fit across
+// The focused patch's o0, o1, o2, o3 always fit across (more outputs shrink to the same width)
 const PATCH_TILES = 4
 // py-2 and px-4 around the rows and the program monitor
 const PADDING_Y = 16
@@ -36,7 +36,7 @@ function LayerThumb({ instance }: { instance: ActiveSource<HydraState> }) {
 }
 
 /**
- * Bottom panel. On the left, two rows: the focused patch's outputs (o0–o3) on top and, under a
+ * Bottom panel. On the left, two rows: the focused patch's outputs (o0–o3, or up to o7) on top and, under a
  * divider, the other Hydra layers in a row that scrolls sideways (click one to switch to it).
  * On the right, a larger program monitor of what the performance window shows.
  */

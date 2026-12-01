@@ -26,11 +26,14 @@ on `main` for it.
 - **hydra** (`sources/hydra/`) - Hydra graphics synthesis, one canvas per layer; any number of
   instances. Patches are evaluated into a synth via
   `evalPatch` (`process.ts`) inside a `with (synth)` block so live properties like `time` stay
-  live. The focused layer's o0–o3 monitor is always on. It is a synced monitor: a second `autoLoop: false` Hydra instance
-  (owned by `ui/Monitor.tsx`) that renders the same patch with `render()` appended (4-up split of
-  o0–o3), driven by a rAF loop that copies the main signal's `time` each frame. The monitor is
-  never added to the compositor; instead the Monitors panel shows four tiles, each
-  drawn from one quadrant of the monitor canvas (column-major: o0 TL, o1 BL, o2 TR, o3 BR). Monitor
+  live. The focused layer's output monitor is always on. It is a synced monitor: a second `autoLoop: false` Hydra instance
+  (owned by `ui/Monitor.tsx`) that renders the same patch, driven by a rAF loop that copies the
+  main signal's `time` each frame and then draws each output into its own tile-sized cell of the
+  monitor canvas (four across, rows from the top). The monitor is never added to the compositor;
+  instead the Monitors panel shows a tile per output, each copied from its cell. Patches can use
+  o0–o7 (`outputs.ts`): Hydra starts with o0–o3, and `evalPatch` adds the later outputs a patch
+  names to that synth's Hydra (every Hydra is registered with `registerHydra` when it's made). Past
+  four outputs the monitor tiles shrink so the row keeps its width. Monitor
   state (`monitorHydra`, `monitorCanvas`) lives in `store.ts`.
   Patch preview (`patchPreview.ts`): one more hidden `autoLoop: false` Hydra instance, created
   with the first layer and shared by all of them, never in the compositor. Preview Patch

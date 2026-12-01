@@ -11,6 +11,7 @@ import { Prec, Extension } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
 import glslFunctions from 'hydra-synth/src/glsl/glsl-functions.js'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
+import { MAX_OUTPUTS } from './outputs'
 
 type HydraInput = { name: string; default?: unknown }
 type HydraFunction = { name: string; type: string; inputs: HydraInput[] }
@@ -58,7 +59,11 @@ const GLOBALS: Completion[] = [
   { label: 'width', type: 'variable' },
   { label: 'height', type: 'variable' },
   { label: 'a', type: 'variable', detail: 'audio', info: 'a.fft[0]…' },
-  ...['o0', 'o1', 'o2', 'o3'].map((label) => ({ label, type: 'variable', info: 'output' })),
+  ...Array.from({ length: MAX_OUTPUTS }, (_, i) => `o${i}`).map((label) => ({
+    label,
+    type: 'variable',
+    info: 'output'
+  })),
   ...['s0', 's1', 's2', 's3'].map((label) => ({ label, type: 'variable', info: 'external source' }))
 ]
 // Names that are also chain methods (solid, src) are listed once

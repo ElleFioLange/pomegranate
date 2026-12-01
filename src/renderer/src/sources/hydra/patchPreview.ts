@@ -5,6 +5,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { evalPatch } from './process'
 import { isContextLost } from '@renderer/utils/webgl'
+import { registerHydra } from './outputs'
 
 const WIDTH = 1920
 const HEIGHT = 1080
@@ -66,6 +67,7 @@ export function ensurePatchPreview(): void {
     precision: 'highp',
     autoLoop: false
   })
+  registerHydra(hydra)
   usePatchPreviewStore.setState({ hydra, canvas })
 
   if (looping) return
