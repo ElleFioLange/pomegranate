@@ -1,27 +1,32 @@
 import { useWorkingDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
+import { ActiveSource } from '@renderer/sources/types'
+import { HydraState } from '@renderer/sources/hydra/store'
 import { focusedHydra, nameLayerAfterFile } from './openPatch'
 
 /**
  * File > Save Patch (Cmd/Ctrl+S): writes the focused Hydra layer's patch to its file, or asks
  * where to save it if it has none yet.
  */
-export async function savePatch(): Promise<void> {
-  const instance = focusedHydra()
-  if (!instance) return
+export async function savePatch(
+  instance: ActiveSource<HydraState> | undefined = focusedHydra()
+): Promise<boolean> {
+  if (!instance) return false
   const { shader, shaderPath } = instance.useStore.getState()
-  if (!shaderPath) return savePatchAs()
+  if (!shaderPath) return savePatchAs(instance)
   const result = await window.api.hydraFile.save(shader, shaderPath)
   if (result.success) nameLayerAfterFile(instance.instanceId, shaderPath)
   else console.error(result.error)
   void useWorkingDirectoryStore.getState().refresh()
+  return result.success
 }
 
 /** File > Save Patch As (Cmd/Ctrl+Shift+S): saves the focused Hydra layer's patch to a new file. */
-export async function savePatchAs(): Promise<void> {
-  const instance = focusedHydra()
-  if (!instance) return
+export async function savePatchAs(
+  instance: ActiveSource<HydraState> | undefined = focusedHydra()
+): Promise<boolean> {
+  if (!instance) return false
   const result = await window.api.hydraFile.saveAs(instance.useStore.getState().shader)
-  if (!result.success || !result.path) return
+  if (!result.success || !result.path) return false
   const { setShaderPath, setShaderName } = instance.useStore.getState()
   setShaderPath(result.path)
   setShaderName(
@@ -32,4 +37,5 @@ export async function savePatchAs(): Promise<void> {
   )
   nameLayerAfterFile(instance.instanceId, result.path)
   void useWorkingDirectoryStore.getState().refresh()
+  return true
 }

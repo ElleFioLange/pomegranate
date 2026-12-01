@@ -15,6 +15,10 @@ const settingsManager = getSettingsManager()
 
 let mainWindowRef: BrowserWindow | null = null
 let performanceWindowRef: BrowserWindow | null = null
+// The main window closes only once the renderer has answered a close request (it may leave the
+// full preview instead, or ask to save unsaved patches). `quitting` is set by Cmd+Q / app.quit().
+let closeAllowed = false
+let quitting = false
 
 function createMenu(): void {
   const isMac = process.platform === 'darwin'
@@ -284,6 +288,15 @@ function createWindow(): void {
   // Store reference for IPC event forwarding
   mainWindowRef = mainWindow
 
+  // Closing asks the renderer first: the close button leaves the full preview if it's showing,
+  // and unsaved patches get a Save / Don't Save / Cancel prompt (`app:close-requested`).
+  mainWindow.on('close', (event) => {
+    if (closeAllowed || mainWindow.webContents.isCrashed()) return
+    event.preventDefault()
+    mainWindow.webContents.send('app:close-requested', { quitting })
+    quitting = false
+  })
+
   // Create application menu
   createMenu()
 
@@ -377,8 +390,13 @@ app.on('window-all-closed', () => {
   }
 })
 
-// Cleanup on quit
+// Cmd+Q: the main window's close handler hears it was a quit, not the close button
 app.on('before-quit', () => {
+  quitting = true
+})
+
+// Cleanup on quit
+app.on('will-quit', () => {
   const audioCapture = getAudifyCapture()
   audioCapture.stop()
 })
@@ -607,6 +625,33 @@ function setupIPCHandlers(): void {
         error: err instanceof Error ? err.message : 'Failed to save shader'
       }
     }
+  })
+
+  // ============================================================================
+  // Closing the app (see the main window's 'close' handler)
+  // ============================================================================
+  ipcMain.handle('app:ask-save', async (_, names: string[]) => {
+    if (!mainWindowRef) return 'cancel'
+    const one = names.length === 1
+    const { response } = await dialog.showMessageBox(mainWindowRef, {
+      type: 'warning',
+      buttons: [one ? 'Save' : 'Save All', "Don't Save", 'Cancel'],
+      defaultId: 0,
+      cancelId: 2,
+      message: one
+        ? `Save changes to ${names[0]} before closing?`
+        : `Save changes to ${names.length} patches before closing?`,
+      detail: one
+        ? "Your changes will be lost if you don't save them."
+        : `${names.join(', ')}\n\nYour changes will be lost if you don't save them.`
+    })
+    return (['save', 'discard', 'cancel'] as const)[response]
+  })
+
+  ipcMain.on('app:close', (_, quit: boolean) => {
+    closeAllowed = true
+    if (quit) app.quit()
+    else mainWindowRef?.close()
   })
 
   ipcMain.handle('hydra:read', async (_, path: string) => {

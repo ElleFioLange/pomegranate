@@ -403,6 +403,13 @@ remaps the mixer onto the new instance ids and runs every patch. Sources opt in 
 Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEGACY_FORMAT`; the
 Open dialog accepts both extensions); saving writes the new format.
 
+Closing the window or quitting (`app:close-requested`, sent by the main window's `close`
+handler, which only lets it close after `app:close`) asks about unsaved patches
+(`utils/actions/closeApp.ts`): Hydra layers whose text differs from their file, or with code and no
+file. One dialog (`app:ask-save`) offers Save (All) / Don't Save / Cancel; Save goes through
+`savePatch` for each, asking where for patches with no file (with that layer showing), and a
+cancelled save keeps the app open. A crashed renderer closes without asking.
+
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
 folder is `Pomegranate` and settings (only `workingDirectory` and `configDirectory`, no UI or IPC; the main process reads them) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.

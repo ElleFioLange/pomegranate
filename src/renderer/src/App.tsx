@@ -17,6 +17,7 @@ import {
 } from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
+import { requestClose } from './utils/actions/closeApp'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
 import { installPatchKeys } from './utils/actions/patchKeys'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
@@ -118,6 +119,9 @@ function App(): React.JSX.Element {
     // Cmd+L: the Poiesis layer between its text and its config
     const unsubPoiesisSurface = window.api.actions.onTogglePoiesisSurface(togglePoiesisSurface)
 
+    // The close button leaves the full preview; closing or quitting asks about unsaved patches
+    const unsubClose = window.api.appClose.onRequested((request) => void requestClose(request))
+
     // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer
     const unsubMixerToggle = window.api.actions.onToggleMixerChannel((channel) => {
       const { focused } = useSourcesStore.getState()
@@ -129,6 +133,7 @@ function App(): React.JSX.Element {
     return () => {
       navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)
       unsubMixerToggle()
+      unsubClose()
       unsubPoiesisSurface()
       uninstallPatchKeys()
       unsubPerformance()
