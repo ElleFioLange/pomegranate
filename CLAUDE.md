@@ -166,6 +166,12 @@ Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn th
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
+Arguments can be left empty, as in `osc(, , 0.5)`, and each takes its default
+(`sources/hydra/emptyArgs.ts`). `fillEmptyArgs` puts `undefined` in each empty slot of a call
+before a patch is run, checked or formatted (formatting uses a stand-in and takes it out again, so
+the slots stay empty), and `fillUndefinedWithDefaults` wraps Hydra's shared source class so an
+`undefined` argument becomes that input's default when the shader is built. Empty slots in arrays
+and a trailing comma are left as JavaScript reads them.
 As you type, `sources/hydra/validate.ts` checks whether the patch would run (Prettier's parser, then
 an evaluation in a tiny hidden Hydra instance that never draws, opens no media and loads each
 script once) and records it on the layer (`isValid`, `error`). `ValidityIndicator` shows it in a

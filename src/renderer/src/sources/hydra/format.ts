@@ -6,6 +6,11 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { editorView } from './editorViews'
+import { fillEmptyArgs } from './emptyArgs'
+
+// Stands in for an empty argument, like the first two in osc(, , 0.5), while Prettier reads the
+// code, since JavaScript has no empty arguments; it's taken out again afterwards.
+const EMPTY = '__emptyArgument__'
 
 // The repo's own Prettier style, so patches in the working folder read like the code around them
 const OPTIONS: Options = {
@@ -23,17 +28,35 @@ export async function formatCode(
   cursorOffset = 0
 ): Promise<{ formatted: string; cursorOffset: number } | null> {
   if (!code.trim()) return null
+  const { code: filled, inserted } = fillEmptyArgs(code, EMPTY)
+  const before = inserted.filter((at) => at < cursorOffset).length
+  let result: { formatted: string; cursorOffset: number }
   try {
-    return await formatWithCursor(code, { ...OPTIONS, cursorOffset })
+    result = await formatWithCursor(filled, {
+      ...OPTIONS,
+      cursorOffset: cursorOffset + before * EMPTY.length
+    })
   } catch {
     return null
   }
+  if (!inserted.length) return result
+  // Take the stand-ins out again, moving the cursor back past those before it
+  const parts = result.formatted.split(EMPTY)
+  let cursor = result.cursorOffset
+  let at = 0
+  for (const part of parts.slice(0, -1)) {
+    at += part.length
+    if (at >= result.cursorOffset) break
+    cursor -= Math.min(EMPTY.length, result.cursorOffset - at)
+    at += EMPTY.length
+  }
+  return { formatted: parts.join(''), cursorOffset: Math.max(0, cursor) }
 }
 
 /** The parser's message for code that doesn't parse, with its line and column, or null. */
 export async function syntaxError(code: string): Promise<string | null> {
   try {
-    await format(code, OPTIONS)
+    await format(fillEmptyArgs(code).code, OPTIONS)
     return null
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
