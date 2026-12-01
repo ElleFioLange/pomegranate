@@ -13,6 +13,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '../store'
 import { WorkspaceProps } from '@renderer/sources/types'
 import run, { formatPatch, previewPatch, runFocused } from '@renderer/utils/actions/run'
+import { moveSelectionToLayer } from '@renderer/utils/actions/moveToLayer'
 import { registerEditorView } from '../editorViews'
 import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
@@ -39,6 +40,14 @@ const runKeymap = [
     key: 'Mod-Alt-Enter',
     run: () => {
       run()
+      return true
+    }
+  },
+  // Move to New Layer: the selection, or the cursor's line, goes to a new layer that runs it
+  {
+    key: 'Mod-Shift-n',
+    run: () => {
+      moveSelectionToLayer()
       return true
     }
   },

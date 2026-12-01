@@ -173,6 +173,11 @@ const api = {
       ipcRenderer.on('actions:format', handler)
       return () => ipcRenderer.removeListener('actions:format', handler)
     },
+    onMoveToLayer: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('actions:move-to-layer', handler)
+      return () => ipcRenderer.removeListener('actions:move-to-layer', handler)
+    },
     onRun: (callback: () => void): (() => void) => {
       const handler = (): void => callback()
       ipcRenderer.on('actions:run', handler)

@@ -9,7 +9,7 @@ import { flagIfInvalid } from '@renderer/sources/hydra/validate'
 // Whichever comes second within this window is skipped.
 const SAME_PRESS_MS = 150
 const lastCall: Record<string, number> = {}
-function once(action: string): boolean {
+export function once(action: string): boolean {
   const now = performance.now()
   if (now - (lastCall[action] ?? -Infinity) < SAME_PRESS_MS) return false
   lastCall[action] = now
@@ -17,7 +17,7 @@ function once(action: string): boolean {
 }
 
 // Hydra patches are formatted on evaluation, then run as formatted
-async function evaluate(source: ActiveSource) {
+export async function evaluate(source: ActiveSource) {
   try {
     await formatLayer(source.instanceId)
     await flagIfInvalid(source.instanceId)

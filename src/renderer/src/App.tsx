@@ -11,6 +11,7 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
+import { moveSelectionToLayer } from './utils/actions/moveToLayer'
 import {
   useConfigDirectoryStore,
   useWorkingDirectoryStore
@@ -91,6 +92,9 @@ function App(): React.JSX.Element {
       usePerformanceStore.getState().toggleFullPreview()
     )
 
+    // Cmd+Shift+N: the selection, or the cursor's line, moves into a new layer that runs it
+    const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
+
     // Cmd+N: a new Hydra layer, same as the + tab
     const unsubNewLayer = window.api.actions.onNewLayer(() => {
       useSourcesStore.getState().addLayer()
@@ -149,6 +153,7 @@ function App(): React.JSX.Element {
       unsubFullPreview()
       unsubToggleBrowser()
       unsubNewLayer()
+      unsubMoveToLayer()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()

@@ -169,6 +169,12 @@ Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn th
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
+Move to New Layer (Cmd/Ctrl+Shift+N, Actions menu; `utils/actions/moveToLayer.ts`) moves the
+focused patch's selection, or the cursor's line, into a new Hydra layer and runs it there. Code
+with no `.out()` gets one, and code that only draws to o1–o7 gets `render()` of the first, since a
+layer shows o0. The original patch keeps focus and isn't re-run, and Cmd+Z there puts the text
+back like any edit (Edit menu undo reaches CodeMirror's history through the browser's own undo, so
+in an editor nobody has typed in yet it does nothing; that's the old undo TODO in `ui/Workspace.tsx`).
 Arguments can be left empty, as in `osc(, , 0.5)`, and each takes its default
 (`sources/hydra/emptyArgs.ts`). `fillEmptyArgs` puts `undefined` in each empty slot of a call
 before a patch is run, checked or formatted (formatting uses a stand-in and takes it out again, so

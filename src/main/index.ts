@@ -233,6 +233,13 @@ function createMenu(): void {
             mainWindowRef?.webContents.send('actions:run-all')
           }
         },
+        {
+          label: 'Move to New Layer',
+          accelerator: 'CmdOrCtrl+Shift+N',
+          click: () => {
+            mainWindowRef?.webContents.send('actions:move-to-layer')
+          }
+        },
         { type: 'separator' },
         {
           label: 'Format Patch',
