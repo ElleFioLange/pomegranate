@@ -21,6 +21,7 @@ import { requestClose } from './utils/actions/closeApp'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
 import { installPatchKeys } from './utils/actions/patchKeys'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
+import ShortcutHints from './components/common/ShortcutHints'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -169,6 +170,7 @@ function App(): React.JSX.Element {
       <Layout />
       <FullPreview />
       <ConfirmClose />
+      <ShortcutHints />
       <PerformanceWindow />
     </>
   )

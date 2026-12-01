@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 /**
  * "Close <patch>?" before a layer closes. Close is the default: Enter closes the patch, Escape
@@ -62,7 +63,7 @@ export default function ConfirmClose() {
             ref={keepButton}
             className="px-2 py-0.5"
             onClick={cancel}
-            title="Keep the patch open (Esc)"
+            {...hint('Keep the patch open', SHORTCUTS.escape)}
           >
             Keep it
           </button>
@@ -70,7 +71,7 @@ export default function ConfirmClose() {
             ref={closeButton}
             className="px-2 py-0.5 bg-highlight border-highlight text-stone-50"
             onClick={confirm}
-            title="Close the patch (Enter)"
+            {...hint('Close the patch', SHORTCUTS.enter)}
           >
             Close
           </button>

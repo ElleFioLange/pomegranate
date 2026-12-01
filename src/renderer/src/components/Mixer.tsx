@@ -15,16 +15,19 @@ import {
 import Header from './common/Header'
 import { extraOverlays, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 type ChannelControlProps = {
   label: string
   title: string
   params: Partial<MixerParams>
   update: (updates: Partial<MixerParams>) => void
+  /** The key that turns this channel on and off (the focused layer's, on the live mix) */
+  keys?: string
 }
 
 /** One channel of a layer (its code overlay or its graphics): on/off, opacity and blend mode. */
-function ChannelControl({ label, title, params, update }: ChannelControlProps) {
+function ChannelControl({ label, title, params, update, keys }: ChannelControlProps) {
   const enabled = params.enabled ?? false
   return (
     <div className="grid grid-cols-[12px_56px_minmax(0,1fr)_auto] gap-2 items-center">
@@ -32,7 +35,9 @@ function ChannelControl({ label, title, params, update }: ChannelControlProps) {
       <button
         className={`text-left text-xs border-none bg-transparent hover:bg-transparent p-0 text-stone-400 hover:text-highlight ${enabled ? 'hover:line-through' : 'line-through opacity-60'}`}
         onClick={() => update({ enabled: !enabled })}
-        title={`${title}: click to turn ${enabled ? 'off' : 'on'}`}
+        {...(keys
+          ? hint(`Turn ${title} ${enabled ? 'off' : 'on'}`, keys)
+          : { title: `${title}: click to turn ${enabled ? 'off' : 'on'}` })}
       >
         {label}
       </button>
@@ -72,6 +77,8 @@ type LayerGroupProps = {
   /** Extra overlays (e.g. Poiesis's config): channel name, overlay id and params */
   extras?: { channel: string; id: string; params: Partial<MixerParams> }[]
   updateParams: GraphicsState['updateParams']
+  /** Show Cmd+G / Cmd+E on the channels (live mix only: the keys act on it) */
+  shortcuts?: boolean
   /** Reordering is armed from the grip only; omitted for layers that don't move */
   drag?: {
     onDragStart: () => void
@@ -89,8 +96,10 @@ function LayerGroup({
   editorLabel = 'code',
   extras = [],
   updateParams,
+  shortcuts = false,
   drag
 }: LayerGroupProps) {
+  const keyed = shortcuts && focused
   const setFocused = useSourcesStore((state) => state.setFocused)
   // Row drag (reorder) only arms from the ⠿ grip — a draggable row swallows
   // mousedown-drag on the range inputs, making the slider thumbs undraggable.
@@ -131,6 +140,7 @@ function LayerGroup({
           title={`${name} graphics`}
           params={graphics}
           update={(updates) => updateParams(id, 'graphics', updates)}
+          keys={keyed ? SHORTCUTS.toggleGraphics : undefined}
         />
       )}
       {editor && (
@@ -139,6 +149,7 @@ function LayerGroup({
           title={`${name} ${editorLabel} overlay`}
           params={editor}
           update={(updates) => updateParams(id, 'editors', updates)}
+          keys={keyed ? SHORTCUTS.toggleCode : undefined}
         />
       )}
       {extras.map(({ channel, id: extraId, params }) => (
@@ -157,7 +168,10 @@ function LayerGroup({
 type MixerSectionsProps = Pick<
   GraphicsState,
   'editors' | 'graphics' | 'editorsOrder' | 'graphicsOrder' | 'updateParams' | 'reorderSource'
->
+> & {
+  /** The live mix: show the keys that act on it */
+  shortcuts?: boolean
+}
 
 /**
  * The mix grouped by layer: each layer's graphics and code overlay together, in stacking order.
@@ -170,7 +184,8 @@ export function MixerSections({
   editorsOrder,
   graphicsOrder,
   updateParams,
-  reorderSource
+  reorderSource,
+  shortcuts = false
 }: MixerSectionsProps) {
   const { getInstance, focused } = useSourcesStore()
   const dragged = useRef<string | null>(null)
@@ -210,6 +225,7 @@ export function MixerSections({
           editorLabel={getInstance(id)!.manifest.editorLabel}
           extras={extrasOf(id)}
           updateParams={updateParams}
+          shortcuts={shortcuts}
           drag={{
             onDragStart: () => {
               dragged.current = id
@@ -232,6 +248,7 @@ export function MixerSections({
           editorLabel={getInstance(id)!.manifest.editorLabel}
           extras={extrasOf(id)}
           updateParams={updateParams}
+          shortcuts={shortcuts}
         />
       ))}
     </>
@@ -317,7 +334,7 @@ export default function Mixer() {
         <button
           className={`ml-auto shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
           onClick={preview.toggle}
-          title="Toggle preview mode (Cmd+Alt+P)"
+          {...hint('Preview mode: rehearse a second mix', SHORTCUTS.previewMode)}
         >
           preview
         </button>
@@ -340,6 +357,7 @@ export default function Mixer() {
             <MixerSections
               key="live"
               {...live}
+              shortcuts
               updateParams={(...args) => {
                 cancelFade()
                 live.updateParams(...args)

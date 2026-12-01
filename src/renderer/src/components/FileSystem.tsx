@@ -16,6 +16,7 @@ import {
   showHoverPreview
 } from '@renderer/sources/hydra/hoverPreview'
 import CanvasMirror from './common/CanvasMirror'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 // Hover previews: wait this long on a file before running it, and keep the card this size
 const HOVER_DELAY_MS = 150
@@ -306,7 +307,7 @@ function FileBrowser({
           <button
             className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight px-1"
             onClick={() => setOpen(false)}
-            title="Hide the file browser (Cmd+O)"
+            {...hint('Hide the file browser', SHORTCUTS.toggleBrowser)}
             aria-label="Hide the file browser"
           >
             ×
@@ -331,7 +332,7 @@ function FileBrowser({
           <button
             className={STRIP}
             onClick={() => void useSessionStore.getState().open()}
-            title="Open a .pom session (Cmd+Alt+O)"
+            {...hint('Open a .pom session', SHORTCUTS.openSession)}
           >
             Open session
           </button>

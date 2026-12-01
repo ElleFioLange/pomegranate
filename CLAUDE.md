@@ -436,6 +436,16 @@ interface SourcesState {
 }
 ```
 
+### Shortcut hints (`utils/shortcuts.ts`, `components/common/ShortcutHints.tsx`)
+
+Hovering a control that has a shortcut shows a small chip with what it does and its keys (⌘⇧⌥⌃
+on macOS, Ctrl+Shift+Alt elsewhere) after 300 ms. A control opts in with `{...hint(label, ...combos)}`,
+which sets `data-hint`, `data-keys` and `aria-label`; one window-wide `pointerover` listener in
+`ShortcutHints` (mounted in `App.tsx`) shows it. Combos come from `SHORTCUTS`, written with `Mod`
+for Cmd/Ctrl; it mirrors the menu accelerators in `src/main/index.ts`, so change both together.
+Layer tabs show Cmd+1–9, the focused tab's × Cmd+W, and on the live mix the focused layer's
+channels Cmd+G / Cmd+E.
+
 ## Styling
 
 - **Tailwind CSS v4** with stone color palette
