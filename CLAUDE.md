@@ -158,7 +158,11 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
-Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS, graphics are Ctrl+Alt+G because Ctrl+G is go to line there. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
+**Off macOS** Cmd becomes Ctrl, so the Mac's own Control keys move to Alt (`EDITOR_CTRL` in
+`utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
+the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
+autocomplete list and the file browser (Alt+N/P). App shortcuts and editor keys never share a key.
+Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
@@ -355,7 +359,7 @@ area and the monitors everything under it.
   from scratch in a small hidden Hydra instance (`sources/hydra/hoverPreview.ts`, created when the
   browser first opens, never in the compositor, rendering only while a card shows) and shows it in
   a card beside the list. A search box above the list filters it (every word, any order) and is
-  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P, macOS only since elsewhere those are New Layer and Toggle Poiesis) pick a file,
+  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P; Alt+N/Alt+P off macOS) pick a file,
   Enter opens it, Escape clears the search and then hides the browser.
   `FileBrowser` is shared by `PatchBrowser` (Hydra: `.js`, hover previews) and `ConfigBrowser`
   (Poiesis: `.yaml`/`.yml` configs, opened with `sources/poiesis/openConfig.ts`, no previews).

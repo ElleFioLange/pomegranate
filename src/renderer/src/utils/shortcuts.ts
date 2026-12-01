@@ -2,6 +2,13 @@
 export const isMac = navigator.platform.toUpperCase().includes('MAC')
 
 /**
+ * The Mac's Control key off the Mac. There Cmd becomes Ctrl, so the editor's own Control keys
+ * (keybindings.json's `ctrl+`, Ctrl+G go to line, Ctrl+N/P in lists) move to Alt and never
+ * collide with the app's Cmd shortcuts.
+ */
+export const EDITOR_CTRL = isMac ? 'Ctrl' : 'Alt'
+
+/**
  * The app's shortcuts as shown on hover, written with Mod for Cmd (macOS) / Ctrl (elsewhere).
  * They mirror the menu accelerators in `src/main/index.ts` and the editors' own keys; keep both
  * in step.
@@ -18,7 +25,7 @@ export const SHORTCUTS = {
   previewMode: 'Mod+Alt+P',
   fullPreview: 'Mod+Shift+O',
   openSession: 'Mod+Alt+O',
-  toggleGraphics: isMac ? 'Mod+G' : 'Ctrl+Alt+G',
+  toggleGraphics: 'Mod+G',
   toggleCode: 'Mod+E',
   escape: 'Esc',
   enter: 'Enter'

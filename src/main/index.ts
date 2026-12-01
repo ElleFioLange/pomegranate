@@ -242,11 +242,11 @@ function createMenu(): void {
           }
         },
         { type: 'separator' },
-        // Turn the focused patch's channels on and off in the mixer. Off the Mac, Ctrl+G is the
-        // editor's go to line, so graphics take Ctrl+Alt+G there.
+        // Turn the focused patch's channels on and off in the mixer (Ctrl+G / Ctrl+E off the Mac,
+        // where the editor's go to line is Alt+G)
         {
           label: 'Toggle Patch Graphics',
-          accelerator: isMac ? 'Command+G' : 'Ctrl+Alt+G',
+          accelerator: 'CmdOrCtrl+G',
           click: () => {
             mainWindowRef?.webContents.send('mixer:toggle', 'graphics')
           }

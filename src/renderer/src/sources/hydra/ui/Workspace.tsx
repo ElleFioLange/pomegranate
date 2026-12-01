@@ -17,6 +17,7 @@ import { registerEditorView } from '../editorViews'
 import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
+import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 
 // Ahead of CodeMirror's defaults, which bind Mod-Enter to "insert blank line"
 const runKeymap = [
@@ -50,7 +51,8 @@ const runKeymap = [
     }
   },
   // Go to line: a small box under the editor takes a line number (or line:column) and Enter
-  { key: 'Ctrl-g', run: gotoLine }
+  // Ctrl+G on the Mac, Alt+G elsewhere (Ctrl+G is Toggle Patch Graphics there)
+  { key: `${EDITOR_CTRL}-g`, run: gotoLine }
 ]
 
 // TODO history cmd+z still not working right

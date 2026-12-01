@@ -1,6 +1,9 @@
 // VS Code keybindings for the Hydra editor. Paste a whole VS Code keybindings.json here if you
 // like: vscodeKeys.ts reads the cursor, selection, line and multiple-cursor commands it knows
 // and ignores everything else (workbench, git, terminal...). Comments and trailing commas are fine.
+// Written for the Mac: on Windows and Linux cmd becomes Ctrl and ctrl becomes Alt, so the app's
+// shortcuts and these never share a key. With one modifier fewer there, a few pairs land on one
+// key (ctrl+shift+i and alt+shift+i, or ctrl+cmd+i and ctrl+alt+cmd+i); the later entry wins.
 [
   // Snippet $CURSOR_NUMBER: number each cursor 1, 2, 3...
   {
