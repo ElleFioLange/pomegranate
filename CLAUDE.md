@@ -242,7 +242,7 @@ The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.
 **Cmd+Shift+O** (Window menu → `performance:full-preview` IPC → `usePerformanceStore.toggleFullPreview`)
 covers the whole control center with the live mix as the performance window shows it
 (`components/FullPreview.tsx`, a `Stage` on output `program-full`). The panels stay mounted
-underneath so every layer keeps running. Esc or the hover button exits. This is separate from
+underneath so every layer keeps running. Esc, the hover button or the window's close button exits. This is separate from
 Preview Mode below, which edits a second mix.
 
 ## Preview Mode
@@ -408,7 +408,8 @@ handler, which only lets it close after `app:close`) asks about unsaved patches
 (`utils/actions/closeApp.ts`): Hydra layers whose text differs from their file, or with code and no
 file. One dialog (`app:ask-save`) offers Save (All) / Don't Save / Cancel; Save goes through
 `savePatch` for each, asking where for patches with no file (with that layer showing), and a
-cancelled save keeps the app open. A crashed renderer closes without asking.
+cancelled save keeps the app open. A crashed renderer closes without asking. The close button
+(not Cmd+Q) while the full preview (Cmd+Shift+O) shows only leaves the preview.
 
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
 folder is `Pomegranate` and settings (only `workingDirectory` and `configDirectory`, no UI or IPC; the main process reads them) live in `pomegranate-settings.json`; nothing is carried over

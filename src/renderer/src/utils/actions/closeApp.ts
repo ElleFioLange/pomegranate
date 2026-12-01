@@ -1,4 +1,5 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
+import { usePerformanceStore } from '@renderer/stores/usePerformanceStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '@renderer/sources/hydra/store'
 import { savePatch } from './savePatch'
@@ -25,13 +26,18 @@ export async function unsavedPatches(): Promise<ActiveSource<HydraState>[]> {
 let busy = false
 
 /**
- * The window's close button or Cmd+Q (`app:close-requested`). Unsaved patches get Save / Don't
- * Save / Cancel; saving goes
+ * The window's close button or Cmd+Q (`app:close-requested`). The close button leaves the full
+ * preview when it's showing. Otherwise unsaved patches get Save / Don't Save / Cancel; saving goes
  * through each layer in turn (a patch with no file asks where, with its layer showing), and
  * cancelling any save keeps the app open.
  */
 export async function requestClose({ quitting }: { quitting: boolean }): Promise<void> {
   if (busy) return
+  const performance = usePerformanceStore.getState()
+  if (!quitting && performance.fullPreview) {
+    performance.setFullPreview(false)
+    return
+  }
   busy = true
   try {
     const unsaved = await unsavedPatches()
