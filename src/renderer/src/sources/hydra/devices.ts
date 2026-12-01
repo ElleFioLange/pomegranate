@@ -69,7 +69,8 @@ async function rerunEvaluated(): Promise<void> {
       }
     })
   )
-  if (focused && usePatchPreviewStore.getState().instanceId === focused) await previewFocused()
+  const { instanceId, selection } = usePatchPreviewStore.getState()
+  if (focused && instanceId === focused) await previewFocused(selection ?? undefined)
 }
 
 const WATCHING = Symbol.for('pomegranate.hydraWatchingDevices')

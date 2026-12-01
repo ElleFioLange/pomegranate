@@ -41,6 +41,12 @@ on `main` for it.
   clock (time and speed). While previewing, `ui/Renderer.tsx` draws the preview behind the editor
   and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it to
   leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
+  With code selected, Preview Patch shows only what the selection draws (`selectionPatch`): the
+  whole patch runs first so its variables, sources and outputs exist, then the selection runs
+  again in a block of its own and its output is rendered. A chain with no `.out()` goes to the
+  highest of o4–o7 the patch doesn't use. If the rest of the patch doesn't run, the selection is
+  tried alone. A selection preview doesn't format the patch, so the selection stays, and the pip
+  says "previewing the selection" (Run still runs the whole patch).
   The Hydra editor binds these three shortcuts itself, ahead of CodeMirror's defaults (Mod-Enter
   would insert a blank line); `run.ts` skips the menu's second call for the same key press.
   Editor keys (`editorKeys.ts`): VS Code keybindings read from `sources/hydra/keybindings.json`

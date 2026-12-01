@@ -3,6 +3,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { endPreview, previewFocused } from '@renderer/sources/hydra/patchPreview'
 import { formatFocused, formatLayer } from '@renderer/sources/hydra/format'
 import { flagIfInvalid } from '@renderer/sources/hydra/validate'
+import { editorView } from '@renderer/sources/hydra/editorViews'
 
 // The editor handles these shortcuts itself (so CodeMirror doesn't also act on them, e.g.
 // Cmd+Enter inserting a blank line), and the app menu may fire for the same key press.
@@ -45,13 +46,30 @@ export function runFocused() {
   endPreview(source.instanceId)
 }
 
-/** Preview (Cmd/Ctrl+Enter): show the focused Hydra layer's edits without running them on the layer. */
+/** The focused editor's selected text, or '' when nothing is selected. */
+function selectedText(instanceId: string | null): string {
+  const view = instanceId ? editorView(instanceId) : undefined
+  if (!view) return ''
+  const { from, to } = view.state.selection.main
+  return view.state.sliceDoc(from, to).trim()
+}
+
+/**
+ * Preview (Cmd/Ctrl+Enter): show the focused Hydra layer's edits without running them on the
+ * layer. With code selected, only what that code draws is shown, and the patch isn't formatted,
+ * so the selection stays put for the next try.
+ */
 export function previewPatch() {
   if (!once('preview')) return
   const { focused } = useSourcesStore.getState()
+  const selection = selectedText(focused)
+  if (selection) {
+    void previewFocused(selection)
+    return
+  }
   void formatFocused()
     .then(() => (focused ? flagIfInvalid(focused) : undefined))
-    .then(previewFocused)
+    .then(() => previewFocused())
 }
 
 /** Format Patch (Cmd/Ctrl+F): format the focused layer's patch without running it. */
