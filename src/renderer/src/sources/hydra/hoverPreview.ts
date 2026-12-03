@@ -2,6 +2,7 @@ import Hydra from 'hydra-synth'
 import { HydraState } from './store'
 import { evalPatch } from './process'
 import { isContextLost, releaseContext } from '@renderer/utils/webgl'
+import { registerHydra } from './outputs'
 
 const WIDTH = 640
 const HEIGHT = 360
@@ -47,6 +48,7 @@ function ensureHydra(): { hydra: HydraInstance; canvas: HTMLCanvasElement } {
     precision: 'mediump',
     autoLoop: false
   })
+  registerHydra(hydra)
   return { hydra, canvas }
 }
 

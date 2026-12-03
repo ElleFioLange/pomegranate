@@ -49,6 +49,7 @@ import {
 } from '@codemirror/commands'
 import { selectNextOccurrence } from '@codemirror/search'
 import keybindingsSource from './keybindings.json?raw'
+import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 
 /**
  * Reads VS Code keybindings (keybindings.json, comments and trailing commas allowed) into
@@ -233,8 +234,11 @@ const KEY_NAMES: Record<string, string> = {
   space: 'Space'
 }
 
+// keybindings.json is written for the Mac. Off it, cmd becomes Ctrl (CodeMirror's Mod), so ctrl
+// becomes Alt (EDITOR_CTRL) rather than colliding with the app's Ctrl shortcuts. Where that makes
+// two entries one key (ctrl+shift+i and alt+shift+i), the later entry wins, as always.
 const MODIFIERS: Record<string, string> = {
-  ctrl: 'Ctrl',
+  ctrl: EDITOR_CTRL,
   shift: 'Shift',
   alt: 'Alt',
   cmd: 'Mod',

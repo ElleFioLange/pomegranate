@@ -26,11 +26,14 @@ on `main` for it.
 - **hydra** (`sources/hydra/`) - Hydra graphics synthesis, one canvas per layer; any number of
   instances. Patches are evaluated into a synth via
   `evalPatch` (`process.ts`) inside a `with (synth)` block so live properties like `time` stay
-  live. The focused layer's o0–o3 monitor is always on. It is a synced monitor: a second `autoLoop: false` Hydra instance
-  (owned by `ui/Monitor.tsx`) that renders the same patch with `render()` appended (4-up split of
-  o0–o3), driven by a rAF loop that copies the main signal's `time` each frame. The monitor is
-  never added to the compositor; instead the Monitors panel shows four tiles, each
-  drawn from one quadrant of the monitor canvas (column-major: o0 TL, o1 BL, o2 TR, o3 BR). Monitor
+  live. The focused layer's output monitor is always on. It is a synced monitor: a second `autoLoop: false` Hydra instance
+  (owned by `ui/Monitor.tsx`) that renders the same patch, driven by a rAF loop that copies the
+  main signal's `time` each frame and then draws each output into its own tile-sized cell of the
+  monitor canvas (four across, rows from the top). The monitor is never added to the compositor;
+  instead the Monitors panel shows a tile per output, each copied from its cell. Patches can use
+  o0–o7 (`outputs.ts`): Hydra starts with o0–o3, and `evalPatch` adds the later outputs a patch
+  names to that synth's Hydra (every Hydra is registered with `registerHydra` when it's made). Past
+  four outputs the monitor tiles shrink so the row keeps its width. Monitor
   state (`monitorHydra`, `monitorCanvas`) lives in `store.ts`.
   Patch preview (`patchPreview.ts`): one more hidden `autoLoop: false` Hydra instance, created
   with the first layer and shared by all of them, never in the compositor. Preview Patch
@@ -38,6 +41,12 @@ on `main` for it.
   clock (time and speed). While previewing, `ui/Renderer.tsx` draws the preview behind the editor
   and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it to
   leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
+  With code selected, Preview Patch shows only what the selection draws (`selectionPatch`): the
+  whole patch runs first so its variables, sources and outputs exist, then the selection runs
+  again in a block of its own and its output is rendered. A chain with no `.out()` goes to the
+  highest of o4–o7 the patch doesn't use. If the rest of the patch doesn't run, the selection is
+  tried alone. A selection preview doesn't format the patch, so the selection stays, and the pip
+  says "previewing the selection" (Run still runs the whole patch).
   The Hydra editor binds these three shortcuts itself, ahead of CodeMirror's defaults (Mod-Enter
   would insert a blank line); `run.ts` skips the menu's second call for the same key press.
   Editor keys (`editorKeys.ts`): VS Code keybindings read from `sources/hydra/keybindings.json`
@@ -158,10 +167,26 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
-Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS, graphics are Ctrl+Alt+G because Ctrl+G is go to line there. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
+**Off macOS** Cmd becomes Ctrl, so the Mac's own Control keys move to Alt (`EDITOR_CTRL` in
+`utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
+the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
+autocomplete list and the file browser (Alt+N/P). App shortcuts and editor keys never share a key.
+Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. The Hydra editor has no find and replace.
+Move to New Layer (Cmd/Ctrl+Shift+N, Actions menu; `utils/actions/moveToLayer.ts`) moves the
+focused patch's selection, or the cursor's line, into a new Hydra layer and runs it there. Code
+with no `.out()` gets one, and code that only draws to o1–o7 gets `render()` of the first, since a
+layer shows o0. The original patch keeps focus and isn't re-run, and Cmd+Z there puts the text
+back like any edit (Edit menu undo reaches CodeMirror's history through the browser's own undo, so
+in an editor nobody has typed in yet it does nothing; that's the old undo TODO in `ui/Workspace.tsx`).
+Arguments can be left empty, as in `osc(, , 0.5)`, and each takes its default
+(`sources/hydra/emptyArgs.ts`). `fillEmptyArgs` puts `undefined` in each empty slot of a call
+before a patch is run, checked or formatted (formatting uses a stand-in and takes it out again, so
+the slots stay empty), and `fillUndefinedWithDefaults` wraps Hydra's shared source class so an
+`undefined` argument becomes that input's default when the shader is built. Empty slots in arrays
+and a trailing comma are left as JavaScript reads them.
 As you type, `sources/hydra/validate.ts` checks whether the patch would run (Prettier's parser, then
 an evaluation in a tiny hidden Hydra instance that never draws, opens no media and loads each
 script once) and records it on the layer (`isValid`, `error`). `ValidityIndicator` shows it in a
@@ -242,7 +267,7 @@ The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.
 **Cmd+Shift+O** (Window menu → `performance:full-preview` IPC → `usePerformanceStore.toggleFullPreview`)
 covers the whole control center with the live mix as the performance window shows it
 (`components/FullPreview.tsx`, a `Stage` on output `program-full`). The panels stay mounted
-underneath so every layer keeps running. Esc or the hover button exits. This is separate from
+underneath so every layer keeps running. Esc, the hover button or the window's close button exits. This is separate from
 Preview Mode below, which edits a second mix.
 
 ## Preview Mode
@@ -355,7 +380,7 @@ area and the monitors everything under it.
   from scratch in a small hidden Hydra instance (`sources/hydra/hoverPreview.ts`, created when the
   browser first opens, never in the compositor, rendering only while a card shows) and shows it in
   a card beside the list. A search box above the list filters it (every word, any order) and is
-  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P, macOS only since elsewhere those are New Layer and Toggle Poiesis) pick a file,
+  focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P; Alt+N/Alt+P off macOS) pick a file,
   Enter opens it, Escape clears the search and then hides the browser.
   `FileBrowser` is shared by `PatchBrowser` (Hydra: `.js`, hover previews) and `ConfigBrowser`
   (Poiesis: `.yaml`/`.yml` configs, opened with `sources/poiesis/openConfig.ts`, no previews).
@@ -415,6 +440,14 @@ remaps the mixer onto the new instance ids and runs every patch. Sources opt in 
 Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEGACY_FORMAT`; the
 Open dialog accepts both extensions); saving writes the new format.
 
+Closing the window or quitting (`app:close-requested`, sent by the main window's `close`
+handler, which only lets it close after `app:close`) asks about unsaved patches
+(`utils/actions/closeApp.ts`): Hydra layers whose text differs from their file, or with code and no
+file. One dialog (`app:ask-save`) offers Save (All) / Don't Save / Cancel; Save goes through
+`savePatch` for each, asking where for patches with no file (with that layer showing), and a
+cancelled save keeps the app open. A crashed renderer closes without asking. The close button
+(not Cmd+Q) while the full preview (Cmd+Shift+O) shows only leaves the preview.
+
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
 folder is `Pomegranate` and settings (only `workingDirectory` and `configDirectory`, no UI or IPC; the main process reads them) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
@@ -439,6 +472,16 @@ interface SourcesState {
   togglePoiesis: () => void // Cmd+P
 }
 ```
+
+### Shortcut hints (`utils/shortcuts.ts`, `components/common/ShortcutHints.tsx`)
+
+Hovering a control that has a shortcut shows a small chip with what it does and its keys (⌘⇧⌥⌃
+on macOS, Ctrl+Shift+Alt elsewhere) after 300 ms. A control opts in with `{...hint(label, ...combos)}`,
+which sets `data-hint`, `data-keys` and `aria-label`; one window-wide `pointerover` listener in
+`ShortcutHints` (mounted in `App.tsx`) shows it. Combos come from `SHORTCUTS`, written with `Mod`
+for Cmd/Ctrl; it mirrors the menu accelerators in `src/main/index.ts`, so change both together.
+Layer tabs show Cmd+1–9, the focused tab's × Cmd+W, and on the live mix the focused layer's
+channels Cmd+G / Cmd+E.
 
 ## Styling
 

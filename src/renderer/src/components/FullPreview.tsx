@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 import { usePerformanceStore } from '@renderer/stores/usePerformanceStore'
 import Stage from './Stage'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 /**
  * Cmd+Shift+O: covers the control center with the live mix exactly as the performance window
@@ -34,7 +35,7 @@ export default function FullPreview() {
       <button
         className="absolute top-3 right-3 text-xs bg-stone-900/80 opacity-0 group-hover:opacity-100 transition-opacity"
         onClick={() => setFullPreview(false)}
-        title="Back to the control center (Cmd+Shift+O or Esc)"
+        {...hint('Back to the control center', SHORTCUTS.fullPreview, SHORTCUTS.escape)}
       >
         exit preview · ⌘⇧O
       </button>

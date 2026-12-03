@@ -14,6 +14,7 @@ import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 import Stage from './Stage'
 import type { PoiesisState } from '@renderer/sources/poiesis/store'
 import { togglePoiesisSurface } from '@renderer/sources/poiesis/surface'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 const NO_EDITORS = {}
 const NO_EDITORS_ORDER: string[] = []
@@ -40,7 +41,7 @@ function AddLayer() {
     <button
       className="size-4.5 p-0 mt-1 flex justify-center items-center place-self-center my-auto"
       onClick={addLayer}
-      title="Add a Hydra layer"
+      {...hint('New Hydra layer', SHORTCUTS.newLayer)}
     >
       +
     </button>
@@ -53,7 +54,7 @@ function BrowserButton() {
     <button
       className={`h-5 px-2 py-0 text-xs border-stone-600 ${open ? 'bg-highlight border-highlight text-stone-50' : ''}`}
       onClick={toggle}
-      title={`${open ? 'Hide' : 'Show'} the file browser (Cmd+O): patches here, configs on Poiesis`}
+      {...hint(`${open ? 'Hide' : 'Show'} the file browser`, SHORTCUTS.toggleBrowser)}
       aria-pressed={open}
     >
       files
@@ -68,7 +69,7 @@ function SurfaceButton({ instance }: { instance: ActiveSource<PoiesisState> }) {
     <button
       className="h-5 px-2 py-0 text-xs border-stone-600"
       onClick={togglePoiesisSurface}
-      title="Switch between the text and its config (⌘L)"
+      {...hint('Switch between the text and its config', SHORTCUTS.poiesisSurface)}
     >
       {openSurface === 'poiesis' ? 'switch to config' : 'switch to poiesis'}
     </button>
@@ -80,8 +81,7 @@ function PlayButton() {
     <button
       className="h-5 px-2 py-0 flex items-center gap-1 text-xs border-stone-600"
       onClick={runFocused}
-      title="Run this patch (⌘⇧Enter). ⌘Enter previews it first"
-      aria-label="Run this patch"
+      {...hint('Run this patch', SHORTCUTS.runPatch, [SHORTCUTS.previewPatch, 'preview'])}
     >
       <svg width="8" height="9" viewBox="0 0 8 9" aria-hidden="true">
         <path d="M0 0L8 4.5L0 9Z" fill="currentColor" />

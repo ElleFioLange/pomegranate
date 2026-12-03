@@ -13,11 +13,13 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from '../store'
 import { WorkspaceProps } from '@renderer/sources/types'
 import run, { formatPatch, previewPatch, runFocused } from '@renderer/utils/actions/run'
+import { moveSelectionToLayer } from '@renderer/utils/actions/moveToLayer'
 import { registerEditorView } from '../editorViews'
 import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
+import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 
 // Ahead of CodeMirror's defaults, which bind Mod-Enter to "insert blank line"
 const runKeymap = [
@@ -42,6 +44,14 @@ const runKeymap = [
       return true
     }
   },
+  // Move to New Layer: the selection, or the cursor's line, goes to a new layer that runs it
+  {
+    key: 'Mod-Shift-n',
+    run: () => {
+      moveSelectionToLayer()
+      return true
+    }
+  },
   // Format, in place of find and replace
   {
     key: 'Mod-f',
@@ -51,7 +61,8 @@ const runKeymap = [
     }
   },
   // Go to line: a small box under the editor takes a line number (or line:column) and Enter
-  { key: 'Ctrl-g', run: gotoLine }
+  // Ctrl+G on the Mac, Alt+G elsewhere (Ctrl+G is Toggle Patch Graphics there)
+  { key: `${EDITOR_CTRL}-g`, run: gotoLine }
 ]
 
 // TODO history cmd+z still not working right

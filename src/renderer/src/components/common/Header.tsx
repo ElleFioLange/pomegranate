@@ -1,6 +1,7 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
 import { ReactNode, useCallback, useRef, useState } from 'react'
+import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 export type HeaderProps = {
   title: string
@@ -25,8 +26,14 @@ export default function Header({ title, showTabs = false, children, actions }: H
     <div className="w-full h-8 bg-stone-900 border-b border-stone-700 flex p-1 z-10">
       <span className="shrink-0 px-4 text-base">{title.toUpperCase()}</span>
       <div className="grow flex gap-3 overflow-y-visible no-scrollbar">
-        {layers.map(({ instanceId, name }) => (
-          <Tab key={instanceId} instanceId={instanceId} name={name} closable />
+        {layers.map(({ instanceId, name }, index) => (
+          <Tab
+            key={instanceId}
+            instanceId={instanceId}
+            name={name}
+            closable
+            keys={index < 9 ? `${SHORTCUTS.nthLayer}${index + 1}` : undefined}
+          />
         ))}
         {children}
       </div>
@@ -38,7 +45,8 @@ export default function Header({ title, showTabs = false, children, actions }: H
               key={instanceId}
               instanceId={instanceId}
               name={name}
-              hint={`Show ${name} (⌘P toggles)`}
+              label={`Show ${name}, or go back to the last patch`}
+              keys={SHORTCUTS.togglePoiesis}
             />
           ))}
         </div>
@@ -52,10 +60,12 @@ type TabProps = {
   name: string
   /** Hydra layers can be closed and renamed; pinned layers can't */
   closable?: boolean
-  hint?: string
+  /** What hovering the tab says, with its shortcut */
+  label?: string
+  keys?: string
 }
 
-function Tab({ instanceId, name, closable = false, hint }: TabProps) {
+function Tab({ instanceId, name, closable = false, label, keys }: TabProps) {
   const { focused, setFocused, renameLayer } = useSourcesStore()
   const [editing, setEditing] = useState(false)
 
@@ -82,7 +92,9 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
           className={`text-xs border-none bg-transparent ${instanceId === focused ? 'cursor-default hover:bg-transparent' : 'hover:bg-transparent hover:text-highlight'}`}
           onClick={() => setFocused(instanceId)}
           onDoubleClick={closable ? () => setEditing(true) : undefined}
-          title={hint ?? 'Double-click to rename'}
+          {...(keys
+            ? hint(label ?? `Show ${name}. Double-click to rename`, keys)
+            : { title: label ?? 'Double-click to rename' })}
         >
           {name}
         </button>
@@ -91,7 +103,7 @@ function Tab({ instanceId, name, closable = false, hint }: TabProps) {
         <button
           className="text-xs border-none bg-transparent text-stone-400 hover:bg-transparent hover:text-highlight leading-none px-0.5 -mt-px"
           onClick={handleClose}
-          title="Close layer"
+          {...hint(`Close ${name}`, ...(instanceId === focused ? [SHORTCUTS.closeLayer] : []))}
         >
           ×
         </button>

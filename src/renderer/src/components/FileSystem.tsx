@@ -17,6 +17,7 @@ import {
   showHoverPreview
 } from '@renderer/sources/hydra/hoverPreview'
 import CanvasMirror from './common/CanvasMirror'
+import { SHORTCUTS, hint, isMac } from '@renderer/utils/shortcuts'
 
 // Hover previews: wait this long on a file before running it, and keep the card this size
 const HOVER_DELAY_MS = 150
@@ -225,8 +226,10 @@ function FileBrowser({
     pick === null || shown.length === 0 ? null : shown[Math.min(pick, shown.length - 1)].path
 
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    // Ctrl+N and Ctrl+P step down and up too, as in Emacs and VS Code's quick open
-    const ctrlOnly = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
+    // Ctrl+N and Ctrl+P step down and up too, as in Emacs and VS Code's quick open (Alt+N and
+    // Alt+P off the Mac, where Ctrl+N and Ctrl+P are New Layer and Toggle Poiesis)
+    const editorCtrl = isMac ? event.ctrlKey && !event.altKey : event.altKey && !event.ctrlKey
+    const ctrlOnly = editorCtrl && !event.metaKey && !event.shiftKey
     const step =
       event.key === 'ArrowDown' || (ctrlOnly && event.key === 'n')
         ? 'down'
@@ -307,7 +310,7 @@ function FileBrowser({
           <button
             className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight px-1"
             onClick={() => setOpen(false)}
-            title="Hide the file browser (Cmd+O)"
+            {...hint('Hide the file browser', SHORTCUTS.toggleBrowser)}
             aria-label="Hide the file browser"
           >
             ×
@@ -332,7 +335,7 @@ function FileBrowser({
           <button
             className={STRIP}
             onClick={() => void useSessionStore.getState().open()}
-            title="Open a .pom session (Cmd+Alt+O)"
+            {...hint('Open a .pom session', SHORTCUTS.openSession)}
           >
             Open session
           </button>

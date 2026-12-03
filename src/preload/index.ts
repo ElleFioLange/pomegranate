@@ -43,6 +43,23 @@ const api = {
   },
 
   // ============================================================================
+  // Closing the app
+  // ============================================================================
+  appClose: {
+    /** The window's close button or Cmd+Q; `quitting` is true for a quit */
+    onRequested: (callback: (request: { quitting: boolean }) => void): (() => void) => {
+      const handler = (_: unknown, request: { quitting: boolean }): void => callback(request)
+      ipcRenderer.on('app:close-requested', handler)
+      return () => ipcRenderer.removeListener('app:close-requested', handler)
+    },
+    /** Asks Save / Don't Save / Cancel for these unsaved patches */
+    askSave: (names: string[]): Promise<'save' | 'discard' | 'cancel'> =>
+      ipcRenderer.invoke('app:ask-save', names),
+    /** Closes the window (or quits) for good */
+    close: (quit: boolean): void => ipcRenderer.send('app:close', quit)
+  },
+
+  // ============================================================================
   // Hydra File API
   // ============================================================================
   hydraFile: {
@@ -155,6 +172,11 @@ const api = {
       const handler = (): void => callback()
       ipcRenderer.on('actions:format', handler)
       return () => ipcRenderer.removeListener('actions:format', handler)
+    },
+    onMoveToLayer: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('actions:move-to-layer', handler)
+      return () => ipcRenderer.removeListener('actions:move-to-layer', handler)
     },
     onRun: (callback: () => void): (() => void) => {
       const handler = (): void => callback()

@@ -5,6 +5,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { evalPatch } from './process'
 import { isContextLost } from '@renderer/utils/webgl'
+import { MAX_OUTPUTS, registerHydra } from './outputs'
 
 const WIDTH = 1920
 const HEIGHT = 1080
@@ -19,7 +20,9 @@ interface PatchPreviewState {
   instanceId: string | null
   /** Error from the last preview evaluation, shown in the editor */
   error: string | null
-  setPreviewing: (instanceId: string | null) => void
+  /** The selected code the preview shows on its own, or null for the whole patch */
+  selection: string | null
+  setPreviewing: (instanceId: string | null, selection?: string | null) => void
   setError: (error: string | null) => void
 }
 
@@ -28,7 +31,8 @@ export const usePatchPreviewStore = create<PatchPreviewState>((set) => ({
   canvas: null,
   instanceId: null,
   error: null,
-  setPreviewing: (instanceId) => set({ instanceId, error: null }),
+  selection: null,
+  setPreviewing: (instanceId, selection = null) => set({ instanceId, error: null, selection }),
   setError: (error) => set({ error })
 }))
 
@@ -66,6 +70,7 @@ export function ensurePatchPreview(): void {
     precision: 'highp',
     autoLoop: false
   })
+  registerHydra(hydra)
   usePatchPreviewStore.setState({ hydra, canvas })
 
   if (looping) return
@@ -88,26 +93,56 @@ export function ensurePatchPreview(): void {
   requestAnimationFrame(loop)
 }
 
-/** Cmd+Enter: load the focused layer's edited patch into the preview instance and show it. */
-export async function previewFocused(): Promise<void> {
+/**
+ * A patch that shows only `selection`: the whole patch runs first, so the variables, sources and
+ * outputs the selection uses are there, then the selection runs again in a block of its own and
+ * its output is rendered. A chain that draws nowhere, like noise(3).scale(2), is sent to a spare
+ * output (the highest of o4–o7 the patch doesn't use); code with .out() shows the first output
+ * it draws to; code that calls render() decides for itself.
+ */
+export function selectionPatch(patch: string, selection: string): string {
+  const code = selection.trim().replace(/;+$/, '')
+  if (/\brender\s*\(/.test(code)) return `${patch}\n{\n${code}\n}\n`
+  const out = /\.out\s*\(\s*(o\d)?\s*\)/.exec(code)
+  if (out) return `${patch}\n{\n${code}\n}\nrender(${out[1] ?? 'o0'})\n`
+  const spare =
+    Array.from({ length: MAX_OUTPUTS - 4 }, (_, i) => `o${MAX_OUTPUTS - 1 - i}`).find(
+      (name) => !new RegExp(`\\b${name}\\b`).test(patch)
+    ) ?? 'o0'
+  return `${patch}\n{\n(${code})\n  .out(${spare})\n}\nrender(${spare})\n`
+}
+
+/**
+ * Cmd+Enter: load the focused layer's edited patch into the preview instance and show it. With
+ * `selection`, only what that code draws is shown (see selectionPatch). If the rest of the patch
+ * doesn't run, the selection is tried on its own.
+ */
+export async function previewFocused(selection?: string): Promise<void> {
   const { focused } = useSourcesStore.getState()
   const layer = hydraLayer(focused)
   if (!layer || !focused) return
   ensurePatchPreview()
   const { hydra, setPreviewing, setError } = usePatchPreviewStore.getState()
   const { shader, speed } = layer.useStore.getState()
-  setPreviewing(focused)
-  try {
-    // Start each preview from a clean slate (hush also renders o0 again), so outputs a previous
-    // preview set up, maybe for another layer, don't leak in: the patch shows as it would run
-    // from scratch.
-    hydra.synth.hush()
-    await evalPatch(hydra.synth, shader)
-    // The layer's speed control wins over any `speed = ...` in the patch, as on the layer
-    hydra.synth.speed = speed
-  } catch (error) {
-    console.error('[patch preview] evaluation failed:', error)
-    setError(error instanceof Error ? error.message : String(error))
+  setPreviewing(focused, selection || null)
+  const attempts = selection
+    ? [selectionPatch(shader, selection), selectionPatch('', selection)]
+    : [shader]
+  for (const [index, code] of attempts.entries()) {
+    try {
+      // Start each preview from a clean slate (hush also renders o0 again), so outputs a previous
+      // preview set up, maybe for another layer, don't leak in: the patch shows as it would run
+      // from scratch.
+      hydra.synth.hush()
+      await evalPatch(hydra.synth, code)
+      // The layer's speed control wins over any `speed = ...` in the patch, as on the layer
+      hydra.synth.speed = speed
+      return
+    } catch (error) {
+      if (index < attempts.length - 1) continue
+      console.error('[patch preview] evaluation failed:', error)
+      setError(error instanceof Error ? error.message : String(error))
+    }
   }
 }
 

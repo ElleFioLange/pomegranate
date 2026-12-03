@@ -2,6 +2,8 @@ import loadScript from '@renderer/utils/loadScript'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { HydraState } from './store'
 import { ActiveSource } from '@renderer/sources/types'
+import { fillEmptyArgs, fillUndefinedWithDefaults } from './emptyArgs'
+import { ensureOutputs } from './outputs'
 
 /**
  * Evaluate a hydra patch into a given synth.
@@ -11,6 +13,10 @@ import { ActiveSource } from '@renderer/sources/types'
  * than being captured as fixed values at eval time. This is what keeps `() => time`
  * style callbacks animating, and what lets a monitor synth read a time value we
  * overwrite every frame to stay in sync with the main signal.
+ *
+ * Empty arguments, as in osc(, , 0.5), are filled with `undefined` first, and the synth then
+ * uses each one's default. Outputs past o3 that the patch names are added to the synth's Hydra
+ * first (see outputs.ts).
  */
 export async function evalPatch(
   synth: HydraState['hydra']['synth'],
@@ -19,7 +25,10 @@ export async function evalPatch(
 ): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
-  const evalFunc = new AsyncFunction('synth', 'loadScript', `with (synth) {\n${shader}\n}`)
+  fillUndefinedWithDefaults(synth)
+  const code = fillEmptyArgs(shader).code
+  ensureOutputs(synth, code)
+  const evalFunc = new AsyncFunction('synth', 'loadScript', `with (synth) {\n${code}\n}`)
   await evalFunc(synth, load)
 }
 
@@ -42,7 +51,7 @@ export async function evaluateShader(instanceId: string, shader: string): Promis
   hydra.synth.speed = speed
   console.log('Shader evaluated successfully')
 
-  // Keep the monitor's 4-up view in sync with the live patch.
+  // Keep the monitor in sync with the live patch (it draws each output itself, see ui/Monitor.tsx)
   if (monitorHydra) {
     await evalPatch(monitorHydra.synth, `${shader}\nrender()`)
   }

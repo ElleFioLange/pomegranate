@@ -11,16 +11,19 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
+import { moveSelectionToLayer } from './utils/actions/moveToLayer'
 import {
   useConfigDirectoryStore,
   useWorkingDirectoryStore
 } from './stores/useWorkingDirectoryStore'
 import { useSessionStore } from './stores/useSessionStore'
 import { savePatch, savePatchAs } from './utils/actions/savePatch'
+import { requestClose } from './utils/actions/closeApp'
 import { togglePoiesisSurface } from './sources/poiesis/surface'
 import { installPatchKeys } from './utils/actions/patchKeys'
 import { installEditorFocus } from './utils/editorFocus'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
+import ShortcutHints from './components/common/ShortcutHints'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -90,6 +93,9 @@ function App(): React.JSX.Element {
       usePerformanceStore.getState().toggleFullPreview()
     )
 
+    // Cmd+Shift+N: the selection, or the cursor's line, moves into a new layer that runs it
+    const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
+
     // Cmd+N: a new Hydra layer, same as the + tab
     const unsubNewLayer = window.api.actions.onNewLayer(() => {
       useSourcesStore.getState().addLayer()
@@ -122,6 +128,9 @@ function App(): React.JSX.Element {
     // Cmd+L: the Poiesis layer between its text and its config
     const unsubPoiesisSurface = window.api.actions.onTogglePoiesisSurface(togglePoiesisSurface)
 
+    // The close button leaves the full preview; closing or quitting asks about unsaved patches
+    const unsubClose = window.api.appClose.onRequested((request) => void requestClose(request))
+
     // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer
     const unsubMixerToggle = window.api.actions.onToggleMixerChannel((channel) => {
       const { focused } = useSourcesStore.getState()
@@ -133,6 +142,7 @@ function App(): React.JSX.Element {
     return () => {
       navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)
       unsubMixerToggle()
+      unsubClose()
       unsubPoiesisSurface()
       uninstallPatchKeys()
       uninstallEditorFocus()
@@ -148,6 +158,7 @@ function App(): React.JSX.Element {
       unsubFullPreview()
       unsubToggleBrowser()
       unsubNewLayer()
+      unsubMoveToLayer()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
@@ -169,6 +180,7 @@ function App(): React.JSX.Element {
       <Layout />
       <FullPreview />
       <ConfirmClose />
+      <ShortcutHints />
       <PerformanceWindow />
     </>
   )
