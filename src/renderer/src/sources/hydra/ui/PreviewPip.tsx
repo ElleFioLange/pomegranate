@@ -8,7 +8,7 @@ import { SHORTCUTS, formatShortcut } from '@renderer/utils/shortcuts'
 /**
  * While the focused layer is being previewed (Cmd+Enter), its live output keeps playing in a
  * small picture-in-picture in the editor's bottom-right corner. Cmd+Shift+Enter runs the
- * previewed changes on the layer; clicking the picture goes back to the live output. A preview of
+ * previewed changes on the layer; Escape or clicking the picture goes back to the live output. A preview of
  * just the selected code says so, since running still runs the whole patch.
  */
 export default function PreviewPip({ instanceId }: { instanceId: string }) {
@@ -46,13 +46,13 @@ export default function PreviewPip({ instanceId }: { instanceId: string }) {
         <div className="aspect-video border border-stone-500 shadow-lg shadow-black/60">
           <CanvasMirror
             source={canvas}
-            title={`Live output. Click to leave the preview; ${run} runs ${selection ? 'the whole patch' : 'it'}`}
+            title={`Live output. Click or press Esc to leave the preview; ${run} runs ${selection ? 'the whole patch' : 'it'}`}
             onClick={() => endPreview(instanceId)}
             className="block size-full bg-black"
           />
         </div>
         <span className="text-[10px] leading-3.5 text-stone-200 bg-stone-950/70 px-1 self-end">
-          live · {run} to run
+          live · {run} to run · esc to leave
         </span>
       </div>
     </>

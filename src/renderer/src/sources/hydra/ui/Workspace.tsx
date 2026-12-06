@@ -15,6 +15,7 @@ import { WorkspaceProps } from '@renderer/sources/types'
 import run, { formatPatch, previewPatch, runFocused } from '@renderer/utils/actions/run'
 import { moveSelectionToLayer } from '@renderer/utils/actions/moveToLayer'
 import { registerEditorView } from '../editorViews'
+import { endPreview, usePatchPreviewStore } from '../patchPreview'
 import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
@@ -57,6 +58,16 @@ const runKeymap = [
     key: 'Mod-f',
     run: () => {
       formatPatch()
+      return true
+    }
+  },
+  // Escape leaves the patch preview (after the autocomplete list, which takes it first)
+  {
+    key: 'Escape',
+    run: () => {
+      const { focused } = useSourcesStore.getState()
+      if (!focused || usePatchPreviewStore.getState().instanceId !== focused) return false
+      endPreview(focused)
       return true
     }
   },

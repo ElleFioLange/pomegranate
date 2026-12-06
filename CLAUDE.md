@@ -39,8 +39,8 @@ on `main` for it.
   with the first layer and shared by all of them, never in the compositor. Preview Patch
   (Cmd/Ctrl+Enter) hushes it and evaluates the focused layer's edited text into it, on the layer's
   clock (time and speed). While previewing, `ui/Renderer.tsx` draws the preview behind the editor
-  and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it to
-  leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
+  and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it, or
+  press Escape in the editor, to leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
   With code selected, Preview Patch shows only what the selection draws (`selectionPatch`): the
   whole patch runs first so its variables, sources and outputs exist, then the selection runs
   again in a block of its own and its output is rendered. A chain with no `.out()` goes to the
