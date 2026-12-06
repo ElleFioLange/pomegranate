@@ -308,7 +308,8 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `graphicsOrder` and `editorsOrder`. Editor-only layers (Poiesis) are listed last and don't move. Blend modes
   (`graphics/blendModes.ts`, `BLEND_MODES`) are stored as canvas `globalCompositeOperation` names;
   `cssBlendMode()` maps them to CSS `mix-blend-mode` for editor overlays (`source-over`→`normal`,
-  `lighter`→`plus-lighter`).
+  `lighter`→`plus-lighter`). A new Hydra layer's graphics start on add (`lighter`, set in
+  `sources/hydra/init.ts`); code channels and Poiesis start on normal.
 - **Presets** (`stores/useMixerPresetsStore.ts`) - Session-only list shared by both mixers.
   Presets are `MixSnapshot`s (`graphics`, `editors`, orders) keyed by instance id; `+ save` adds
   the current mixer's mix, Shift+click overwrites, × deletes. The live mixer recalls with

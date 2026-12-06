@@ -40,7 +40,8 @@ export default function init(instanceId: string) {
 
   const { addGraphicsSource, addEditorSource } = useGraphicsStore.getState()
 
-  addGraphicsSource({ id: instanceId, canvas })
+  // A Hydra layer's graphics add onto the layers under them by default (Poiesis has no graphics)
+  addGraphicsSource({ id: instanceId, canvas, initParams: { blendMode: 'lighter' } })
   addEditorSource({ id: instanceId })
 
   // The hidden instance Cmd+Enter previews patches in, shared by every layer
