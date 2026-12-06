@@ -53,7 +53,8 @@ on `main` for it.
   by `vscodeKeys.ts` (JSONC; paste a whole VS Code file in, unknown commands are ignored, keys
   Pomegranate uses are skipped, `-command` turns a key off). It maps cursor, word, line, page and
   document movement with their Select variants, smart select expand/shrink, move/copy lines,
-  insert cursor above/below, add next match, upper/lower case and the `$CURSOR_NUMBER` snippet.
+  insert cursor above/below, add next match, upper/lower case, and `editor.action.insertSnippet`
+  with a `snippet` arg.
   Option-only keys are matched by physical key, since macOS types a character for them.
   Multiple cursors: Alt+click, Alt+Shift+drag for a column, Cmd+Alt+Up/Down, Escape for one.
   WebGL contexts (`utils/webgl.ts`): Chromium keeps 16 and drops the oldest, so hidden Hydra
@@ -171,6 +172,15 @@ Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed
 `utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
 the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
 autocomplete list and the file browser (Alt+N/P). App shortcuts and editor keys never share a key.
+Snippets (`sources/hydra/snippets.ts`): Ctrl+M on every platform (literal Control, bound in
+`completions.ts`) puts in the snippet whose prefix is before the cursor, at every cursor, or opens
+an autocomplete list of only snippets (`snippetPicking` field). They come from one app-wide JSONC
+file in VS Code's snippet format, `userData/snippets.json` (`main/snippets.ts`: made with "Number
+cursors" the first time, opened in the OS editor by Edit > Open Snippets File, polled and sent to
+the renderer as `snippets:changed` on save; a file that doesn't parse keeps the old snippets).
+Bodies take $1/${1:x} (CodeMirror snippet fields, one cursor only), $0, $CURSOR_NUMBER,
+$CURSOR_INDEX and $SELECTION. Off macOS, Window > Minimize has no Ctrl+M so it can't take the key.
+Page up/down and go to top/bottom from keybindings.json are Mac-only (they collide off the Mac).
 Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that

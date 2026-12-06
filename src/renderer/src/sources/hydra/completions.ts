@@ -12,6 +12,12 @@ import { keymap } from '@codemirror/view'
 import glslFunctions from 'hydra-synth/src/glsl/glsl-functions.js'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 import { MAX_OUTPUTS } from './outputs'
+import {
+  expandOrPickSnippet,
+  pickingSnippets,
+  snippetCompletions,
+  snippetPicking
+} from './snippets'
 
 type HydraInput = { name: string; default?: unknown }
 type HydraFunction = { name: string; type: string; inputs: HydraInput[] }
@@ -100,6 +106,7 @@ const SKIP = new Set(['String', 'TemplateString', 'LineComment', 'BlockComment']
 
 /** Hydra's functions, chained methods and globals, with each function's arguments and defaults */
 function hydraCompletions(context: CompletionContext): CompletionResult | null {
+  if (pickingSnippets(context.state)) return null
   const node = syntaxTree(context.state).resolveInner(context.pos, -1)
   if (SKIP.has(node.name)) return null
   const word = context.matchBefore(/[\w$]*/)
@@ -123,17 +130,20 @@ function hydraCompletions(context: CompletionContext): CompletionResult | null {
  * Autocomplete for Hydra in the editor: a list as you type, with each function's arguments.
  * Ctrl+N and Ctrl+P (Alt+N and Alt+P off the Mac, where Ctrl+N and Ctrl+P are New Layer and Toggle
  * Poiesis) move through it, as do the arrow keys; Enter or Tab picks, Escape closes.
- * Ctrl+Space opens it anywhere.
+ * Ctrl+Space opens it anywhere. Ctrl+M puts in a snippet, or lists them (snippets.ts).
  */
 export const hydraAutocomplete: Extension = [
-  autocompletion({ override: [hydraCompletions], icons: false }),
+  autocompletion({ override: [snippetCompletions, hydraCompletions], icons: false }),
+  snippetPicking,
   // Ahead of the editor's own Ctrl+N and Ctrl+P (which do nothing) and Tab (indent); each
   // falls through when the list isn't open
   Prec.highest(
     keymap.of([
       { key: `${EDITOR_CTRL}-n`, run: moveCompletionSelection(true) },
       { key: `${EDITOR_CTRL}-p`, run: moveCompletionSelection(false) },
-      { key: 'Tab', run: acceptCompletion }
+      { key: 'Tab', run: acceptCompletion },
+      // Snippets, on Ctrl+M on every computer (see snippets.ts)
+      { key: 'Ctrl-m', run: expandOrPickSnippet }
     ])
   )
 ]

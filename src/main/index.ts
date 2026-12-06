@@ -8,6 +8,7 @@ import { getSettingsManager } from './settings/manager'
 import { getAudifyCapture } from './audio/audify-capture'
 import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
+import { openSnippetsFile, readSnippets, watchSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 
 // Initialize settings manager
@@ -118,7 +119,13 @@ function createMenu(): void {
               { role: 'delete' as const },
               { type: 'separator' as const },
               { role: 'selectAll' as const }
-            ])
+            ]),
+        { type: 'separator' as const },
+        {
+          // One snippets file for the whole app; Ctrl+M in the Hydra editor uses it
+          label: 'Open Snippets File',
+          click: () => void openSnippetsFile()
+        }
       ]
     },
 
@@ -143,7 +150,10 @@ function createMenu(): void {
     {
       label: 'Window',
       submenu: [
-        { role: 'minimize' as const },
+        // Off the Mac, Minimize's Ctrl+M would take the editor's snippet key, so it has none there
+        isMac
+          ? { role: 'minimize' as const }
+          : { label: 'Minimize', click: () => mainWindowRef?.minimize() },
         { role: 'zoom' as const },
         { type: 'separator' as const },
         {
@@ -473,6 +483,9 @@ function setupIPCHandlers(): void {
       }
     }
   })
+
+  ipcMain.handle('snippets:read', () => readSnippets())
+  watchSnippets()
 
   ipcMain.handle('files:save', async (_, content: string, path: string) => {
     try {

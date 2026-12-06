@@ -24,6 +24,7 @@ import { installPatchKeys } from './utils/actions/patchKeys'
 import { installEditorFocus } from './utils/editorFocus'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 import ShortcutHints from './components/common/ShortcutHints'
+import { loadSnippets } from './sources/hydra/snippets'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -95,6 +96,8 @@ function App(): React.JSX.Element {
 
     // Cmd+Shift+N: the selection, or the cursor's line, moves into a new layer that runs it
     const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
+    // The app-wide snippets file for Ctrl+M, followed as it's saved
+    const unsubSnippets = loadSnippets()
 
     // Cmd+N: a new Hydra layer, same as the + tab
     const unsubNewLayer = window.api.actions.onNewLayer(() => {
@@ -159,6 +162,7 @@ function App(): React.JSX.Element {
       unsubToggleBrowser()
       unsubNewLayer()
       unsubMoveToLayer()
+      unsubSnippets()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
