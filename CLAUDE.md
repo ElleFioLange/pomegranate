@@ -168,6 +168,11 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
+Blocks fold (`sources/hydra/folding.ts`): the JavaScript grammar's { } / object / array folds, plus a
+`foldService` that folds a line over the lines indented under it (a chain's `.rotate()…`, or a call's
+arguments, taking a closing bracket back at its level so it reads `osc(…)`). A gutter marker (with a
+hover hint) toggles; ⌘⌥[ / ⌘⌥] fold and unfold at the cursor and ⌘⌥⇧[ / ⌘⌥⇧] fold and unfold all on the
+Mac, Ctrl+Shift+[ / ] and Ctrl+Alt+Shift+[ / ] elsewhere (in `POMEGRANATE_KEYS`). The main editor only.
 **Off macOS** Cmd becomes Ctrl, so the Mac's own Control keys move to Alt (`EDITOR_CTRL` in
 `utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
 the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the

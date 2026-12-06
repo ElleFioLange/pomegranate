@@ -21,6 +21,7 @@ import { scheduleValidation, validateLayer } from '../validate'
 import { hydraAutocomplete } from '../completions'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
+import { foldKeymap, hydraFolding } from '../folding'
 
 // Ahead of CodeMirror's defaults, which bind Mod-Enter to "insert blank line"
 const runKeymap = [
@@ -224,7 +225,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
         doc: '',
         extensions: [
           // Performance/preview show the bare code without a gutter
-          ...(isPerformance ? [] : [lineNumbers()]),
+          ...(isPerformance ? [] : [lineNumbers(), hydraFolding]),
           highlightActiveLine(),
           javascript(),
           hydraTheme,
@@ -235,7 +236,13 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           multipleCursors,
           vscodeOptionKeys,
           ...(isPerformance ? [] : [hydraAutocomplete]),
-          keymap.of([...runKeymap, ...cursorKeymap, ...defaultKeymap, indentWithTab]),
+          keymap.of([
+            ...runKeymap,
+            ...(isPerformance ? [] : foldKeymap),
+            ...cursorKeymap,
+            ...defaultKeymap,
+            indentWithTab
+          ]),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
               const newValue = update.state.doc.toString()
