@@ -173,6 +173,7 @@ Blocks fold (`sources/hydra/folding.ts`): the JavaScript grammar's { } / object 
 arguments, taking a closing bracket back at its level so it reads `osc(…)`). A gutter marker (with a
 hover hint) toggles; ⌘⌥[ / ⌘⌥] fold and unfold at the cursor and ⌘⌥⇧[ / ⌘⌥⇧] fold and unfold all on the
 Mac, Ctrl+Shift+[ / ] and Ctrl+Alt+Shift+[ / ] elsewhere (in `POMEGRANATE_KEYS`). The main editor only.
+
 **Off macOS** Cmd becomes Ctrl, so the Mac's own Control keys move to Alt (`EDITOR_CTRL` in
 `utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
 the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
@@ -194,7 +195,9 @@ the Mac); there Ctrl+Alt+Shift+I/K moves lines, since move lines comes later in 
 Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
-doesn't parse is left as is. The Hydra editor has no find and replace.
+doesn't parse is left as is. After Prettier, `chains.ts` puts each command of a chain on its own line
+(a statement's chain that starts with a call, `osc(…)`, anywhere in the patch; chains passed as
+arguments and calls on a name like `a.show()` stay as Prettier prints them). The Hydra editor has no find and replace.
 Move to New Layer (Cmd/Ctrl+Shift+N, Actions menu; `utils/actions/moveToLayer.ts`) moves the
 focused patch's selection, or the cursor's line, into a new Hydra layer and runs it there. Code
 with no `.out()` gets one, and code that only draws to o1–o7 gets `render()` of the first, since a
