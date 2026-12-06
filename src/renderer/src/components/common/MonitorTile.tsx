@@ -1,4 +1,5 @@
-import { ReactNode } from 'react'
+import { ReactNode, useEffect, useRef } from 'react'
+import { useMonitorHoverStore } from '@renderer/stores/useMonitorHoverStore'
 
 /** Small caption under each tile: o0–o7, a layer's name, or "program" */
 const CAPTION_HEIGHT = 14
@@ -18,10 +19,44 @@ export function MonitorRow({ children }: { children?: ReactNode }) {
   return <div className="flex gap-2">{children}</div>
 }
 
-/** A tile with a small caption under it. */
-export function Tile({ caption, children }: { caption: string; children: ReactNode }) {
+/**
+ * A tile with a small caption under it. With `showInProgram`, hovering it shows that canvas in
+ * the program monitor, captioned with `programLabel` (the caption by default).
+ */
+export function Tile({
+  caption,
+  children,
+  showInProgram,
+  programLabel
+}: {
+  caption: string
+  children: ReactNode
+  showInProgram?: () => HTMLCanvasElement | null | undefined
+  programLabel?: string
+}) {
+  const hovering = useRef(false)
+  const label = programLabel ?? caption
+  const show = () => {
+    const canvas = showInProgram?.()
+    if (!canvas) return
+    hovering.current = true
+    useMonitorHoverStore.getState().setHovered({ label, canvas })
+  }
+  const hide = () => {
+    if (!hovering.current) return
+    hovering.current = false
+    useMonitorHoverStore.getState().setHovered(null)
+  }
+  // A tile that goes away under the pointer (a layer closes or loses focus) lets go too
+  useEffect(() => () => hide(), [])
+
   return (
-    <div data-tile className="shrink-0 flex flex-col gap-0.5">
+    <div
+      data-tile
+      className="shrink-0 flex flex-col gap-0.5"
+      onPointerEnter={showInProgram ? show : undefined}
+      onPointerLeave={showInProgram ? hide : undefined}
+    >
       {children}
       <span
         className="text-[10px] text-stone-500 truncate w-[calc(var(--tile-h)*16/9)]"

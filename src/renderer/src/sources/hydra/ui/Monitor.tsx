@@ -159,7 +159,12 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
       <div style={{ '--tile-h': 'var(--outputs-tile-h)' } as React.CSSProperties}>
         <MonitorRow>
           {Array.from({ length: outputs }, (_, i) => (
-            <Tile key={i} caption={`o${i}`}>
+            <Tile
+              key={i}
+              caption={`o${i}`}
+              programLabel={`${instance.name} · o${i}`}
+              showInProgram={() => canvasRefs.current[i]}
+            >
               <canvas
                 ref={(el) => {
                   canvasRefs.current[i] = el

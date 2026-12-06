@@ -25,7 +25,7 @@ function LayerThumb({ instance }: { instance: ActiveSource<HydraState> }) {
   const canvas = instance.useStore((state) => state.canvas)
   const setFocused = useSourcesStore((state) => state.setFocused)
   return (
-    <Tile caption={instance.name}>
+    <Tile caption={instance.name} showInProgram={() => canvas}>
       <CanvasMirror
         source={canvas}
         title={`Show ${instance.name}`}

@@ -362,7 +362,8 @@ area and the monitors everything under it.
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: o0–o3) over a scrolling row of the other Hydra
   layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
-  window shows it)
+  window shows it). Hovering any other tile shows it in the program monitor under its name
+  (`Tile`'s `showInProgram`, `stores/useMonitorHoverStore.ts`)
 - **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
   While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text font`, `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
