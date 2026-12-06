@@ -40,6 +40,8 @@ export default function Layout() {
     }
     const observer = new ResizeObserver(fit)
     observer.observe(left)
+    // The left side's width before a tall shape narrowed it, to go back to once the shape fits
+    let narrowedFrom: number | null = null
     const unsubscribe = useAspectStore.subscribe((state, previous) => {
       if (state.aspect === previous.aspect) return
       // A taller shape than the left side can hold narrows the left side, so the editor isn't
@@ -47,8 +49,17 @@ export default function Layout() {
       const { width, height } = left.getBoundingClientRect()
       const windowWidth = left.parentElement?.parentElement?.getBoundingClientRect().width ?? 0
       const fits = ((EDITOR_MAX / 100) * height - EDITOR_HEADER) * state.aspect
-      if (windowWidth > 0 && width > fits && !monitorsPanel.current?.isCollapsed()) {
-        leftPanel.current?.resize(Math.max(LEFT_MIN, (fits / windowWidth) * 100))
+      const panel = leftPanel.current
+      if (panel && windowWidth > 0 && !monitorsPanel.current?.isCollapsed()) {
+        const size = panel.getSize()
+        const target = (fits / windowWidth) * 100
+        if (width > fits) {
+          narrowedFrom ??= size
+          panel.resize(Math.max(LEFT_MIN, target))
+        } else if (narrowedFrom !== null) {
+          panel.resize(Math.min(narrowedFrom, target))
+          if (target >= narrowedFrom) narrowedFrom = null
+        }
       }
       fit()
     })

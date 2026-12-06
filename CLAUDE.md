@@ -358,7 +358,7 @@ window's inner size (16:9 while it's closed); Window > Toggle Performance Full S
 same once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
 whenever the left side changes size or the shape is synced, so the editor gets exactly that shape
 and the monitors everything under it; a shape too tall for the left side narrows it (not under
-50%), and past that the editor letterboxes. Hydra still draws at 1920×1080, stretched to that
+50%; a later shape that fits widens it back), and past that the editor letterboxes. Hydra still draws at 1920×1080, stretched to that
 shape here as the compositor stretches it in the performance window.
 
 ### Main Components
