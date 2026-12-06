@@ -6,7 +6,7 @@ import {
   snippet as codeMirrorSnippet,
   startCompletion
 } from '@codemirror/autocomplete'
-import { indentUnit } from '@codemirror/language'
+import { indentUnit, syntaxTree } from '@codemirror/language'
 import { EditorSelection, EditorState, StateEffect, StateField } from '@codemirror/state'
 import { Command, EditorView } from '@codemirror/view'
 import { parseJsonc } from './jsonc'
@@ -23,16 +23,20 @@ export type Snippet = { name: string; prefix: string | null; body: string; descr
 
 let snippets: Snippet[] = []
 
-/** Reads the snippets file's text. A file that doesn't parse keeps the snippets from before. */
-export function setSnippetsText(text: string): void {
+/**
+ * Reads the snippets file's text. A file that doesn't parse keeps the snippets from before, and
+ * the mistake comes back as a sentence (null when it was read).
+ */
+export function setSnippetsText(text: string): string | null {
   let parsed: unknown
   try {
     parsed = parseJsonc(text)
   } catch (error) {
-    console.warn('[snippets] the snippets file has a mistake, so it was not read:', error)
-    return
+    return `Not read, so the snippets from before still work: ${(error as Error).message}`
   }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return 'Not read: the file should be one { } holding the snippets'
+  }
   const next: Snippet[] = []
   for (const [name, value] of Object.entries(parsed as Record<string, unknown>)) {
     if (!value || typeof value !== 'object') continue
@@ -59,16 +63,21 @@ export function setSnippetsText(text: string): void {
     }
   }
   snippets = next
+  return null
 }
 
 export const currentSnippets = (): readonly Snippet[] => snippets
 
 /** Loads the snippets file and keeps following its saved changes. Call once at startup. */
 export function loadSnippets(): () => void {
-  void window.api.snippets.read().then(setSnippetsText, (error) => {
+  const read = (text: string): void => {
+    const mistake = setSnippetsText(text)
+    if (mistake) console.warn('[snippets]', mistake)
+  }
+  void window.api.snippets.read().then(read, (error) => {
     console.warn('[snippets] could not read the snippets file:', error)
   })
-  return window.api.snippets.onChanged(setSnippetsText)
+  return window.api.snippets.onChanged(read)
 }
 
 // --- Reading a body ---
@@ -309,21 +318,40 @@ export const expandOrPickSnippet: Command = (view) => {
   return true
 }
 
-/** The list Ctrl+M opens: every snippet, narrowed by what's typed before the cursor */
+/** Snippets aren't offered inside strings and comments. */
+const IN_TEXT = new Set(['String', 'TemplateString', 'LineComment', 'BlockComment'])
+
+const asCompletion = (s: Snippet): Completion => ({
+  label: s.prefix ?? s.name,
+  detail: s.prefix ? `snippet · ${s.name}` : 'snippet',
+  info: s.description ? `${s.description}\n\n${s.body}` : s.body,
+  type: 'text',
+  apply: (view, _completion, applyFrom, applyTo) => {
+    // The typed text goes, then the snippet goes in at every cursor
+    insertSnippet(view, s.body, applyTo - applyFrom)
+  }
+})
+
+/**
+ * Snippets in the autocomplete list: while typing, the ones whose prefix starts with the word
+ * before the cursor (Enter or Tab puts one in); after Ctrl+M, every snippet and nothing else.
+ */
 export function snippetCompletions(context: CompletionContext): CompletionResult | null {
-  if (!pickingSnippets(context.state)) return null
-  const word = context.matchBefore(/[\w$.-]*/)
-  const from = word?.from ?? context.pos
-  const options: Completion[] = snippets.map((s) => ({
-    label: s.prefix ?? s.name,
-    detail: s.prefix ? s.name : undefined,
-    info: s.description ?? s.body,
-    type: 'text',
-    apply: (view, _completion, applyFrom, applyTo) => {
-      // The typed text goes, then the snippet goes in at every cursor
-      const typed = applyTo - applyFrom
-      insertSnippet(view, s.body, typed)
+  if (pickingSnippets(context.state)) {
+    const word = context.matchBefore(/[\w$.-]*/)
+    return {
+      from: word?.from ?? context.pos,
+      options: snippets.map(asCompletion),
+      validFor: /^[\w$.-]*$/
     }
-  }))
-  return { from, options, validFor: /^[\w$.-]*$/ }
+  }
+  const node = syntaxTree(context.state).resolveInner(context.pos, -1)
+  if (IN_TEXT.has(node.name)) return null
+  const word = context.matchBefore(/[\w$]+/)
+  if (!word) return null
+  const typed = word.text.toLowerCase()
+  const options = snippets
+    .filter((s) => s.prefix && s.prefix.toLowerCase().startsWith(typed))
+    .map(asCompletion)
+  return options.length ? { from: word.from, options, validFor: /^[\w$]*$/ } : null
 }

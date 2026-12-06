@@ -15,6 +15,8 @@ import Stage from './Stage'
 import type { PoiesisState } from '@renderer/sources/poiesis/store'
 import { togglePoiesisSurface } from '@renderer/sources/poiesis/surface'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
+import { useSnippetsStore } from '@renderer/stores/useSnippetsStore'
+import SnippetsEditor from './SnippetsEditor'
 
 const NO_EDITORS = {}
 const NO_EDITORS_ORDER: string[] = []
@@ -95,6 +97,7 @@ export default function Workspace() {
   const { active, focused } = useSourcesStore()
   const previewActive = usePreviewStore((state) => state.active)
   const browserOpen = useBrowserStore((state) => state.open)
+  const snippetsOpen = useSnippetsStore((state) => state.open)
 
   const focusedSurface = useMemo(
     () => Object.values(active).find(({ instanceId }) => instanceId === focused),
@@ -163,6 +166,7 @@ export default function Workspace() {
               ) : null}
             </>
           )}
+          {snippetsOpen ? <SnippetsEditor /> : null}
         </div>
       </div>
     </div>

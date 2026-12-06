@@ -8,7 +8,7 @@ import { getSettingsManager } from './settings/manager'
 import { getAudifyCapture } from './audio/audify-capture'
 import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
-import { openSnippetsFile, readSnippets, watchSnippets } from './snippets'
+import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 
 // Initialize settings manager
@@ -124,7 +124,7 @@ function createMenu(): void {
         {
           // One snippets file for the whole app; Ctrl+M in the Hydra editor uses it
           label: 'Open Snippets File',
-          click: () => void openSnippetsFile()
+          click: () => openSnippetsFile(mainWindowRef)
         }
       ]
     },
@@ -485,6 +485,7 @@ function setupIPCHandlers(): void {
   })
 
   ipcMain.handle('snippets:read', () => readSnippets())
+  ipcMain.handle('snippets:write', (_event, text: string) => writeSnippets(String(text)))
   watchSnippets()
 
   ipcMain.handle('files:save', async (_, content: string, path: string) => {

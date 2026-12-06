@@ -25,6 +25,7 @@ import { installEditorFocus } from './utils/editorFocus'
 import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore'
 import ShortcutHints from './components/common/ShortcutHints'
 import { loadSnippets } from './sources/hydra/snippets'
+import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -76,7 +77,9 @@ function App(): React.JSX.Element {
     const unsubFormat = window.api.actions.onFormat(formatPatch)
 
     // File menu: the focused patch (Cmd+S, Cmd+Shift+S)
+    // Cmd+S in the open snippets file saves that instead
     const unsubSavePatch = window.api.hydraFile.onSaveMenu((action) => {
+      if (action === 'save' && saveSnippetsEditor()) return
       void (action === 'save' ? savePatch() : savePatchAs())
     })
 
@@ -98,6 +101,10 @@ function App(): React.JSX.Element {
     const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
     // The app-wide snippets file for Ctrl+M, followed as it's saved
     const unsubSnippets = loadSnippets()
+    // Edit > Open Snippets File: the file opens in its own editor over the editor area
+    const unsubOpenSnippets = window.api.snippets.onOpen(() =>
+      useSnippetsStore.getState().setOpen(true)
+    )
 
     // Cmd+N: a new Hydra layer, same as the + tab
     const unsubNewLayer = window.api.actions.onNewLayer(() => {
@@ -163,6 +170,7 @@ function App(): React.JSX.Element {
       unsubNewLayer()
       unsubMoveToLayer()
       unsubSnippets()
+      unsubOpenSnippets()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
