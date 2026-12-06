@@ -8,6 +8,7 @@ import { HydraState } from './store'
 import { editorView } from './editorViews'
 import { fillEmptyArgs } from './emptyArgs'
 import { withChainsSplit } from './chains'
+import { ErrorAt, syntaxErrorAt } from './errorLocation'
 
 // Stands in for an empty argument, like the first two in osc(, , 0.5), while Prettier reads the
 // code, since JavaScript has no empty arguments; it's taken out again afterwards.
@@ -58,14 +59,17 @@ export async function formatCode(
   return { formatted: parts.join(''), cursorOffset: Math.max(0, cursor) }
 }
 
-/** The parser's message for code that doesn't parse, with its line and column, or null. */
-export async function syntaxError(code: string): Promise<string | null> {
+/** The parser's message for code that doesn't parse, with where it stopped, or null. */
+export async function syntaxError(
+  code: string
+): Promise<{ message: string; at: ErrorAt | null } | null> {
+  const { code: filled, inserted } = fillEmptyArgs(code)
   try {
-    await format(fillEmptyArgs(code).code, OPTIONS)
+    await format(filled, OPTIONS)
     return null
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return message.split('\n')[0]
+    return { message: message.split('\n')[0], at: syntaxErrorAt(error, code, inserted) }
   }
 }
 

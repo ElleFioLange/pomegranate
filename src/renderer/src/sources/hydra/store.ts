@@ -1,4 +1,5 @@
 import { SourceState } from '@renderer/sources/types'
+import type { ErrorAt } from './errorLocation'
 import { create } from 'zustand'
 
 type HydraInstance = any
@@ -40,6 +41,8 @@ export interface HydraState extends SourceState {
   // Validation objects
   isValid: boolean
   error: string | null
+  /** Where in the patch the error is, marked in red in the editor (errorMarks.ts) */
+  errorAt: ErrorAt | null
 
   // Monitor (synced second hydra instance shown in the bottom panel while focused)
   monitorHydra: HydraInstance | null
@@ -60,7 +63,7 @@ export interface HydraState extends SourceState {
   setShaderPath: (path: string | null) => void
   setShaderName: (name: string | null) => void
   setIsValid: (isValid: boolean) => void
-  setError: (error: string | null) => void
+  setError: (error: string | null, at?: ErrorAt | null) => void
   setMonitorHydra: (hydra: HydraInstance | null) => void
   setMonitorCanvas: (canvas: HTMLCanvasElement | null) => void
   setPerformanceText: (updates: Partial<PerformanceText>) => void
@@ -81,6 +84,7 @@ export const createHydraStore = (instanceId: string) => {
     shaderName: 'new-shader',
     isValid: true,
     error: null,
+    errorAt: null,
     monitorHydra: null,
     monitorCanvas: null,
     performanceText: DEFAULT_PERFORMANCE_TEXT,
@@ -108,7 +112,8 @@ export const createHydraStore = (instanceId: string) => {
         shaderPath: null,
         shaderName: 'new-shader',
         isValid: true,
-        error: null
+        error: null,
+        errorAt: null
       })
     },
 
@@ -118,10 +123,17 @@ export const createHydraStore = (instanceId: string) => {
           .split('/')
           .at(-1)
           ?.replace(/\.[^.]+$/, '') ?? path
-      set({ shader: content, shaderPath: path, shaderName: name, isValid: true, error: null })
+      set({
+        shader: content,
+        shaderPath: path,
+        shaderName: name,
+        isValid: true,
+        error: null,
+        errorAt: null
+      })
     },
 
-    setError: (error) => set({ error }),
+    setError: (error, at = null) => set({ error, errorAt: error === null ? null : at }),
 
     setMonitorHydra: (monitorHydra) => set({ monitorHydra }),
 

@@ -22,6 +22,7 @@ import { hydraAutocomplete } from '../completions'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 import { foldKeymap, hydraFolding } from '../folding'
+import { hydraErrorMarks, setErrorMark } from '../errorMarks'
 
 // Ahead of CodeMirror's defaults, which bind Mod-Enter to "insert blank line"
 const runKeymap = [
@@ -95,7 +96,8 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
   const fontSizeCompartment = useRef(new Compartment())
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
-  const { shader, setShader, scrollPos, setScrollPos, performanceText } = instance.useStore()
+  const { shader, setShader, scrollPos, setScrollPos, performanceText, error, errorAt } =
+    instance.useStore()
   const isPerformance = environment === 'performance' || environment === 'preview'
   const fontSize = isPerformance ? performanceText.fontSize : MAIN_FONT_SIZE
   const font = isPerformance ? performanceText.font : null
@@ -225,7 +227,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
         doc: '',
         extensions: [
           // Performance/preview show the bare code without a gutter
-          ...(isPerformance ? [] : [lineNumbers(), hydraFolding]),
+          ...(isPerformance ? [] : [lineNumbers(), hydraFolding, hydraErrorMarks]),
           highlightActiveLine(),
           javascript(),
           hydraTheme,
@@ -297,6 +299,14 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
       effects: fontSizeCompartment.current.reconfigure(textTheme(fontSize, font))
     })
   }, [fontSize, font])
+
+  // The latest check's error, marked in red where it happened (errorMarks.ts)
+  useEffect(() => {
+    if (isPerformance) return
+    viewRef.current?.dispatch({
+      effects: setErrorMark.of(error && errorAt ? { at: errorAt, message: error } : null)
+    })
+  }, [error, errorAt, isPerformance])
 
   // Update editor content when input changes from outside
   useEffect(() => {

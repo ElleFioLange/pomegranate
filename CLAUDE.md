@@ -214,7 +214,11 @@ As you type, `sources/hydra/validate.ts` checks whether the patch would run (Pre
 an evaluation in a tiny hidden Hydra instance that never draws, opens no media and loads each
 script once) and records it on the layer (`isValid`, `error`). `ValidityIndicator` shows it in a
 strip above the first line, quietly, and loudly for a few seconds if you preview or run code that
-won't run (evaluation still goes ahead).
+won't run (evaluation still goes ahead). Where it failed goes on the layer too (`errorAt`, line and
+column in the patch as written, from `errorLocation.ts`: Prettier's `loc` for a parse error, the
+eval's stack line for a run error, moved onto the name the message gives, and moved back past the
+`undefined` fillers for empty arguments). `errorMarks.ts` marks it in the editor: the line and its
+number in red and the word under a wavy red underline, with the message on hover.
 
 Graphics sources register their canvas in `init`:
 
