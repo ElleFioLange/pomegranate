@@ -51,7 +51,7 @@ export default function PreviewPip({ instanceId }: { instanceId: string }) {
             className="block size-full bg-black"
           />
         </div>
-        <span className="text-[10px] leading-3.5 text-stone-200 bg-stone-950/70 px-1 self-end">
+        <span className="text-[10px] leading-3.5 text-stone-200 bg-stone-950/70 px-1 self-end whitespace-nowrap">
           live · {run} to run · esc to leave
         </span>
       </div>
