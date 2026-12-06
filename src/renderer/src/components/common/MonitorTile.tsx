@@ -14,11 +14,6 @@ export const TILE_CAPTION = CAPTION_HEIGHT + CAPTION_GAP
  */
 export const TILE_CLASS = 'block h-(--tile-h) w-[calc(var(--tile-h)*16/9)] shrink-0 bg-black'
 
-/** A row of monitor tiles in the bottom panel */
-export function MonitorRow({ children }: { children?: ReactNode }) {
-  return <div className="flex gap-2">{children}</div>
-}
-
 /**
  * A tile with a small caption under it. With `showInProgram`, hovering it shows that canvas in
  * the program monitor, captioned with `programLabel` (the caption by default).

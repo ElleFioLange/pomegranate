@@ -7,19 +7,23 @@ import { TILE_CAPTION, Tile } from './common/MonitorTile'
 import CanvasMirror from './common/CanvasMirror'
 import ProgramMonitor from './ProgramMonitor'
 
-// gap-2 between tiles, and between each row and the divider
+// gap-2 between tiles
 const GAP = 8
-// The divider line between the two rows
+// The divider line between the two halves
 const DIVIDER = 1
-// Room for the other layers' thin horizontal scrollbar
+// Room for each half's thin vertical scrollbar
 const SCROLLBAR = 6
-// The focused patch's o0, o1, o2, o3 always fit across (more outputs shrink to the same width)
-const PATCH_TILES = 4
-// py-2 and px-4 around the rows and the program monitor
+// Each half shows two columns of tiles
+const COLUMNS = 2
+// The small label over each half
+const LABEL = 16
+// py-2 and px-4 around the tiles and the program monitor
 const PADDING_Y = 16
 const PADDING_X = 32
 // The program monitor always gets at least this share of the panel's width
 const PROGRAM_MIN_SHARE = 0.35
+// Monitor tiles have the performance output's shape
+const ASPECT = 16 / 9
 
 function LayerThumb({ instance }: { instance: ActiveSource<HydraState> }) {
   const canvas = instance.useStore((state) => state.canvas)
@@ -35,10 +39,31 @@ function LayerThumb({ instance }: { instance: ActiveSource<HydraState> }) {
   )
 }
 
+/** One half of the monitors: a label over two columns of tiles that scroll up and down */
+function Half({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="flex-1 min-w-0 flex flex-col" aria-label={label}>
+      <div
+        className="shrink-0 px-4 text-[10px] text-stone-400 truncate"
+        style={{ height: LABEL, lineHeight: `${LABEL}px`, marginTop: 4 }}
+      >
+        {label}
+      </div>
+      <div
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 pb-2 pt-1 [scrollbar-width:thin] [scrollbar-color:var(--color-stone-700)_transparent]"
+        style={{ scrollbarGutter: 'stable' }}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
 /**
- * Bottom panel. On the left, two rows: the focused patch's outputs (o0–o3, or up to o7) on top and, under a
- * divider, the other Hydra layers in a row that scrolls sideways (click one to switch to it).
- * On the right, a larger program monitor of what the performance window shows.
+ * Bottom panel. The left half shows the focused patch's outputs (o0–o3, and up to o7) and the
+ * right half every other Hydra layer (click one to switch to it), each two tiles across and
+ * scrolling up and down past what fits. On the far right, a larger program monitor of what the
+ * performance window shows.
  */
 export default function Monitors() {
   const { focused, active } = useSourcesStore()
@@ -47,9 +72,9 @@ export default function Monitors() {
     (source) => source.manifest.id === 'hydra' && source.instanceId !== focused
   ) as ActiveSource<HydraState>[]
 
-  // Both rows use one tile size, as tall as half the panel allows. The patch's four outputs
-  // always fit across, and the program monitor on the right takes the width that's left, up to
-  // the full panel height (and never under PROGRAM_MIN_SHARE of the width).
+  // Every tile is one size: two rows fit the panel's height, and two columns fit each half.
+  // The program monitor on the right takes the width that's left, up to the full panel height
+  // (and never under PROGRAM_MIN_SHARE of the width).
   const panelRef = useRef<HTMLDivElement>(null)
   const [tileHeight, setTileHeight] = useState(0)
   const [programHeight, setProgramHeight] = useState(0)
@@ -58,21 +83,22 @@ export default function Monitors() {
     if (!panel) return
     const { clientWidth: width, clientHeight: height } = panel
 
-    const rowsHeight = height - PADDING_Y - 2 * GAP - DIVIDER - SCROLLBAR
-    const tileFit = rowsHeight / 2 - TILE_CAPTION
-    const rowsWidth = (tileFit * 16 * PATCH_TILES) / 9 + GAP * (PATCH_TILES - 1) + PADDING_X
+    const tileFit = (height - PADDING_Y - LABEL - 4 - GAP) / 2 - TILE_CAPTION
+    const halfWidth = COLUMNS * tileFit * ASPECT + GAP * (COLUMNS - 1) + PADDING_X + SCROLLBAR
+    const halvesWidth = 2 * halfWidth + DIVIDER
 
     const programFit = height - PADDING_Y - TILE_CAPTION
     const programChrome = PADDING_X + 1 // padding and the left border
     const programWidth = Math.min(
-      (programFit * 16) / 9 + programChrome,
-      Math.max(width * PROGRAM_MIN_SHARE, width - rowsWidth)
+      programFit * ASPECT + programChrome,
+      Math.max(width * PROGRAM_MIN_SHARE, width - halvesWidth)
     )
-    const program = Math.max(24, Math.floor(((programWidth - programChrome) * 9) / 16))
+    const program = Math.max(24, Math.floor((programWidth - programChrome) / ASPECT))
     setProgramHeight((prev) => (prev === program ? prev : program))
 
-    const tileWidth = (width - programWidth - PADDING_X - GAP * (PATCH_TILES - 1)) / PATCH_TILES
-    const next = Math.max(24, Math.floor(Math.min(tileFit, (tileWidth * 9) / 16)))
+    const half = (width - programWidth - DIVIDER) / 2
+    const tileWidth = (half - PADDING_X - SCROLLBAR - GAP * (COLUMNS - 1)) / COLUMNS
+    const next = Math.max(24, Math.floor(Math.min(tileFit, tileWidth / ASPECT)))
     setTileHeight((prev) => (prev === next ? prev : next))
   }, [])
   useEffect(() => {
@@ -82,35 +108,25 @@ export default function Monitors() {
     return () => resize.disconnect()
   }, [measure])
 
-  // A plain mouse wheel scrolls the other layers sideways
-  const scrollSideways = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-      event.currentTarget.scrollLeft += event.deltaY
-    }
-  }
-
   return (
     <div className="flex flex-col h-full">
       <Header title="MONITORS" />
       <div ref={panelRef} className="flex-1 min-h-0 flex">
         <div
-          className="flex-1 min-w-0 flex flex-col gap-2 px-4 py-2 overflow-hidden"
+          className="flex-1 min-w-0 flex"
           style={{ '--tile-h': `${tileHeight}px` } as React.CSSProperties}
         >
-          <div className="shrink-0" aria-label="This patch's outputs">
+          <Half label={instance ? `this patch · ${instance.name}` : 'this patch'}>
             {instance?.Monitor ? <instance.Monitor instanceId={instance.instanceId} /> : null}
-          </div>
-          <div className="h-px shrink-0 bg-stone-700" aria-hidden="true" />
-          <div
-            className="shrink-0 flex gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] [scrollbar-color:var(--color-stone-700)_transparent]"
-            style={{ paddingBottom: SCROLLBAR }}
-            onWheel={scrollSideways}
-            aria-label="Other layers"
-          >
-            {otherLayers.map((layer) => (
-              <LayerThumb key={layer.instanceId} instance={layer} />
-            ))}
-          </div>
+          </Half>
+          <div className="w-px shrink-0 bg-stone-700" aria-hidden="true" />
+          <Half label={otherLayers.length ? 'other patches' : 'other patches · none open'}>
+            <div className="grid grid-cols-2 gap-2 w-max">
+              {otherLayers.map((layer) => (
+                <LayerThumb key={layer.instanceId} instance={layer} />
+              ))}
+            </div>
+          </Half>
         </div>
         <div
           className="shrink-0 border-l border-stone-700 bg-stone-900/60 px-4 py-2"

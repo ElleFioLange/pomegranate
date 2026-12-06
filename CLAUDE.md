@@ -335,20 +335,21 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 │  - file browser overlay (Cmd+O)  │                  │
 ├──────────────────────────────────┤                  │
 │  Monitors                        ├──────────────────┤
-│  o0 o1 o2 o3      │ program      │  Controls        │
-│  ──────────────── │              │  - speed, text   │
-│  other layers ⇢   │              ├──────────────────┤
+│  o0 o1 │ other  │ program      │  Controls        │
+│  o2 o3 │ patches│              │  - speed, text   │
+│  ↕     │ ↕      │              ├──────────────────┤
 │                                  │  Devices         │
 │                                  │  - mic, camera   │
 └──────────────────────────────────┴──────────────────┘
 ```
 
 The right sidebar runs the full height: Mixer 50%, Controls 38% (the patch selector is a short
-16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two rows: the focused patch's o0–o3 on
-top and, under a plain divider, the other layers in a row that scrolls sideways (the mouse wheel
-scrolls it too). Tiles only carry small captions (o0–o3, a layer's name, "program"). Both rows
-share one tile size (`--tile-h`): up to half the panel's height, narrow enough that o0–o3 fit
-across. The program monitor takes the width left over (at least 35%, at most its full height).
+16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two halves side by side,
+each two tiles across and scrolling up and down: the focused patch's outputs (o0–o3, up to o7) on
+the left ("this patch · name") and every other Hydra layer on the right ("other patches"). Tiles
+only carry small captions (o0–o7, a layer's name, "program"). All tiles share one size
+(`--tile-h`): two rows fit the panel's height and two columns fit each half. The program monitor
+takes the width left over (at least 35%, at most its full height).
 
 The editor area is always 16:9 (letterboxed if the divider is dragged). `Layout.tsx` refits the
 editor/monitors split whenever the left side changes size, so the editor gets exactly a 16:9
@@ -360,8 +361,8 @@ area and the monitors everything under it.
   `+` to add a Hydra layer. Only this header shows layer tabs. Behind the Poiesis editor it shows
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle
-- **Monitors.tsx** - Focused layer's Monitor (Hydra: o0–o3) over a scrolling row of the other Hydra
-  layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
+- **Monitors.tsx** - Focused layer's Monitor (Hydra: its outputs, two across) beside the other Hydra
+  layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it). Hovering any other tile shows it in the program monitor under its name
   (`Tile`'s `showInProgram`, `stores/useMonitorHoverStore.ts`)
 - **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.

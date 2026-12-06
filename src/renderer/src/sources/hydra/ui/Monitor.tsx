@@ -4,7 +4,7 @@ import { ActiveSource, UIProps } from '@renderer/sources/types'
 import { HydraState } from '../store'
 import { evalPatch } from '../process'
 import { useEffect, useRef, useState } from 'react'
-import { MonitorRow, TILE_CLASS, Tile } from '@renderer/components/common/MonitorTile'
+import { TILE_CLASS, Tile } from '@renderer/components/common/MonitorTile'
 import { isContextLost } from '@renderer/utils/webgl'
 import { registerHydra } from '../outputs'
 
@@ -16,10 +16,6 @@ const MONITOR_HEIGHT = 1080
 // each output's framebuffers the size of its canvas, so a patch looks here as it does on the layer.
 const CELL_WIDTH = MONITOR_WIDTH / 4
 const CELL_HEIGHT = MONITOR_HEIGHT / 4
-// Tiles shrink to keep this many outputs' width when a patch uses more
-const ROW_TILES = 4
-// gap-2 between tiles, times 9/16 to turn a width into a height
-const GAP_HEIGHT = (8 * 9) / 16
 
 type Regl = {
   (options: object): (props: object) => void
@@ -148,36 +144,27 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
     return () => cancelAnimationFrame(rafId)
   }, [useStore])
 
-  // Past four outputs the tiles shrink so the row keeps the width of four
-  const shrink =
-    outputs > ROW_TILES
-      ? `calc((var(--tile-h) * ${ROW_TILES} - ${(outputs - ROW_TILES) * GAP_HEIGHT}px) / ${outputs})`
-      : 'var(--tile-h)'
-
   return (
-    <div style={{ '--outputs-tile-h': shrink } as React.CSSProperties}>
-      <div style={{ '--tile-h': 'var(--outputs-tile-h)' } as React.CSSProperties}>
-        <MonitorRow>
-          {Array.from({ length: outputs }, (_, i) => (
-            <Tile
-              key={i}
-              caption={`o${i}`}
-              programLabel={`${instance.name} · o${i}`}
-              showInProgram={() => canvasRefs.current[i]}
-            >
-              <canvas
-                ref={(el) => {
-                  canvasRefs.current[i] = el
-                }}
-                width={CELL_WIDTH}
-                height={CELL_HEIGHT}
-                className={TILE_CLASS}
-                {...props}
-              />
-            </Tile>
-          ))}
-        </MonitorRow>
-      </div>
+    // Two across, in the Monitors panel's left half
+    <div className="grid grid-cols-2 gap-2 w-max">
+      {Array.from({ length: outputs }, (_, i) => (
+        <Tile
+          key={i}
+          caption={`o${i}`}
+          programLabel={`${instance.name} · o${i}`}
+          showInProgram={() => canvasRefs.current[i]}
+        >
+          <canvas
+            ref={(el) => {
+              canvasRefs.current[i] = el
+            }}
+            width={CELL_WIDTH}
+            height={CELL_HEIGHT}
+            className={TILE_CLASS}
+            {...props}
+          />
+        </Tile>
+      ))}
     </div>
   )
 }
