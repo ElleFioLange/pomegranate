@@ -7,6 +7,8 @@ import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { editorView } from './editorViews'
 import { fillEmptyArgs } from './emptyArgs'
+import { withChainsSplit } from './chains'
+import { ErrorAt, syntaxErrorAt } from './errorLocation'
 
 // Stands in for an empty argument, like the first two in osc(, , 0.5), while Prettier reads the
 // code, since JavaScript has no empty arguments; it's taken out again afterwards.
@@ -22,7 +24,10 @@ const OPTIONS: Options = {
   trailingComma: 'none'
 }
 
-/** Formats patch code with Prettier. Returns null when it can't be parsed, so it's left as is. */
+/**
+ * Formats patch code with Prettier, then puts each command of a chain on its own line (see
+ * chains.ts). Returns null when it can't be parsed, so it's left as is.
+ */
 export async function formatCode(
   code: string,
   cursorOffset = 0
@@ -39,6 +44,7 @@ export async function formatCode(
   } catch {
     return null
   }
+  result = withChainsSplit(result.formatted, result.cursorOffset)
   if (!inserted.length) return result
   // Take the stand-ins out again, moving the cursor back past those before it
   const parts = result.formatted.split(EMPTY)
@@ -53,14 +59,17 @@ export async function formatCode(
   return { formatted: parts.join(''), cursorOffset: Math.max(0, cursor) }
 }
 
-/** The parser's message for code that doesn't parse, with its line and column, or null. */
-export async function syntaxError(code: string): Promise<string | null> {
+/** The parser's message for code that doesn't parse, with where it stopped, or null. */
+export async function syntaxError(
+  code: string
+): Promise<{ message: string; at: ErrorAt | null } | null> {
+  const { code: filled, inserted } = fillEmptyArgs(code)
   try {
-    await format(fillEmptyArgs(code).code, OPTIONS)
+    await format(filled, OPTIONS)
     return null
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    return message.split('\n')[0]
+    return { message: message.split('\n')[0], at: syntaxErrorAt(error, code, inserted) }
   }
 }
 

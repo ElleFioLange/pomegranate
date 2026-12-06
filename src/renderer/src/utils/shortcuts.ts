@@ -27,6 +27,11 @@ export const SHORTCUTS = {
   openSession: 'Mod+Alt+O',
   toggleGraphics: 'Mod+G',
   toggleCode: 'Mod+E',
+  // The bracket keys fold blocks in the Hydra editor (see sources/hydra/folding.ts)
+  foldBlock: isMac ? 'Mod+Alt+[' : 'Ctrl+Shift+[',
+  unfoldBlock: isMac ? 'Mod+Alt+]' : 'Ctrl+Shift+]',
+  foldAll: isMac ? 'Mod+Alt+Shift+[' : 'Ctrl+Alt+Shift+[',
+  unfoldAll: isMac ? 'Mod+Alt+Shift+]' : 'Ctrl+Alt+Shift+]',
   escape: 'Esc',
   enter: 'Enter'
 } as const

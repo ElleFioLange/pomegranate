@@ -4,9 +4,6 @@ import { ActiveSource, RendererProps } from '@renderer/sources/types'
 import { HydraState } from '../store'
 import { usePatchPreviewStore } from '../patchPreview'
 
-const WIDTH = 1920
-const HEIGHT = 1080
-
 /**
  * The graphics behind the editor: the layer's live output, or, while this layer is being
  * previewed (Cmd+Enter), the hidden preview instance. The live output then shows in the
@@ -26,12 +23,13 @@ export default function Renderer({ instanceId, ...props }: RendererProps) {
     const canvas = canvasRef.current
     if (!canvas || !sourceCanvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = WIDTH
-    canvas.height = HEIGHT
 
     let rafId = 0
     const animate = () => {
-      ctx?.clearRect(0, 0, WIDTH, HEIGHT)
+      // Hydra's size follows the performance window's shape (see resolution.ts)
+      if (canvas.width !== sourceCanvas.width) canvas.width = sourceCanvas.width
+      if (canvas.height !== sourceCanvas.height) canvas.height = sourceCanvas.height
+      ctx?.clearRect(0, 0, canvas.width, canvas.height)
       ctx?.drawImage(sourceCanvas, 0, 0)
       rafId = requestAnimationFrame(animate)
     }

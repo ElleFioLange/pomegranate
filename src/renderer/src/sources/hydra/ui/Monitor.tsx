@@ -4,22 +4,19 @@ import { ActiveSource, UIProps } from '@renderer/sources/types'
 import { HydraState } from '../store'
 import { evalPatch } from '../process'
 import { useEffect, useRef, useState } from 'react'
-import { MonitorRow, TILE_CLASS, Tile } from '@renderer/components/common/MonitorTile'
+import { TILE_CLASS, Tile } from '@renderer/components/common/MonitorTile'
 import { isContextLost } from '@renderer/utils/webgl'
 import { registerHydra } from '../outputs'
+import { currentResolution, followAspect } from '../resolution'
 
-const MONITOR_WIDTH = 1920
-const MONITOR_HEIGHT = 1080
-
-// Each output is drawn into its own cell of the monitor canvas, tile-sized, four across and up
-// to four down, so o0–o7 fit (see outputs.ts). The canvas stays full size because Hydra makes
-// each output's framebuffers the size of its canvas, so a patch looks here as it does on the layer.
-const CELL_WIDTH = MONITOR_WIDTH / 4
-const CELL_HEIGHT = MONITOR_HEIGHT / 4
-// Tiles shrink to keep this many outputs' width when a patch uses more
-const ROW_TILES = 4
-// gap-2 between tiles, times 9/16 to turn a width into a height
-const GAP_HEIGHT = (8 * 9) / 16
+// Each output is drawn into its own cell of the monitor canvas, a quarter of its width and height,
+// four across and up to four down, so o0–o7 fit (see outputs.ts). The canvas stays the layer's
+// size (see resolution.ts) because Hydra makes each output's framebuffers the size of its canvas,
+// so a patch looks here as it does on the layer.
+const cellSize = (width: number, height: number) => ({
+  cellWidth: Math.floor(width / 4),
+  cellHeight: Math.floor(height / 4)
+})
 
 type Regl = {
   (options: object): (props: object) => void
@@ -83,8 +80,9 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
     let { monitorHydra, monitorCanvas: canvas } = useStore.getState()
     if (!monitorHydra || !canvas || isContextLost(canvas)) {
       canvas = document.createElement('canvas')
-      canvas.width = MONITOR_WIDTH
-      canvas.height = MONITOR_HEIGHT
+      const { width, height } = currentResolution()
+      canvas.width = width
+      canvas.height = height
       canvas.getContext('webgl', { preserveDrawingBuffer: true })
 
       // This is required for hydra's audio detection to work
@@ -99,6 +97,7 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
         autoLoop: false
       })
       registerHydra(monitorHydra)
+      followAspect(monitorHydra)
 
       setMonitorHydra(monitorHydra)
       setMonitorCanvas(canvas)
@@ -121,24 +120,27 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
       monitor.tick(0)
 
       setOutputs(monitor.o.length)
+      const { cellWidth, cellHeight } = cellSize(source.width, source.height)
       monitor.o.forEach((output, i) => {
         const out = canvasRefs.current[i]
         const ctx = out?.getContext('2d')
         if (!out || !ctx) return
-        const x = (i % 4) * CELL_WIDTH
-        const y = Math.floor(i / 4) * CELL_HEIGHT
+        if (out.width !== cellWidth) out.width = cellWidth
+        if (out.height !== cellHeight) out.height = cellHeight
+        const x = (i % 4) * cellWidth
+        const y = Math.floor(i / 4) * cellHeight
         // GL counts rows from the bottom, the 2D canvas from the top
         drawCell({
           tex0: output.getCurrent(),
           viewport: {
             x,
-            y: MONITOR_HEIGHT - y - CELL_HEIGHT,
-            width: CELL_WIDTH,
-            height: CELL_HEIGHT
+            y: source.height - y - cellHeight,
+            width: cellWidth,
+            height: cellHeight
           }
         })
         ctx.clearRect(0, 0, out.width, out.height)
-        ctx.drawImage(source, x, y, CELL_WIDTH, CELL_HEIGHT, 0, 0, out.width, out.height)
+        ctx.drawImage(source, x, y, cellWidth, cellHeight, 0, 0, out.width, out.height)
       })
 
       rafId = requestAnimationFrame(loop)
@@ -148,31 +150,27 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
     return () => cancelAnimationFrame(rafId)
   }, [useStore])
 
-  // Past four outputs the tiles shrink so the row keeps the width of four
-  const shrink =
-    outputs > ROW_TILES
-      ? `calc((var(--tile-h) * ${ROW_TILES} - ${(outputs - ROW_TILES) * GAP_HEIGHT}px) / ${outputs})`
-      : 'var(--tile-h)'
-
   return (
-    <div style={{ '--outputs-tile-h': shrink } as React.CSSProperties}>
-      <div style={{ '--tile-h': 'var(--outputs-tile-h)' } as React.CSSProperties}>
-        <MonitorRow>
-          {Array.from({ length: outputs }, (_, i) => (
-            <Tile key={i} caption={`o${i}`}>
-              <canvas
-                ref={(el) => {
-                  canvasRefs.current[i] = el
-                }}
-                width={CELL_WIDTH}
-                height={CELL_HEIGHT}
-                className={TILE_CLASS}
-                {...props}
-              />
-            </Tile>
-          ))}
-        </MonitorRow>
-      </div>
+    // Two across, in the Monitors panel's left half
+    <div className="grid grid-cols-2 gap-2 w-max">
+      {Array.from({ length: outputs }, (_, i) => (
+        <Tile
+          key={i}
+          caption={`o${i}`}
+          programLabel={`${instance.name} · o${i}`}
+          showInProgram={() => canvasRefs.current[i]}
+        >
+          <canvas
+            ref={(el) => {
+              canvasRefs.current[i] = el
+            }}
+            width={480}
+            height={270}
+            className={TILE_CLASS}
+            {...props}
+          />
+        </Tile>
+      ))}
     </div>
   )
 }

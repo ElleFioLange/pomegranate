@@ -15,6 +15,8 @@ import Stage from './Stage'
 import type { PoiesisState } from '@renderer/sources/poiesis/store'
 import { togglePoiesisSurface } from '@renderer/sources/poiesis/surface'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
+import { useSnippetsStore } from '@renderer/stores/useSnippetsStore'
+import SnippetsEditor from './SnippetsEditor'
 
 const NO_EDITORS = {}
 const NO_EDITORS_ORDER: string[] = []
@@ -95,6 +97,7 @@ export default function Workspace() {
   const { active, focused } = useSourcesStore()
   const previewActive = usePreviewStore((state) => state.active)
   const browserOpen = useBrowserStore((state) => state.open)
+  const snippetsOpen = useSnippetsStore((state) => state.open)
 
   const focusedSurface = useMemo(
     () => Object.values(active).find(({ instanceId }) => instanceId === focused),
@@ -123,9 +126,9 @@ export default function Workspace() {
       >
         <AddLayer />
       </Header>
-      {/* The editor area is always 16:9, letterboxed when the panel's shape doesn't match */}
+      {/* The editor area has the performance window's shape (--aspect), letterboxed to fit */}
       <div className="grow min-h-0 flex items-center justify-center bg-stone-950 [container-type:size]">
-        <div className="relative w-[min(100cqw,calc(100cqh*16/9))] aspect-video">
+        <div className="relative w-[min(100cqw,calc(100cqh*var(--aspect)))] aspect-(--aspect)">
           {previewActive ? (
             <PreviewStage />
           ) : focusedSurface === undefined ? (
@@ -163,6 +166,7 @@ export default function Workspace() {
               ) : null}
             </>
           )}
+          {snippetsOpen ? <SnippetsEditor /> : null}
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { TILE_CLASS } from './MonitorTile'
 
-const WIDTH = 480
+/** Tiles are drawn 270 pixels tall, as wide as the source's shape makes them */
 const HEIGHT = 270
 
 type CanvasMirrorProps = {
@@ -26,8 +26,11 @@ export default function CanvasMirror({
     if (!ctx || !source) return
     let rafId = 0
     const loop = () => {
-      ctx.clearRect(0, 0, WIDTH, HEIGHT)
-      ctx.drawImage(source, 0, 0, WIDTH, HEIGHT)
+      const canvas = ctx.canvas
+      const width = Math.round((HEIGHT * source.width) / Math.max(1, source.height))
+      if (canvas.width !== width) canvas.width = width
+      ctx.clearRect(0, 0, canvas.width, HEIGHT)
+      ctx.drawImage(source, 0, 0, canvas.width, HEIGHT)
       rafId = requestAnimationFrame(loop)
     }
     loop()
@@ -37,7 +40,7 @@ export default function CanvasMirror({
   return (
     <canvas
       ref={canvasRef}
-      width={WIDTH}
+      width={480}
       height={HEIGHT}
       title={title}
       onClick={onClick}

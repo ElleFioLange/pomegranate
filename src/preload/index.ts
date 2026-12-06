@@ -26,6 +26,14 @@ const api = {
   // ============================================================================
   // Configuration File API (Poiesis keyword configs)
   // ============================================================================
+  layout: {
+    /** View > Sync Aspect Ratios, and after the performance window enters or leaves full screen */
+    onSyncAspect: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('layout:sync-aspect', handler)
+      return () => ipcRenderer.removeListener('layout:sync-aspect', handler)
+    }
+  },
   snippets: {
     /** The snippets file's text (made with the starting snippets the first time) */
     read: (): Promise<string> => ipcRenderer.invoke('snippets:read'),
@@ -34,6 +42,14 @@ const api = {
       const handler = (_: unknown, text: string): void => callback(text)
       ipcRenderer.on('snippets:changed', handler)
       return () => ipcRenderer.removeListener('snippets:changed', handler)
+    },
+    /** Saves the snippets editor's text to the file */
+    write: (text: string): Promise<void> => ipcRenderer.invoke('snippets:write', text),
+    /** Edit > Open Snippets File */
+    onOpen: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('snippets:open', handler)
+      return () => ipcRenderer.removeListener('snippets:open', handler)
     }
   },
   config: {

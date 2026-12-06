@@ -5,13 +5,15 @@ import { ensurePatchPreview } from './patchPreview'
 import { resolveSourceUrls } from '@renderer/utils/fileUrl'
 import { guardUniforms } from './uniformGuard'
 import { registerHydra } from './outputs'
+import { currentResolution, followAspect } from './resolution'
 
 export default function init(instanceId: string) {
   const useHydraStore = createHydraStore(instanceId)
 
   const canvas = document.createElement('canvas')
-  canvas.width = 1920
-  canvas.height = 1080
+  const { width, height } = currentResolution()
+  canvas.width = width
+  canvas.height = height
 
   // Get WebGL context with preserveDrawingBuffer for compositor reading
   canvas.getContext('webgl', { preserveDrawingBuffer: true })
@@ -28,6 +30,7 @@ export default function init(instanceId: string) {
     autoLoop: true
   })
   registerHydra(hydra)
+  followAspect(hydra)
   // s0.initImage('reds.svg') and the like load from Pomegranate's file server
   resolveSourceUrls(hydra as unknown as { s: object[] })
   // A patch's missing values can't freeze the layer
@@ -40,7 +43,8 @@ export default function init(instanceId: string) {
 
   const { addGraphicsSource, addEditorSource } = useGraphicsStore.getState()
 
-  addGraphicsSource({ id: instanceId, canvas })
+  // A Hydra layer's graphics add onto the layers under them by default (Poiesis has no graphics)
+  addGraphicsSource({ id: instanceId, canvas, initParams: { blendMode: 'lighter' } })
   addEditorSource({ id: instanceId })
 
   // The hidden instance Cmd+Enter previews patches in, shared by every layer

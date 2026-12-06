@@ -3,8 +3,8 @@
 // and ignores everything else (workbench, git, terminal...). Comments and trailing commas are fine.
 // Written for the Mac: on Windows and Linux cmd becomes Ctrl and ctrl becomes Alt, so the app's
 // shortcuts and these never share a key. With one modifier fewer there, a few pairs land on one
-// key (ctrl+cmd+i and ctrl+alt+cmd+i); the later entry wins, so page up/down and go to
-// top/bottom are Mac-only. Snippets aren't here: they're on Ctrl+M everywhere, from the
+// key (ctrl+cmd+i and ctrl+alt+cmd+i); the later entry wins, so page up/down, go to top/bottom
+// and copy lines are Mac-only, and Ctrl+Alt+Shift+I/K moves lines there. Snippets aren't here: they're on Ctrl+M everywhere, from the
 // snippets file (Edit > Open Snippets File).
 [
   // Moving
@@ -37,10 +37,10 @@
   { "key": "ctrl+shift+cmd+u", "command": "editor.action.smartSelect.shrink" },
 
   // Lines
-  { "key": "ctrl+shift+cmd+i", "command": "editor.action.moveLinesUpAction" },
-  { "key": "ctrl+shift+cmd+k", "command": "editor.action.moveLinesDownAction" },
   { "key": "ctrl+shift+cmd+alt+i", "command": "editor.action.copyLinesUpAction" },
   { "key": "ctrl+shift+cmd+alt+k", "command": "editor.action.copyLinesDownAction" },
+  { "key": "ctrl+shift+cmd+i", "command": "editor.action.moveLinesUpAction" },
+  { "key": "ctrl+shift+cmd+k", "command": "editor.action.moveLinesDownAction" },
 
   // Multiple cursors
   { "key": "ctrl+alt+cmd+i", "command": "editor.action.insertCursorAbove" },

@@ -2,6 +2,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
 import { homeEditor } from '@renderer/stores/editorRegistry'
+import { snippetsEditor, useSnippetsStore } from '@renderer/stores/useSnippetsStore'
 
 /** The file browser's search box carries this id, so it can be found to focus */
 export const BROWSER_SEARCH_ID = 'file-browser-search'
@@ -18,6 +19,7 @@ function takesInput(element: EventTarget | null): boolean {
   if (!(element instanceof HTMLElement)) return false
   if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true
   if (element instanceof HTMLInputElement) return TEXT_INPUTS.has(element.type)
+  if (element.closest('[data-snippets-editor] .cm-editor')) return true
   // Only the layer's own editor: the read-only copies in the monitors and preview don't count
   const editor = element.closest('.cm-editor')
   if (editor) return editor === currentEditor()?.dom
@@ -25,11 +27,16 @@ function takesInput(element: EventTarget | null): boolean {
 }
 
 /**
- * Puts the focus where typing belongs: the file browser's search while the browser is open,
- * otherwise the focused layer's editor. Not while the close confirmation has the keyboard.
+ * Puts the focus where typing belongs: the snippets file while it's open, the file browser's
+ * search while the browser is open, otherwise the focused layer's editor. Not while the close confirmation has the keyboard.
  */
 export function focusHome(): void {
   if (useConfirmCloseStore.getState().pending) return
+  const snippets = useSnippetsStore.getState().open && snippetsEditor()
+  if (snippets) {
+    if (!snippets.hasFocus) snippets.focus()
+    return
+  }
   const search = useBrowserStore.getState().open && document.getElementById(BROWSER_SEARCH_ID)
   if (search) {
     if (document.activeElement !== search) search.focus()
@@ -74,6 +81,9 @@ export function installEditorFocus(): () => void {
   const unsubBrowser = useBrowserStore.subscribe((state, previous) => {
     if (state.open !== previous.open) soon()
   })
+  const unsubSnippets = useSnippetsStore.subscribe((state, previous) => {
+    if (state.open !== previous.open) soon(true)
+  })
 
   return () => {
     cancelAnimationFrame(frame)
@@ -82,5 +92,6 @@ export function installEditorFocus(): () => void {
     window.removeEventListener('focusout', onFocusOut, true)
     unsubSources()
     unsubBrowser()
+    unsubSnippets()
   }
 }

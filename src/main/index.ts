@@ -8,7 +8,7 @@ import { getSettingsManager } from './settings/manager'
 import { getAudifyCapture } from './audio/audify-capture'
 import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
-import { openSnippetsFile, readSnippets, watchSnippets } from './snippets'
+import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 
 // Initialize settings manager
@@ -124,7 +124,7 @@ function createMenu(): void {
         {
           // One snippets file for the whole app; Ctrl+M in the Hydra editor uses it
           label: 'Open Snippets File',
-          click: () => void openSnippetsFile()
+          click: () => openSnippetsFile(mainWindowRef)
         }
       ]
     },
@@ -142,7 +142,12 @@ function createMenu(): void {
         { role: 'zoomOut' as const },
         { type: 'separator' as const },
         { role: 'togglefullscreen' as const },
-        { type: 'separator' as const }
+        { type: 'separator' as const },
+        // The editor area, monitors and program monitor take the performance window's shape
+        {
+          label: 'Sync Aspect Ratios',
+          click: () => mainWindowRef?.webContents.send('layout:sync-aspect')
+        }
       ]
     },
 
@@ -168,7 +173,15 @@ function createMenu(): void {
           accelerator: 'CmdOrCtrl+Shift+F',
           click: () => {
             const win = performanceWindowRef
-            if (win && !win.isDestroyed()) win.setFullScreen(!win.isFullScreen())
+            if (!win || win.isDestroyed()) return
+            // Once the window has its new size, the panels take its shape (View > Sync Aspect
+            // Ratios). macOS animates into full screen, so this waits for it to finish.
+            const entering = !win.isFullScreen()
+            const sync = () =>
+              setTimeout(() => mainWindowRef?.webContents.send('layout:sync-aspect'), 250)
+            if (entering) win.once('enter-full-screen', sync)
+            else win.once('leave-full-screen', sync)
+            win.setFullScreen(entering)
           }
         },
         {
@@ -485,6 +498,7 @@ function setupIPCHandlers(): void {
   })
 
   ipcMain.handle('snippets:read', () => readSnippets())
+  ipcMain.handle('snippets:write', (_event, text: string) => writeSnippets(String(text)))
   watchSnippets()
 
   ipcMain.handle('files:save', async (_, content: string, path: string) => {

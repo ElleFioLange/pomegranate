@@ -5,24 +5,28 @@ import Controls from './Controls'
 import Monitors from './Monitors'
 import Mixer from './Mixer'
 import Devices from './Devices'
+import { useAspectStore } from '@renderer/stores/useAspectStore'
 
-// The editor's header (h-8) sits above its 16:9 area
+// The editor's header (h-8) sits above its area, which has the performance window's shape
 const EDITOR_HEADER = 32
 // The editor never takes less or more than this share of the left side's height
 const EDITOR_MIN = 40
 const EDITOR_MAX = 80
+// The left side never takes less than this share of the window's width
+const LEFT_MIN = 50
 
 // Left: the editor on top, monitors below. Right: a full-height sidebar with the
 // mixer on top, the focused layer's controls below it and the devices at the bottom. Controls
 // gets enough height by default for the patch and Poiesis controls to fit without scrolling.
 export default function Layout() {
   const leftRef = useRef<HTMLDivElement>(null)
+  const leftPanel = useRef<ImperativePanelHandle>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
   const monitorsPanel = useRef<ImperativePanelHandle>(null)
 
-  // Whenever the left side changes size (window resize, sidebar drag), give the editor exactly
-  // a 16:9 area and the monitors everything under it. Dragging the divider between them still
-  // works; the editor then letterboxes to stay 16:9.
+  // Whenever the left side changes size (window resize, sidebar drag) or the performance window's
+  // shape is synced, give the editor exactly that shape and the monitors everything under it.
+  // Dragging the divider between them still works; the editor then letterboxes to keep its shape.
   useEffect(() => {
     const left = leftRef.current
     if (!left) return
@@ -30,17 +34,44 @@ export default function Layout() {
       if (monitorsPanel.current?.isCollapsed()) return
       const { width, height } = left.getBoundingClientRect()
       if (width === 0 || height === 0) return
-      const editor = ((width * 9) / 16 + EDITOR_HEADER) / height
+      const { aspect } = useAspectStore.getState()
+      const editor = (width / aspect + EDITOR_HEADER) / height
       editorPanel.current?.resize(Math.min(EDITOR_MAX, Math.max(EDITOR_MIN, editor * 100)))
     }
     const observer = new ResizeObserver(fit)
     observer.observe(left)
-    return () => observer.disconnect()
+    // The left side's width before a tall shape narrowed it, to go back to once the shape fits
+    let narrowedFrom: number | null = null
+    const unsubscribe = useAspectStore.subscribe((state, previous) => {
+      if (state.aspect === previous.aspect) return
+      // A taller shape than the left side can hold narrows the left side, so the editor isn't
+      // letterboxed; the sidebar takes the rest. Otherwise only the editor/monitors split moves.
+      const { width, height } = left.getBoundingClientRect()
+      const windowWidth = left.parentElement?.parentElement?.getBoundingClientRect().width ?? 0
+      const fits = ((EDITOR_MAX / 100) * height - EDITOR_HEADER) * state.aspect
+      const panel = leftPanel.current
+      if (panel && windowWidth > 0 && !monitorsPanel.current?.isCollapsed()) {
+        const size = panel.getSize()
+        const target = (fits / windowWidth) * 100
+        if (width > fits) {
+          narrowedFrom ??= size
+          panel.resize(Math.max(LEFT_MIN, target))
+        } else if (narrowedFrom !== null) {
+          panel.resize(Math.min(narrowedFrom, target))
+          if (target >= narrowedFrom) narrowedFrom = null
+        }
+      }
+      fit()
+    })
+    return () => {
+      observer.disconnect()
+      unsubscribe()
+    }
   }, [])
 
   return (
     <PanelGroup direction="horizontal" className="w-full h-full">
-      <Panel defaultSize={68} minSize={50}>
+      <Panel ref={leftPanel} defaultSize={68} minSize={LEFT_MIN}>
         <div ref={leftRef} className="size-full">
           <PanelGroup direction="vertical">
             <Panel ref={editorPanel} defaultSize={64} minSize={EDITOR_MIN}>

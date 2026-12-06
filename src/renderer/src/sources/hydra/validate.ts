@@ -8,6 +8,8 @@ import { HydraState } from './store'
 import { evalPatch } from './process'
 import { syntaxError } from './format'
 import { registerHydra } from './outputs'
+import { fillEmptyArgs } from './emptyArgs'
+import { ErrorAt, runtimeErrorAt } from './errorLocation'
 
 type HydraInstance = HydraState['hydra']
 
@@ -72,8 +74,10 @@ function layer(instanceId: string): ActiveSource<HydraState> | undefined {
   return source?.manifest.id === 'hydra' ? (source as ActiveSource<HydraState>) : undefined
 }
 
-/** Returns the reason the code won't run, or null if it runs. */
-export async function checkPatch(code: string): Promise<string | null> {
+/** Why the code won't run and where, or null if it runs. */
+export async function checkPatch(
+  code: string
+): Promise<{ message: string; at: ErrorAt | null } | null> {
   if (!code.trim()) return null
   const syntax = await syntaxError(code)
   if (syntax) return syntax
@@ -83,7 +87,10 @@ export async function checkPatch(code: string): Promise<string | null> {
     await evalPatch(instance.synth, code, loadOnce)
     return null
   } catch (error) {
-    return error instanceof Error ? error.message : String(error)
+    return {
+      message: error instanceof Error ? error.message : String(error),
+      at: await runtimeErrorAt(error, code, fillEmptyArgs(code).inserted)
+    }
   }
 }
 
@@ -102,7 +109,7 @@ export async function validateLayer(instanceId: string): Promise<boolean> {
   }
   const { setIsValid, setError } = source.useStore.getState()
   setIsValid(error === null)
-  setError(error)
+  setError(error?.message ?? null, error?.at)
   return error === null
 }
 

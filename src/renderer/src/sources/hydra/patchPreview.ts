@@ -6,9 +6,7 @@ import { HydraState } from './store'
 import { evalPatch } from './process'
 import { isContextLost } from '@renderer/utils/webgl'
 import { MAX_OUTPUTS, registerHydra } from './outputs'
-
-const WIDTH = 1920
-const HEIGHT = 1080
+import { currentResolution, followAspect } from './resolution'
 
 type HydraInstance = HydraState['hydra']
 
@@ -55,8 +53,9 @@ export function ensurePatchPreview(): void {
   if (current.hydra && !isContextLost(current.canvas)) return
 
   const canvas = document.createElement('canvas')
-  canvas.width = WIDTH
-  canvas.height = HEIGHT
+  const { width, height } = currentResolution()
+  canvas.width = width
+  canvas.height = height
   canvas.getContext('webgl', { preserveDrawingBuffer: true })
 
   // Required for hydra's audio detection to work
@@ -71,6 +70,7 @@ export function ensurePatchPreview(): void {
     autoLoop: false
   })
   registerHydra(hydra)
+  followAspect(hydra)
   usePatchPreviewStore.setState({ hydra, canvas })
 
   if (looping) return

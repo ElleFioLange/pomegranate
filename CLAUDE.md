@@ -39,8 +39,8 @@ on `main` for it.
   with the first layer and shared by all of them, never in the compositor. Preview Patch
   (Cmd/Ctrl+Enter) hushes it and evaluates the focused layer's edited text into it, on the layer's
   clock (time and speed). While previewing, `ui/Renderer.tsx` draws the preview behind the editor
-  and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it to
-  leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
+  and `ui/PreviewPip.tsx` shows the layer's live output in the bottom-right corner (click it, or
+  press Escape in the editor, to leave the preview), plus any evaluation error. Run Patch and Run All Layers end the preview.
   With code selected, Preview Patch shows only what the selection draws (`selectionPatch`): the
   whole patch runs first so its variables, sources and outputs exist, then the selection runs
   again in a block of its own and its output is rendered. A chain with no `.out()` goes to the
@@ -168,23 +168,36 @@ instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+En
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
 Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
+Blocks fold (`sources/hydra/folding.ts`): the JavaScript grammar's { } / object / array folds, plus a
+`foldService` that folds a line over the lines indented under it (a chain's `.rotate()…`, or a call's
+arguments, taking a closing bracket back at its level so it reads `osc(…)`). A gutter marker (with a
+hover hint) toggles; ⌘⌥[ / ⌘⌥] fold and unfold at the cursor and ⌘⌥⇧[ / ⌘⌥⇧] fold and unfold all on the
+Mac, Ctrl+Shift+[ / ] and Ctrl+Alt+Shift+[ / ] elsewhere (in `POMEGRANATE_KEYS`). The main editor only.
+
 **Off macOS** Cmd becomes Ctrl, so the Mac's own Control keys move to Alt (`EDITOR_CTRL` in
 `utils/shortcuts.ts`): keybindings.json's `ctrl+` keys (`vscodeKeys.ts` maps `ctrl` to Alt there,
 the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
 autocomplete list and the file browser (Alt+N/P). App shortcuts and editor keys never share a key.
-Snippets (`sources/hydra/snippets.ts`): Ctrl+M on every platform (literal Control, bound in
-`completions.ts`) puts in the snippet whose prefix is before the cursor, at every cursor, or opens
-an autocomplete list of only snippets (`snippetPicking` field). They come from one app-wide JSONC
-file in VS Code's snippet format, `userData/snippets.json` (`main/snippets.ts`: made with "Number
-cursors" the first time, opened in the OS editor by Edit > Open Snippets File, polled and sent to
-the renderer as `snippets:changed` on save; a file that doesn't parse keeps the old snippets).
+Snippets (`sources/hydra/snippets.ts`): typing a prefix lists its snippets in the autocomplete
+list beside Hydra's names (not in strings or comments). Ctrl+M on every platform (literal Control,
+bound in `completions.ts`) puts in the snippet whose prefix is before the cursor, at every cursor,
+or opens an autocomplete list of only snippets (`snippetPicking` field). They come from one
+app-wide JSONC file in VS Code's snippet format, `userData/snippets.json` (`main/snippets.ts`:
+made with "Number cursors" the first time, polled and sent to the renderer as `snippets:changed`
+when anything saves it; a file that doesn't parse keeps the old snippets). Edit > Open Snippets
+File sends `snippets:open`, which shows `components/SnippetsEditor.tsx` over the editor area
+(`useSnippetsStore`): it saves through `snippets:write` as typing pauses, on Cmd+S and on close
+(Esc or ×), shows a parse mistake in its header, and keeps the focus while open (`editorFocus.ts`).
 Bodies take $1/${1:x} (CodeMirror snippet fields, one cursor only), $0, $CURSOR_NUMBER,
 $CURSOR_INDEX and $SELECTION. Off macOS, Window > Minimize has no Ctrl+M so it can't take the key.
-Page up/down and go to top/bottom from keybindings.json are Mac-only (they collide off the Mac).
+Page up/down, go to top/bottom and copy lines from keybindings.json are Mac-only (they collide off
+the Mac); there Ctrl+Alt+Shift+I/K moves lines, since move lines comes later in the file.
 Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
-doesn't parse is left as is. The Hydra editor has no find and replace.
+doesn't parse is left as is. After Prettier, `chains.ts` puts each command of a chain on its own line
+(a statement's chain that starts with a call, `osc(…)`, anywhere in the patch; chains passed as
+arguments and calls on a name like `a.show()` stay as Prettier prints them). The Hydra editor has no find and replace.
 Move to New Layer (Cmd/Ctrl+Shift+N, Actions menu; `utils/actions/moveToLayer.ts`) moves the
 focused patch's selection, or the cursor's line, into a new Hydra layer and runs it there. Code
 with no `.out()` gets one, and code that only draws to o1–o7 gets `render()` of the first, since a
@@ -201,7 +214,11 @@ As you type, `sources/hydra/validate.ts` checks whether the patch would run (Pre
 an evaluation in a tiny hidden Hydra instance that never draws, opens no media and loads each
 script once) and records it on the layer (`isValid`, `error`). `ValidityIndicator` shows it in a
 strip above the first line, quietly, and loudly for a few seconds if you preview or run code that
-won't run (evaluation still goes ahead).
+won't run (evaluation still goes ahead). Where it failed goes on the layer too (`errorAt`, line and
+column in the patch as written, from `errorLocation.ts`: Prettier's `loc` for a parse error, the
+eval's stack line for a run error, moved onto the name the message gives, and moved back past the
+`undefined` fillers for empty arguments). `errorMarks.ts` marks it in the editor: the line and its
+number in red and the word under a wavy red underline, with the message on hover.
 
 Graphics sources register their canvas in `init`:
 
@@ -303,7 +320,8 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `graphicsOrder` and `editorsOrder`. Editor-only layers (Poiesis) are listed last and don't move. Blend modes
   (`graphics/blendModes.ts`, `BLEND_MODES`) are stored as canvas `globalCompositeOperation` names;
   `cssBlendMode()` maps them to CSS `mix-blend-mode` for editor overlays (`source-over`→`normal`,
-  `lighter`→`plus-lighter`).
+  `lighter`→`plus-lighter`). A new Hydra layer's graphics start on add (`lighter`, set in
+  `sources/hydra/init.ts`); code channels and Poiesis start on normal.
 - **Presets** (`stores/useMixerPresetsStore.ts`) - Session-only list shared by both mixers.
   Presets are `MixSnapshot`s (`graphics`, `editors`, orders) keyed by instance id; `+ save` adds
   the current mixer's mix, Shift+click overwrites, × deletes. The live mixer recalls with
@@ -329,24 +347,33 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 │  - file browser overlay (Cmd+O)  │                  │
 ├──────────────────────────────────┤                  │
 │  Monitors                        ├──────────────────┤
-│  o0 o1 o2 o3      │ program      │  Controls        │
-│  ──────────────── │              │  - speed, text   │
-│  other layers ⇢   │              ├──────────────────┤
+│  o0 o1 │ other  │ program      │  Controls        │
+│  o2 o3 │ patches│              │  - speed, text   │
+│  ↕     │ ↕      │              ├──────────────────┤
 │                                  │  Devices         │
 │                                  │  - mic, camera   │
 └──────────────────────────────────┴──────────────────┘
 ```
 
 The right sidebar runs the full height: Mixer 50%, Controls 38% (the patch selector is a short
-16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two rows: the focused patch's o0–o3 on
-top and, under a plain divider, the other layers in a row that scrolls sideways (the mouse wheel
-scrolls it too). Tiles only carry small captions (o0–o3, a layer's name, "program"). Both rows
-share one tile size (`--tile-h`): up to half the panel's height, narrow enough that o0–o3 fit
-across. The program monitor takes the width left over (at least 35%, at most its full height).
+16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two halves side by side,
+each two tiles across and scrolling up and down: the focused patch's outputs (o0–o3, up to o7) on
+the left ("this patch · name") and every other Hydra layer on the right ("other patches"). Tiles
+only carry small captions (o0–o7, a layer's name, "program"). All tiles share one size
+(`--tile-h`): two rows fit the panel's height and two columns fit each half. The program monitor
+takes the width left over (at least 35%, at most its full height).
 
-The editor area is always 16:9 (letterboxed if the divider is dragged). `Layout.tsx` refits the
-editor/monitors split whenever the left side changes size, so the editor gets exactly a 16:9
-area and the monitors everything under it.
+The editor area, every monitor tile, the program monitor and the preview picture take the
+performance window's shape: `--aspect` on the root element, from `stores/useAspectStore.ts`
+(16:9 until synced). View > Sync Aspect Ratios (`layout:sync-aspect` IPC) reads the performance
+window's inner size (16:9 while it's closed); Window > Toggle Performance Full Screen sends the
+same once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
+whenever the left side changes size or the shape is synced, so the editor gets exactly that shape
+and the monitors everything under it; a shape too tall for the left side narrows it (not under
+50%; a later shape that fits widens it back), and past that the editor letterboxes. Every Hydra (layers, their monitor instances, the patch
+preview) draws at that shape too, with about 1920×1080's pixel count (`sources/hydra/resolution.ts`:
+`followAspect` resizes an instance now and on each sync via `setResolution`, so patches' `width` and
+`height` match the screen). The file-hover preview stays 640×360.
 
 ### Main Components
 
@@ -354,9 +381,10 @@ area and the monitors everything under it.
   `+` to add a Hydra layer. Only this header shows layer tabs. Behind the Poiesis editor it shows
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle
-- **Monitors.tsx** - Focused layer's Monitor (Hydra: o0–o3) over a scrolling row of the other Hydra
-  layers (click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
-  window shows it)
+- **Monitors.tsx** - Focused layer's Monitor (Hydra: its outputs, two across) beside the other Hydra
+  layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
+  window shows it). Hovering any other tile shows it in the program monitor under its name
+  (`Tile`'s `showInProgram`, `stores/useMonitorHoverStore.ts`)
 - **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
   While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text font`, `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
