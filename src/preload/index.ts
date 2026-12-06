@@ -26,6 +26,14 @@ const api = {
   // ============================================================================
   // Configuration File API (Poiesis keyword configs)
   // ============================================================================
+  layout: {
+    /** View > Sync Aspect Ratios, and after the performance window enters or leaves full screen */
+    onSyncAspect: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('layout:sync-aspect', handler)
+      return () => ipcRenderer.removeListener('layout:sync-aspect', handler)
+    }
+  },
   snippets: {
     /** The snippets file's text (made with the starting snippets the first time) */
     read: (): Promise<string> => ipcRenderer.invoke('snippets:read'),

@@ -351,9 +351,15 @@ only carry small captions (o0–o7, a layer's name, "program"). All tiles share 
 (`--tile-h`): two rows fit the panel's height and two columns fit each half. The program monitor
 takes the width left over (at least 35%, at most its full height).
 
-The editor area is always 16:9 (letterboxed if the divider is dragged). `Layout.tsx` refits the
-editor/monitors split whenever the left side changes size, so the editor gets exactly a 16:9
-area and the monitors everything under it.
+The editor area, every monitor tile, the program monitor and the preview picture take the
+performance window's shape: `--aspect` on the root element, from `stores/useAspectStore.ts`
+(16:9 until synced). View > Sync Aspect Ratios (`layout:sync-aspect` IPC) reads the performance
+window's inner size (16:9 while it's closed); Window > Toggle Performance Full Screen sends the
+same once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
+whenever the left side changes size or the shape is synced, so the editor gets exactly that shape
+and the monitors everything under it; a shape too tall for the left side narrows it (not under
+50%), and past that the editor letterboxes. Hydra still draws at 1920×1080, stretched to that
+shape here as the compositor stretches it in the performance window.
 
 ### Main Components
 

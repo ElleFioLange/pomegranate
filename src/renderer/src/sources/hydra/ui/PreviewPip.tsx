@@ -43,7 +43,7 @@ export default function PreviewPip({ instanceId }: { instanceId: string }) {
             previewing the selection
           </span>
         ) : null}
-        <div className="aspect-video border border-stone-500 shadow-lg shadow-black/60">
+        <div className="aspect-(--aspect) border border-stone-500 shadow-lg shadow-black/60">
           <CanvasMirror
             source={canvas}
             title={`Live output. Click or press Esc to leave the preview; ${run} runs ${selection ? 'the whole patch' : 'it'}`}

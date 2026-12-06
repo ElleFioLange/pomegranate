@@ -26,6 +26,7 @@ import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore
 import ShortcutHints from './components/common/ShortcutHints'
 import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
+import { useAspectStore } from './stores/useAspectStore'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -101,6 +102,8 @@ function App(): React.JSX.Element {
     const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
     // The app-wide snippets file for Ctrl+M, followed as it's saved
     const unsubSnippets = loadSnippets()
+    // View > Sync Aspect Ratios, and Toggle Performance Full Screen once the window has resized
+    const unsubSyncAspect = window.api.layout.onSyncAspect(() => useAspectStore.getState().sync())
     // Edit > Open Snippets File: the file opens in its own editor over the editor area
     const unsubOpenSnippets = window.api.snippets.onOpen(() =>
       useSnippetsStore.getState().setOpen(true)
@@ -171,6 +174,7 @@ function App(): React.JSX.Element {
       unsubMoveToLayer()
       unsubSnippets()
       unsubOpenSnippets()
+      unsubSyncAspect()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()

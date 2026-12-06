@@ -126,9 +126,9 @@ export default function Workspace() {
       >
         <AddLayer />
       </Header>
-      {/* The editor area is always 16:9, letterboxed when the panel's shape doesn't match */}
+      {/* The editor area has the performance window's shape (--aspect), letterboxed to fit */}
       <div className="grow min-h-0 flex items-center justify-center bg-stone-950 [container-type:size]">
-        <div className="relative w-[min(100cqw,calc(100cqh*16/9))] aspect-video">
+        <div className="relative w-[min(100cqw,calc(100cqh*var(--aspect)))] aspect-(--aspect)">
           {previewActive ? (
             <PreviewStage />
           ) : focusedSurface === undefined ? (

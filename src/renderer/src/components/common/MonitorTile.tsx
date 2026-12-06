@@ -9,10 +9,11 @@ const CAPTION_GAP = 2
 export const TILE_CAPTION = CAPTION_HEIGHT + CAPTION_GAP
 
 /**
- * Shared tile styling: 16:9 at the height the Monitors panel sets in --tile-h, so tiles
- * grow and shrink with the panel.
+ * Shared tile styling: the performance window's shape (--aspect, see useAspectStore) at the
+ * height the Monitors panel sets in --tile-h, so tiles grow and shrink with the panel.
  */
-export const TILE_CLASS = 'block h-(--tile-h) w-[calc(var(--tile-h)*16/9)] shrink-0 bg-black'
+export const TILE_CLASS =
+  'block h-(--tile-h) w-[calc(var(--tile-h)*var(--aspect))] shrink-0 bg-black'
 
 /**
  * A tile with a small caption under it. With `showInProgram`, hovering it shows that canvas in
@@ -54,7 +55,7 @@ export function Tile({
     >
       {children}
       <span
-        className="text-[10px] text-stone-500 truncate w-[calc(var(--tile-h)*16/9)]"
+        className="text-[10px] text-stone-500 truncate w-[calc(var(--tile-h)*var(--aspect))]"
         style={{ height: CAPTION_HEIGHT, lineHeight: `${CAPTION_HEIGHT}px` }}
       >
         {caption}

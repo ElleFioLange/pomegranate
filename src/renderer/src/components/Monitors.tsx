@@ -6,6 +6,7 @@ import Header from './common/Header'
 import { TILE_CAPTION, Tile } from './common/MonitorTile'
 import CanvasMirror from './common/CanvasMirror'
 import ProgramMonitor from './ProgramMonitor'
+import { useAspectStore } from '@renderer/stores/useAspectStore'
 
 // gap-2 between tiles
 const GAP = 8
@@ -22,8 +23,6 @@ const PADDING_Y = 16
 const PADDING_X = 32
 // The program monitor always gets at least this share of the panel's width
 const PROGRAM_MIN_SHARE = 0.35
-// Monitor tiles have the performance output's shape
-const ASPECT = 16 / 9
 
 function LayerThumb({ instance }: { instance: ActiveSource<HydraState> }) {
   const canvas = instance.useStore((state) => state.canvas)
@@ -72,9 +71,12 @@ export default function Monitors() {
     (source) => source.manifest.id === 'hydra' && source.instanceId !== focused
   ) as ActiveSource<HydraState>[]
 
-  // Every tile is one size: two rows fit the panel's height, and two columns fit each half.
+  // Every tile is one size: two columns fill each half (no taller than one row the panel can
+  // show whole), and the halves together want room for two rows of them.
   // The program monitor on the right takes the width that's left, up to the full panel height
   // (and never under PROGRAM_MIN_SHARE of the width).
+  // Tiles take the performance window's shape (View > Sync Aspect Ratios)
+  const aspect = useAspectStore((state) => state.aspect)
   const panelRef = useRef<HTMLDivElement>(null)
   const [tileHeight, setTileHeight] = useState(0)
   const [programHeight, setProgramHeight] = useState(0)
@@ -84,25 +86,28 @@ export default function Monitors() {
     const { clientWidth: width, clientHeight: height } = panel
 
     const tileFit = (height - PADDING_Y - LABEL - 4 - GAP) / 2 - TILE_CAPTION
-    const halfWidth = COLUMNS * tileFit * ASPECT + GAP * (COLUMNS - 1) + PADDING_X + SCROLLBAR
+    const halfWidth = COLUMNS * tileFit * aspect + GAP * (COLUMNS - 1) + PADDING_X + SCROLLBAR
     const halvesWidth = 2 * halfWidth + DIVIDER
 
     const programFit = height - PADDING_Y - TILE_CAPTION
     const programChrome = PADDING_X + 1 // padding and the left border
     const programWidth = Math.min(
-      programFit * ASPECT + programChrome,
+      programFit * aspect + programChrome,
       Math.max(width * PROGRAM_MIN_SHARE, width - halvesWidth)
     )
-    const program = Math.max(24, Math.floor((programWidth - programChrome) / ASPECT))
+    const program = Math.max(24, Math.floor((programWidth - programChrome) / aspect))
     setProgramHeight((prev) => (prev === program ? prev : program))
 
     const half = (width - programWidth - DIVIDER) / 2
     const tileWidth = (half - PADDING_X - SCROLLBAR - GAP * (COLUMNS - 1)) / COLUMNS
-    const next = Math.max(24, Math.floor(Math.min(tileFit, tileWidth / ASPECT)))
+    // Two columns fill each half; a short panel still shows one whole row and scrolls to the rest
+    const oneRow = height - PADDING_Y - LABEL - 4 - TILE_CAPTION
+    const next = Math.max(24, Math.floor(Math.min(oneRow, tileWidth / aspect)))
     setTileHeight((prev) => (prev === next ? prev : next))
-  }, [])
+  }, [aspect])
   useEffect(() => {
     if (!panelRef.current) return
+    measure()
     const resize = new ResizeObserver(measure)
     resize.observe(panelRef.current)
     return () => resize.disconnect()

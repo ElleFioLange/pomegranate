@@ -142,7 +142,12 @@ function createMenu(): void {
         { role: 'zoomOut' as const },
         { type: 'separator' as const },
         { role: 'togglefullscreen' as const },
-        { type: 'separator' as const }
+        { type: 'separator' as const },
+        // The editor area, monitors and program monitor take the performance window's shape
+        {
+          label: 'Sync Aspect Ratios',
+          click: () => mainWindowRef?.webContents.send('layout:sync-aspect')
+        }
       ]
     },
 
@@ -168,7 +173,15 @@ function createMenu(): void {
           accelerator: 'CmdOrCtrl+Shift+F',
           click: () => {
             const win = performanceWindowRef
-            if (win && !win.isDestroyed()) win.setFullScreen(!win.isFullScreen())
+            if (!win || win.isDestroyed()) return
+            // Once the window has its new size, the panels take its shape (View > Sync Aspect
+            // Ratios). macOS animates into full screen, so this waits for it to finish.
+            const entering = !win.isFullScreen()
+            const sync = () =>
+              setTimeout(() => mainWindowRef?.webContents.send('layout:sync-aspect'), 250)
+            if (entering) win.once('enter-full-screen', sync)
+            else win.once('leave-full-screen', sync)
+            win.setFullScreen(entering)
           }
         },
         {
