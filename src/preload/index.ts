@@ -26,6 +26,16 @@ const api = {
   // ============================================================================
   // Configuration File API (Poiesis keyword configs)
   // ============================================================================
+  snippets: {
+    /** The snippets file's text (made with the starting snippets the first time) */
+    read: (): Promise<string> => ipcRenderer.invoke('snippets:read'),
+    /** Each saved change of the snippets file */
+    onChanged: (callback: (text: string) => void): (() => void) => {
+      const handler = (_: unknown, text: string): void => callback(text)
+      ipcRenderer.on('snippets:changed', handler)
+      return () => ipcRenderer.removeListener('snippets:changed', handler)
+    }
+  },
   config: {
     save: (
       content: string,

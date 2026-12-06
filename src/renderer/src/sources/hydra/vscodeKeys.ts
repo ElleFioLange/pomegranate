@@ -50,6 +50,8 @@ import {
 import { selectNextOccurrence } from '@codemirror/search'
 import keybindingsSource from './keybindings.json?raw'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
+import { parseJsonc } from './jsonc'
+import { insertSnippet } from './snippets'
 
 /**
  * Reads VS Code keybindings (keybindings.json, comments and trailing commas allowed) into
@@ -113,25 +115,6 @@ const changeCase =
     )
     return true
   }
-
-/** VS Code's $CURSOR_NUMBER snippet: types 1, 2, 3... at the cursors, top to bottom. */
-const insertCursorNumbers: StateCommand = ({ state, dispatch }) => {
-  if (state.readOnly) return false
-  let n = 0
-  dispatch(
-    state.update(
-      state.changeByRange((range) => {
-        const insert = String(++n)
-        return {
-          changes: { from: range.from, to: range.to, insert },
-          range: EditorSelection.cursor(range.from + insert.length)
-        }
-      }),
-      { userEvent: 'input' }
-    )
-  )
-  return true
-}
 
 /** VS Code command id → CodeMirror command */
 const COMMANDS: Record<string, Run> = {
@@ -269,36 +252,12 @@ function toCodeMirrorKey(vscodeKey: string): string | null {
 
 type Entry = { key?: unknown; command?: unknown; args?: unknown }
 
-/** Parses JSON with comments and trailing commas, as VS Code writes it. */
-export function parseJsonc(text: string): unknown {
-  let out = ''
-  let inString = false
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    if (inString) {
-      out += c
-      if (c === '\\') out += text[++i] ?? ''
-      else if (c === '"') inString = false
-    } else if (c === '"') {
-      inString = true
-      out += c
-    } else if (c === '/' && text[i + 1] === '/') {
-      while (i < text.length && text[i] !== '\n') i++
-      out += '\n'
-    } else if (c === '/' && text[i + 1] === '*') {
-      i = text.indexOf('*/', i + 2)
-      if (i === -1) break
-      i++
-    } else out += c
-  }
-  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'))
-}
-
 function commandFor(entry: Entry): Run | null {
   if (typeof entry.command !== 'string') return null
   if (entry.command === 'editor.action.insertSnippet') {
+    // A snippet written into the binding; named snippets live in the snippets file (Ctrl+M)
     const snippet = (entry.args as { snippet?: unknown } | undefined)?.snippet
-    return snippet === '$CURSOR_NUMBER' ? insertCursorNumbers : null
+    return typeof snippet === 'string' ? (view) => insertSnippet(view, snippet) : null
   }
   return COMMANDS[entry.command] ?? null
 }
