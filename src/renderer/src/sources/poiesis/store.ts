@@ -1,11 +1,7 @@
-import parseConfig from '@renderer/sources/poiesis/lib/parseConfig'
-import jsyaml from 'js-yaml'
-import { ConfigFlags, ConfigurationJSON } from '@renderer/sources/poiesis/lib/config'
+import { Keywords, readKeywords, STARTER_CONFIG } from '@renderer/sources/poiesis/lib/keywords'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
 import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
-// import { useHydraStore } from './useHydraStore'
-// import parseInput, { ParseAbletonResult } from '@renderer/sources/poiesis/lib/keyRegex'
 
 export type TextAlign = 'left' | 'center' | 'right'
 
@@ -44,14 +40,13 @@ export interface PoiesisState extends SourceState {
 
   // Config
   config: string
-  parsedConfig: ConfigurationJSON | null
+  /** The config's keywords, as last read without a mistake (a typo keeps the ones before it) */
+  keywords: Keywords
   configPath: string | null
   configName: string | null
-  configFlags: ConfigFlags
   isValid: boolean
   error: string | null
   setConfig: (rawConfig: string) => void
-  setParsedConfig: (parsedConfig: ConfigurationJSON) => void
   saveConfig: () => Promise<void>
   saveConfigAs: () => Promise<void>
   /** Asks for a config file; returns its path if one opened */
@@ -89,35 +84,20 @@ export const createPoiesisStore = (instanceId: string) => {
 
     setTextStyle: (updates) => set((state) => ({ textStyle: { ...state.textStyle, ...updates } })),
 
-    // Config
-    config: '',
-    parsedConfig: {},
+    // Config: a new Poiesis layer starts with a few keywords to play with
+    config: STARTER_CONFIG,
+    keywords: readKeywords(STARTER_CONFIG),
     configPath: null,
     configName: 'new-config',
-    configFlags: {},
     isValid: true,
     error: null,
 
     setConfig: (config: string) => {
-      // Validate YAML
       try {
-        jsyaml.load(config)
-        const { parsedConfig, flags, err } = parseConfig(config)
-        if (err) throw err
-        set({ config, parsedConfig, configFlags: flags, isValid: true, error: null })
+        set({ config, keywords: readKeywords(config), isValid: true, error: null })
       } catch (err) {
-        // TODO Make error handling more forgiving (don't set parsedConfig to null over a typo)
-        set({
-          config,
-          parsedConfig: null,
-          isValid: false,
-          error: err instanceof Error ? err.message : 'Invalid YAML'
-        })
+        set({ config, isValid: false, error: err instanceof Error ? err.message : 'Invalid YAML' })
       }
-    },
-
-    setParsedConfig: (parsedConfig: ConfigurationJSON) => {
-      set({ parsedConfig })
     },
 
     saveConfig: async () => {
@@ -183,12 +163,9 @@ export const createPoiesisStore = (instanceId: string) => {
           .at(-1)
           ?.replace(/\.[^.]+$/, '') ?? null
       try {
-        const { parsedConfig, flags, err } = parseConfig(content)
-        if (err) throw err
         set({
           config: content,
-          parsedConfig,
-          configFlags: flags,
+          keywords: readKeywords(content),
           configPath: path,
           configName: name,
           isValid: true,
@@ -206,9 +183,8 @@ export const createPoiesisStore = (instanceId: string) => {
 
     newConfig: () => {
       set({
-        config: '',
-        parsedConfig: {},
-        configFlags: {},
+        config: STARTER_CONFIG,
+        keywords: readKeywords(STARTER_CONFIG),
         configPath: null,
         configName: 'new-config',
         isValid: true,

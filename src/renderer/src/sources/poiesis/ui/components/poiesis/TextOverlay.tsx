@@ -15,7 +15,7 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, parsedConfig, scrollPercentage, textStyle } = instance.useStore()
+  const { poiesis, keywords, scrollPercentage, textStyle } = instance.useStore()
 
   // Handle scroll updates
   useEffect(() => {
@@ -44,12 +44,9 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
 
   // Parse text and render content
   const renderContent = () => {
-    if (!parsedConfig) {
-      // No parsedConfig - return plain text
-      return poiesis
-    }
+    const keys = Object.keys(keywords)
+    if (!keys.length) return poiesis
 
-    const keys = Object.keys(parsedConfig)
     const matchedKeys: Array<{
       key: string
       match: string
@@ -58,7 +55,6 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
 
     // Find all keyword matches
     keys.forEach((key) => {
-      console.log('matching keys')
       const regex = keyRegex(key)
       const matches = poiesis.matchAll(regex)
       Array.from(matches).forEach((instance) => {
