@@ -24,6 +24,7 @@ export const SHORTCUTS = {
   cutToLive: 'Mod+Enter',
   /** In preview mode Cmd+S saves the preview mix as a preset */
   savePreset: 'Mod+S',
+  nthPreset: 'Mod+Shift+', // + the mixer preset's number, 1–9
   fadeToLive: 'Mod+Shift+Enter',
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+L',

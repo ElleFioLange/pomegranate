@@ -297,11 +297,14 @@ function Presets({ mix, onRecall, preview = false }: PresetsProps) {
         </label>
       </div>
       <div className="flex gap-2 flex-wrap">
-        {presets.map((preset) => (
+        {presets.map((preset, index) => (
           <div key={preset.id} className="relative group">
             <button
               onClick={(e) => (e.shiftKey ? overwritePreset(preset.id, mix) : onRecall(preset))}
-              title="Click to recall, Shift+click to overwrite with the current mix"
+              {...hint(
+                `${preview ? 'Load it into the preview mix' : 'Fade the live mix to it'}; Shift+click overwrites it with the current mix`,
+                ...(index < 9 ? [SHORTCUTS.nthPreset + (index + 1)] : [])
+              )}
             >
               {preset.name}
             </button>

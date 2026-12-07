@@ -415,7 +415,9 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
 - **Presets** (`stores/useMixerPresetsStore.ts`) - Session-only list shared by both mixers.
   Presets are `MixSnapshot`s (`graphics`, `editors`, orders) keyed by instance id; `save` (or Cmd+S
   in preview mode, from `App.tsx`'s save handler) asks for a name (`askToSave()`, `naming`,
-  `components/PresetName.tsx`) and adds the current mixer's mix, Shift+click overwrites, × deletes. The live mixer recalls with
+  `components/PresetName.tsx`) and adds the current mixer's mix, Shift+click overwrites, × deletes. Cmd+Shift+1–9
+  (`utils/actions/patchKeys.ts`) recall the nth preset as a click does: a fade on live, straight
+  into the preview mix in preview mode. The live mixer recalls with
   `fadeLiveTo()` (alpha crossfade over `fadeSeconds`, ticked on the performance window's rAF when
   open; blend/order/newly-enabled switch at the start, disabled layers switch off at the end).
   Manual live mixer edits call `cancelFade()`. The preview mixer recalls instantly via
