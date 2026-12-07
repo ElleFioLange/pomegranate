@@ -24,8 +24,10 @@ interface PreviewState {
   reorderSource: (type: SourceType, fromIndex: number, toIndex: number) => void
   syncSources: (live: GraphicsState) => void
   applyMix: (mix: MixSnapshot) => void
-  copyFromLive: () => void
+  /** Crossfades the live mix to the preview mix over the fade setting (Cmd+Enter) */
   sendToLive: () => void
+  /** Switches the live mix to the preview mix at once (Cmd+Shift+Enter) */
+  cutToLive: () => void
 }
 
 const liveCanvas = (live: GraphicsState, id: string) => live.compositorRef?.getSource(id)?.canvas
@@ -42,7 +44,12 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
   graphicsOrder: [],
   editorsOrder: [],
 
-  toggle: () => set((state) => ({ active: !state.active })),
+  // Opening preview mode starts from the live mix as it is
+  toggle: () => {
+    const opening = !get().active
+    if (opening) get().applyMix(snapshotMix(useGraphicsStore.getState()))
+    set({ active: opening })
+  },
 
   updateParams: (id, type, updates) => {
     const { compositor } = get()
@@ -136,10 +143,9 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     })
   },
 
-  copyFromLive: () => get().applyMix(snapshotMix(useGraphicsStore.getState())),
+  sendToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get())),
 
-  // Crossfades the live mix to the preview mix using the preset fade time
-  sendToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()))
+  cutToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), 0)
 }))
 
 /** Keeps the preview mix in sync with the live source list. Returns an unsubscribe function. */

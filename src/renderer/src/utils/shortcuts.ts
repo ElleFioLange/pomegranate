@@ -20,6 +20,9 @@ export const SHORTCUTS = {
   toggleBrowser: 'Mod+O',
   runPatch: 'Mod+Shift+Enter',
   previewPatch: 'Mod+Enter',
+  /** In preview mode, Cmd+Enter fades the live mix to the preview mix, Cmd+Shift+Enter cuts */
+  sendToLive: 'Mod+Enter',
+  cutToLive: 'Mod+Shift+Enter',
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+L',
   previewMode: 'Mod+Alt+P',

@@ -359,9 +359,12 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   preview mix (`graphics`, `editors`, `graphicsOrder`, `editorsOrder`, `updateParams`,
   `reorderSource`) whose names mirror `useGraphicsStore`. `setupPreviewSync()` (called in `App.tsx`)
   subscribes to the graphics store and mirrors source add/remove; new sources inherit their live
-  params and canvases come from `compositorRef.getSource(id).canvas`. `copyFromLive()` re-syncs
-  the preview (via `applyMix()`); `sendToLive()` crossfades the live mix to the preview mix. The
-  preview mix is kept across toggles.
+  params and canvases come from `compositorRef.getSource(id).canvas`. Opening preview mode
+  (`toggle()`) starts the preview mix from the live mix (via `applyMix()`). `sendToLive()`
+  crossfades the live mix to the preview mix over the fade setting, `cutToLive()` switches it at
+  once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter sends and Cmd+Shift+Enter cuts:
+  `previewPatch()` and `runFocused()` in `utils/actions/run.ts` hand off to them, since the patch
+  editor is hidden. The Mixer's "send to live" button sends; Shift-click cuts.
 - **Stage** (`components/PreviewStage.tsx`) - Replaces the Workspace body while active. Lays out
   at the performance window's size (1920×1080 when closed), CSS-scaled to fit; composites into a
   canvas at displayed resolution and overlays editors with `environment="preview"`.

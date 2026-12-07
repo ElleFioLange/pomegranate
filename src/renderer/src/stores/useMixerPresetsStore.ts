@@ -43,7 +43,8 @@ interface MixerPresetsState {
   overwritePreset: (id: string, mix: MixSnapshot) => void
   deletePreset: (id: string) => void
   setFadeSeconds: (fadeSeconds: number) => void
-  fadeLiveTo: (target: MixSnapshot) => void
+  /** Crossfades the live mix to `target` over `seconds` (the fade setting unless given; 0 cuts) */
+  fadeLiveTo: (target: MixSnapshot, seconds?: number) => void
 }
 
 export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
@@ -69,7 +70,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
 
   // Blend modes, order, and newly enabled layers switch at the start; alpha fades (a layer being
   // disabled fades to 0 and is disabled at the end).
-  fadeLiveTo: (target) => {
+  fadeLiveTo: (target, seconds = get().fadeSeconds) => {
     get().cancelFade()
     const live = useGraphicsStore.getState()
 
@@ -99,7 +100,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
       set({ fading: false, cancelFade: () => {} })
     }
 
-    const duration = get().fadeSeconds * 1000
+    const duration = seconds * 1000
     if (duration <= 0) return finish()
 
     // Tick on the performance window when it's open: the main window's rAF is throttled while it

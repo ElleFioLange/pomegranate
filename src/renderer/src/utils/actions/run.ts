@@ -4,6 +4,7 @@ import { endPreview, previewFocused } from '@renderer/sources/hydra/patchPreview
 import { formatFocused, formatLayer } from '@renderer/sources/hydra/format'
 import { flagIfInvalid } from '@renderer/sources/hydra/validate'
 import { editorView } from '@renderer/sources/hydra/editorViews'
+import { usePreviewStore } from '@renderer/stores/usePreviewStore'
 
 // The editor handles these shortcuts itself (so CodeMirror doesn't also act on them, e.g.
 // Cmd+Enter inserting a blank line), and the app menu may fire for the same key press.
@@ -38,9 +39,14 @@ export default function run() {
   endPreview()
 }
 
-/** Run (Cmd/Ctrl+Shift+Enter and the play button): re-evaluate only the focused layer's patch. */
+/**
+ * Run (Cmd/Ctrl+Shift+Enter and the play button): re-evaluate only the focused layer's patch.
+ * In preview mode it switches the live mix to the preview mix at once instead.
+ */
 export function runFocused() {
   if (!once('runFocused')) return
+  const preview = usePreviewStore.getState()
+  if (preview.active) return preview.cutToLive()
   const { active, focused } = useSourcesStore.getState()
   const source = focused ? active[focused] : undefined
   if (!source) return
@@ -63,6 +69,9 @@ function selectedText(instanceId: string | null): string {
  */
 export function previewPatch() {
   if (!once('preview')) return
+  // In preview mode it fades the live mix to the preview mix instead, over the fade setting
+  const preview = usePreviewStore.getState()
+  if (preview.active) return preview.sendToLive()
   const { focused } = useSourcesStore.getState()
   const selection = selectedText(focused)
   if (selection) {
