@@ -58,7 +58,9 @@ type Session = {
   since: number | null
   /** Clip to Audio is on */
   clip: boolean
-  /** The audio device, while Clip to Audio listens to it */
+  /** The audio device as the recording takes it (Include Audio), or null */
+  audio: MediaStream | null
+  /** The audio device, while Clip to Audio listens to it (the recorded audio, when there is) */
   device: MediaStream | null
   /** Stops listening for sound */
   unwatch: (() => void) | null
@@ -67,7 +69,7 @@ type Session = {
 }
 
 /** The Recording menu's options, kept up to date by the menu */
-let options: RecordingOptions = { clipToAudio: false }
+let options: RecordingOptions = { clipToAudio: false, includeAudio: false }
 
 let current: Session | null = null
 
@@ -152,11 +154,10 @@ function apply(session: Session): void {
 /** Starts or stops listening to the audio device, as Clip to Audio says */
 async function listen(session: Session): Promise<void> {
   if (session.clip && !session.unwatch) {
-    session.device = await openAudioDevice()
+    session.device = session.audio ?? (await openAudioDevice())
     if (current !== session || !session.clip) {
       // Stopped or switched off while the device opened
-      session.device.getTracks().forEach((track) => track.stop())
-      session.device = null
+      unlisten(session)
       return
     }
     session.sounding = false
@@ -172,7 +173,8 @@ async function listen(session: Session): Promise<void> {
 function unlisten(session: Session): void {
   session.unwatch?.()
   session.unwatch = null
-  session.device?.getTracks().forEach((track) => track.stop())
+  // The recorded audio stays on until the recording stops
+  if (session.device !== session.audio) session.device?.getTracks().forEach((t) => t.stop())
   session.device = null
   session.sounding = false
 }
@@ -203,6 +205,13 @@ export async function startRecording(): Promise<void> {
   try {
     options = await window.api.recording.options()
     tracks.push(await captureWindow())
+    // Include Audio: the audio device picked in the Devices panel
+    const audio = options.includeAudio
+      ? await openAudioDevice().catch((error) => {
+          throw new Error(`Include Audio couldn't open the audio device. ${message(error)}`)
+        })
+      : null
+    if (audio) tracks.push(...audio.getAudioTracks())
 
     const format = FORMATS.find(({ mimeType }) => MediaRecorder.isTypeSupported(mimeType))
     if (!format) throw new Error("This system can't record video.")
@@ -222,6 +231,7 @@ export async function startRecording(): Promise<void> {
       recordedMs: 0,
       since: null,
       clip: options.clipToAudio,
+      audio,
       device: null,
       unwatch: null,
       sounding: false

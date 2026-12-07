@@ -34,7 +34,11 @@ export class SettingsManager {
         recordingClipToAudio:
           typeof parsed.recordingClipToAudio === 'boolean'
             ? parsed.recordingClipToAudio
-            : DEFAULT_SETTINGS.recordingClipToAudio
+            : DEFAULT_SETTINGS.recordingClipToAudio,
+        recordingIncludeAudio:
+          typeof parsed.recordingIncludeAudio === 'boolean'
+            ? parsed.recordingIncludeAudio
+            : DEFAULT_SETTINGS.recordingIncludeAudio
       }
 
       console.log('Settings loaded:', this.settings)

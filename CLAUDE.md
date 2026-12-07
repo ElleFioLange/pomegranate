@@ -362,6 +362,9 @@ makes a video of the performance window, overlays included, opening it if it's c
   once it has been quiet for `QUIET_HOLD_MS` and resumes on sound; it never stops by itself.
   Switching it mid-recording applies at once (`recording:options` → `optionsChanged`).
   `recording/audioGate.ts` has the level check (`SOUND_THRESHOLD_DB`, RMS from an AnalyserNode)
+- **Include Audio** (checkbox, on by default, saved as `recordingIncludeAudio`; set before a
+  recording starts): the Devices panel's audio device goes in the video (`openAudioDevice`, no
+  echo cancelling, noise suppression or gain). Clip to Audio listens to the same stream
 - `recording/RecordingBadge.tsx`: REC and the time, after the title in the editor's header
   ("waiting for sound" while Clip to Audio has it paused)
 

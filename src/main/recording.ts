@@ -28,7 +28,10 @@ let optionsStore: OptionsStore | null = null
 
 function readOptions(): RecordingOptions {
   const settings = optionsStore?.get()
-  return { clipToAudio: settings?.recordingClipToAudio ?? false }
+  return {
+    clipToAudio: settings?.recordingClipToAudio ?? false,
+    includeAudio: settings?.recordingIncludeAudio ?? true
+  }
 }
 
 /** Saves a changed option and tells the recorder, which applies it straight away */
@@ -37,7 +40,8 @@ async function setOption(windows: Windows, change: Partial<RecordingOptions>): P
   const settings = optionsStore.get()
   await optionsStore.set({
     ...settings,
-    ...(change.clipToAudio === undefined ? {} : { recordingClipToAudio: change.clipToAudio })
+    ...(change.clipToAudio === undefined ? {} : { recordingClipToAudio: change.clipToAudio }),
+    ...(change.includeAudio === undefined ? {} : { recordingIncludeAudio: change.includeAudio })
   })
   windows.main()?.webContents.send('recording:options', readOptions())
   onStateChange()
@@ -257,6 +261,15 @@ export function recordingMenu(windows: Windows): Electron.MenuItemConstructorOpt
         type: 'checkbox',
         checked: readOptions().clipToAudio,
         click: (item) => void setOption(windows, { clipToAudio: item.checked })
+      },
+      // The sound of the audio device picked in the Devices panel goes in the video; set before
+      // a recording starts
+      {
+        label: 'Include Audio',
+        type: 'checkbox',
+        enabled: !recording,
+        checked: readOptions().includeAudio,
+        click: (item) => void setOption(windows, { includeAudio: item.checked })
       }
     ]
   }
