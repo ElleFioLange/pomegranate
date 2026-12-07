@@ -6,7 +6,7 @@ import { create } from 'zustand'
  *
  * `installDeviceDefaults()` routes requests that don't name a device (Hydra's audio and a plain
  * `s0.initCam()`) to the chosen ones. Sources react to a change themselves by subscribing to this
- * store (see sources/hydra/devices.ts and sources/poiesis/audio/devices.ts).
+ * store (see sources/hydra/devices.ts).
  */
 
 export type DeviceOption = { deviceId: string; label: string }

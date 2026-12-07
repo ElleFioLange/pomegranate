@@ -78,9 +78,8 @@ on `main` for it.
   by `dt * speed`, so frame rate is unchanged). `process.ts` re-applies it after each eval, so the
   Controls slider (0–2×) overrides any `speed = ...` in a patch.
 - **poiesis** (`sources/poiesis/`, optional) - The poetic text layer: typed text whose
-  config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. The
-  old audio-reactive keyword shaders are gone; the audify capture IPC in main/preload is now
-  unused. It is on by
+  config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. For sound,
+  keywords use Hydra's `a.fft`; the old audio-reactive shaders and audio capture are gone. It is on by
   default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
   imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is YAML, one
@@ -105,8 +104,8 @@ on `main` for it.
   marked in red with `hydraErrorMarks`; the line that's running gets a rose left mark
   (`liveLine`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
   error message. Session restore clears the bus. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
-  `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
-  config IPC in main/preload.
+  `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
+  main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
   `fontSize`, `align`,
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
@@ -130,7 +129,7 @@ on `main` for it.
 
 ### Electron Process Architecture
 
-1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, audio capture, IPC handlers
+1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, IPC handlers
 2. **Preload Script** (`src/preload/index.ts`) - Exposes APIs to renderer via `contextBridge`
 3. **Renderer Process** (`src/renderer/`) - React UI with Zustand state management
 
