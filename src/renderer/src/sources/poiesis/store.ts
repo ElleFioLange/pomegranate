@@ -17,6 +17,20 @@ export type TextStyle = {
   background: boolean
 }
 
+/** A line of the poem after it ran, kept in the log in the top right corner */
+export type LogEntry = {
+  /** Counts up with every line logged, so each entry is told apart */
+  n: number
+  text: string
+  /** The poem line it ran from (from 1), for the slide into the log */
+  line?: number
+  /** Where it started on screen in the main editor (window px), for the slide */
+  from?: { x: number; y: number }
+}
+
+/** The most lines the log keeps */
+export const LOG_LIMIT = 200
+
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   font: 'Monaspace Xenon',
   fontSize: 48,
@@ -43,6 +57,22 @@ export interface PoiesisState extends SourceState {
   setLiveLine: (line: number | null) => void
 
   // Text style
+  /** Lines that ran, oldest first */
+  log: LogEntry[]
+  /** The n of the log entry the master bus is running, or null */
+  liveEntry: number | null
+  /**
+   * Logs a line that ran. `effect` says what it did to the bus: `run` makes it the live entry,
+   * `clear` clears the live entry, `none` (no keywords) leaves it.
+   */
+  logLine: (
+    text: string,
+    effect: 'run' | 'clear' | 'none',
+    where?: Pick<LogEntry, 'line' | 'from'>
+  ) => void
+  /** Replaces the log, as from a session; no entry is live */
+  setLog: (texts: string[]) => void
+
   textStyle: TextStyle
   /** Merges partial updates; pass DEFAULT_TEXT_STYLE to reset */
   setTextStyle: (updates: Partial<TextStyle>) => void
@@ -98,6 +128,22 @@ export const createPoiesisStore = (instanceId: string) => {
       })),
 
     // Text style
+    log: [],
+    liveEntry: null,
+    logLine: (text, effect, where = {}) =>
+      set((state) => {
+        const n = (state.log.at(-1)?.n ?? 0) + 1
+        return {
+          log: [...state.log, { n, text, ...where }].slice(-LOG_LIMIT),
+          liveEntry: effect === 'run' ? n : effect === 'clear' ? null : state.liveEntry
+        }
+      }),
+    setLog: (texts) =>
+      set({
+        log: texts.slice(-LOG_LIMIT).map((text, i) => ({ n: i + 1, text })),
+        liveEntry: null
+      }),
+
     textStyle: DEFAULT_TEXT_STYLE,
 
     setTextStyle: (updates) => set((state) => ({ textStyle: { ...state.textStyle, ...updates } })),
