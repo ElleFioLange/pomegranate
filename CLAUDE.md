@@ -124,7 +124,7 @@ on `main` for it.
   bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
-  error message. Session restore runs the log again as one chain (`rerunLog`). YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
+  error message. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
@@ -192,6 +192,7 @@ type SourceDefinition<StoreType> = {
   }
   init: (instanceId: string) => UseStore<StoreType> // create store, register canvas/editor with the compositor
   process: (instanceId: string) => void | Promise<void> // called for every active source on Run
+  runAll?: (instanceId: string) => void | Promise<void> // Run All Layers and session open use this instead, if given
   cleanup: (instanceId: string) => void
   createStore: (instanceId: string) => UseStore<StoreType>
   // UI Components (all optional)

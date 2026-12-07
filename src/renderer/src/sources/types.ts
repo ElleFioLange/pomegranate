@@ -42,6 +42,11 @@ type SourceBase = {
   init: (instanceId: string) => void
   /** Called on Run (Cmd/Ctrl+Shift+Enter) for every active source. */
   process: (instanceId: string) => void | Promise<void>
+  /**
+   * Called instead of `process` by Run All Layers and when a session opens, if given: Poiesis
+   * runs its log again there, where `process` would run the next line of the poem.
+   */
+  runAll?: (instanceId: string) => void | Promise<void>
   cleanup: (instanceId: string) => void
 
   Workspace?: FunctionComponent<WorkspaceProps>
