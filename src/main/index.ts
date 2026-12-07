@@ -315,7 +315,8 @@ function aspectMenu(): Electron.MenuItemConstructorOptions {
         checked: aspectChoice === null,
         click: () => send('match')
       },
-      { type: 'separator' },
+      // One run of radio items with no separator: a separator would split them into groups that
+      // each keep an item ticked
       ...ASPECT_PRESETS.map(
         (preset): Electron.MenuItemConstructorOptions => ({
           label: preset,
@@ -324,7 +325,6 @@ function aspectMenu(): Electron.MenuItemConstructorOptions {
           click: () => send(preset)
         })
       ),
-      { type: 'separator' },
       {
         label: custom ? `Custom (${aspectChoice})…` : 'Custom…',
         type: 'radio',
