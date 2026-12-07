@@ -19,7 +19,7 @@ export function installPatchKeys(): () => void {
     // The close confirmation has the keyboard while it's open, and so do the preset dialogs
     if (useConfirmCloseStore.getState().pending) return
     const presets = useMixerPresetsStore.getState()
-    if (presets.naming) return
+    if (presets.naming || presets.deleting) return
 
     const digit = /^Digit([1-9])$/.exec(event.code)
     if (event.shiftKey) {

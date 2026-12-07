@@ -4,6 +4,7 @@ import FullPreview from './components/FullPreview'
 import ConfirmClose from './components/ConfirmClose'
 import CustomAspect from './components/CustomAspect'
 import PresetName from './components/PresetName'
+import PresetDelete from './components/PresetDelete'
 import { useBrowserStore } from './stores/useBrowserStore'
 import { PerformanceWindow } from './windows/performance/PerformanceWindow'
 import { usePerformanceStore } from './stores/usePerformanceStore'
@@ -228,6 +229,7 @@ function App(): React.JSX.Element {
       <ConfirmClose />
       <CustomAspect />
       <PresetName />
+      <PresetDelete />
       <ShortcutHints />
       <PerformanceWindow />
     </>

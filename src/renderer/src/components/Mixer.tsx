@@ -16,6 +16,9 @@ import Header from './common/Header'
 import { extraOverlays, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
+import { useModifiers } from '@renderer/utils/useModifiers'
+
+const ALT = navigator.platform.toUpperCase().includes('MAC') ? 'Option' : 'Alt'
 
 type ChannelControlProps = {
   label: string
@@ -264,8 +267,10 @@ type PresetsProps = {
 
 // Shared preset list; the live mixer recalls with a crossfade, the preview mixer instantly
 function Presets({ mix, onRecall, preview = false }: PresetsProps) {
-  const { presets, fadeSeconds, fading, askToSave, overwritePreset, deletePreset, setFadeSeconds } =
+  const { presets, fadeSeconds, fading, askToSave, overwritePreset, askToDelete, setFadeSeconds } =
     useMixerPresetsStore()
+  // Holding Shift turns a click into delete, Alt (Option) into overwrite: the hovered preset shows it
+  const { shift, alt } = useModifiers()
 
   return (
     <>
@@ -298,24 +303,33 @@ function Presets({ mix, onRecall, preview = false }: PresetsProps) {
       </div>
       <div className="flex gap-2 flex-wrap">
         {presets.map((preset, index) => (
-          <div key={preset.id} className="relative group">
-            <button
-              onClick={(e) => (e.shiftKey ? overwritePreset(preset.id, mix) : onRecall(preset))}
-              {...hint(
-                `${preview ? 'Load it into the preview mix' : 'Fade the live mix to it'}; Shift+click overwrites it with the current mix`,
-                ...(index < 9 ? [SHORTCUTS.nthPreset + (index + 1)] : [])
-              )}
-            >
-              {preset.name}
-            </button>
-            <button
-              className="absolute -top-2 -right-2 border-none bg-transparent hover:bg-transparent text-xs leading-none text-stone-400 hover:text-highlight opacity-0 group-hover:opacity-100"
-              onClick={() => deletePreset(preset.id)}
-              title="Delete preset"
-            >
-              ×
-            </button>
-          </div>
+          <button
+            key={preset.id}
+            className={
+              shift
+                ? 'hover:bg-rose-900 hover:border-rose-500 hover:text-rose-100 hover:line-through'
+                : alt
+                  ? 'hover:bg-amber-900 hover:border-amber-500 hover:text-amber-100'
+                  : ''
+            }
+            onClick={(e) =>
+              e.shiftKey
+                ? askToDelete(preset.id)
+                : e.altKey
+                  ? overwritePreset(preset.id, mix)
+                  : onRecall(preset)
+            }
+            {...hint(
+              shift
+                ? 'Delete this preset (asks first)'
+                : alt
+                  ? 'Overwrite this preset with the current mix'
+                  : `${preview ? 'Load it into the preview mix' : 'Fade the live mix to it'}; Shift+click deletes it, ${ALT}+click overwrites it`,
+              ...(index < 9 ? [SHORTCUTS.nthPreset + (index + 1)] : [])
+            )}
+          >
+            {preset.name}
+          </button>
         ))}
       </div>
     </>
