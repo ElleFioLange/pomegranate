@@ -92,25 +92,30 @@ on `main` for it.
   if it ran, takes it out of the poem (the next line moves up; an empty line just gets a newline),
   **Shift+Enter** is a plain newline (Cmd+Shift+Enter and the run button go through
   `process.ts`, which enters the cursor line the same way, `enterLine`).
-  Every line that runs goes into the store's `log` (`logLine`, `LOG_LIMIT`; `liveEntry` is the one
-  the bus runs; saved in sessions as its texts, restored with nothing live). `PoemLog` shows the
+  Every line that runs goes into the store's `log` (`logLine`, `clearLog`, `LOG_LIMIT`; entry `n`
+  comes from `logCount`, which only counts up; saved in sessions as its texts). `PoemLog` shows the
   last lines top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`),
   in the main editor and inside `TextOverlay`, so the mixer's text channel fades and blends it
   with the poem. A new entry slides in from where its line was: the main editor passes the
   line's screen position (`lineStart`) through `runLine` on the entry, and `TextOverlay` keeps
   each line's position from its last render (`data-line` spans).
-  `runLine.ts` compiles the line (`lib/compile.ts`, `compileLine`) and runs it on the master bus,
-  replacing what was there. Every `name(...)` on the line chains in order from the program;
-  words around them are poetry and a line with no keywords changes nothing. Inside a keyword's
+  The log is the bus's chain: `runLine.ts` compiles the log's lines plus the new one
+  (`lib/compile.ts`, `compilePoem`) and runs them on the master bus as one chain, so lines don't
+  replace each other and a stanza builds up a line at a time. Every `name(...)` chains in order
+  from the program, line after line; words around them are poetry and a line with no keywords
+  leaves the chain as it was (but is still logged). Inside a keyword's
   brackets is Hydra code with commas between arguments: keywords there work on the program
   (`veil(drift())`) or on what they're chained to (`veil(osc(10).spin())`), `program` is the
   incoming picture, and an open Hydra layer's name (`veil(tides)`, `veil("Layer 1")`) brings in
-  that layer's canvas as s1–s3 (`MAX_LAYERS`). `clear()` resets the chain; a line of only
-  `clear()` clears the bus. The code defines each keyword used as
+  that layer's canvas as s1–s3 (`MAX_LAYERS`, across the whole log). `clear()` is built in and
+  can't be a config keyword: it empties the log and starts the chain over from the bare program
+  (`lineKind`). A line of only `clear()` leaves the log empty and the bus clear; a line with
+  poetry too starts the new log, keeping only the keywords after its `clear()`. The code defines each keyword used as
   `__kw.name = (__in, a = default) => __in.chain(a)`. Mistakes (unknown keyword, unclosed
-  bracket, more than three layers, or Hydra throwing) keep the bus as it was and set `lineError`,
-  marked in red with `hydraErrorMarks`. `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
-  error message. Session restore clears the bus. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
+  bracket, more than three layers, or Hydra throwing) keep the bus and the log as they were and
+  set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
+  config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
+  error message. Session restore runs the log again as one chain (`rerunLog`). Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),

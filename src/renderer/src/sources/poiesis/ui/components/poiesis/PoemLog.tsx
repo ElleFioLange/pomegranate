@@ -8,8 +8,8 @@ import { inParent, LOG_SCALE, Point } from '../../logPlace'
 /**
  * The log of lines that ran, in the top right corner of the Poiesis editor and its overlays
  * (so the mixer's text channel fades and blends it with the poem). Right-aligned and never
- * wrapped, newest at the bottom, older lines dimmer. A line that just ran slides into it from
- * where it was in the poem.
+ * wrapped, newest at the bottom. Every line in it is part of the master bus's chain. A line that
+ * just ran slides into it from where it was in the poem.
  */
 
 /** Lines the log shows */
@@ -30,7 +30,7 @@ type Slide = { n: number; text: string; from: Point }
 
 export default function PoemLog({ instanceId, poemSize, startOf }: PoemLogProps) {
   const instance = useSourcesStore().getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { log, liveEntry, textStyle } = instance.useStore()
+  const { log, textStyle } = instance.useStore()
   const logRef = useRef<HTMLDivElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
   const [slide, setSlide] = useState<Slide | null>(null)
@@ -96,23 +96,16 @@ export default function PoemLog({ instanceId, poemSize, startOf }: PoemLogProps)
         className="absolute top-0 right-0 max-w-full max-h-[45%] p-6 flex flex-col items-end justify-end overflow-hidden pointer-events-none z-10 text-stone-50"
         style={{ fontFamily: font, fontSize: `${size}px`, lineHeight: 1.25 }}
       >
-        {shown.map((entry, i) => {
-          const age = shown.length - 1 - i
-          const live = entry.n === liveEntry
-          return (
-            <span
-              key={entry.n}
-              data-n={entry.n}
-              className={`shrink-0 whitespace-pre px-[0.25em] ${band ?? ''}`}
-              style={{
-                opacity: slide?.n === entry.n ? 0 : Math.max(0.3, 1 - age * 0.1),
-                boxShadow: live ? 'inset -3px 0 0 #e11d48' : undefined // rose-600
-              }}
-            >
-              {entry.text}
-            </span>
-          )
-        })}
+        {shown.map((entry) => (
+          <span
+            key={entry.n}
+            data-n={entry.n}
+            className={`shrink-0 whitespace-pre px-[0.25em] ${band ?? ''}`}
+            style={{ opacity: slide?.n === entry.n ? 0 : 1 }}
+          >
+            {entry.text}
+          </span>
+        ))}
       </div>
       {slide && (
         <div

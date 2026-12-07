@@ -16,19 +16,16 @@ import type { Keywords } from './keywords'
  * works on the program (veil(drift()) is veil with the drifted program), or on the code it's
  * chained to (veil(osc(10).spin())). `program` is the incoming picture, and an open layer's name
  * brings in that layer as it plays: veil(tides), or veil("Layer 1") for a name with spaces.
- * clear() starts the line over from the bare program; a line of only clear() clears the bus.
+ *
+ * Lines don't replace each other: every line in the log chains on from the one before, so a
+ * stanza builds up line by line (compilePoem). clear() empties the log and starts over from the
+ * bare program.
  */
 
 /** Hydra has four sources: s0 is the program, so a line can bring in three layers */
 export const MAX_LAYERS = 3
 
 export type PoemError = { message: string; from: number; to: number }
-
-export type Compiled =
-  | { kind: 'none' } // no keywords: the line changes nothing
-  | { kind: 'clear' }
-  | { kind: 'run'; code: string; layers: string[] } // layers: s1, s2… in order
-  | { kind: 'error'; error: PoemError }
 
 /** Finds an open layer by the name the poem gives it; returns a key for it, or null */
 export type LayerLookup = (name: string) => string | null
@@ -244,32 +241,71 @@ class Compiler {
   }
 }
 
-/** Compiles one line of poetry for the master bus. */
-export function compileLine(line: string, keywords: Keywords, lookup: LayerLookup): Compiled {
+/** What a line does to the log when it runs */
+export type LineKind = {
+  /** It has keywords (or clear()) */
+  calls: boolean
+  /** It has clear(): the log starts over from it */
+  clears: boolean
+  /** It's only clear() calls, with no poetry: the log empties */
+  onlyClear: boolean
+}
+
+/** Reads what a line does to the log; throws a PoemError-shaped Fail on an unclosed bracket */
+export function lineKind(line: string): LineKind {
+  const calls = findCalls(line)
+  const clears = calls.some((call) => call.name === 'clear')
+  let rest = line
+  for (const call of [...calls].reverse()) {
+    if (call.name === 'clear') rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
+  }
+  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim() }
+}
+
+/** The poem compiled; on a mistake, `line` is the index of the line it's on */
+export type PoemCompiled =
+  | { kind: 'empty' } // no keywords anywhere: the bus shows the bare program
+  | { kind: 'run'; code: string; layers: string[] } // layers: s1, s2… in order
+  | { kind: 'error'; line: number; error: PoemError }
+
+/**
+ * Compiles the poem's lines into one chain for the master bus: every line's keywords chain onto
+ * the program in order, the first line's first. clear() starts the chain over from the bare
+ * program, so keywords before it (on its line or an earlier one) drop out.
+ */
+export function compilePoem(
+  lines: string[],
+  keywords: Keywords,
+  lookup: LayerLookup
+): PoemCompiled {
   const compiler = new Compiler(keywords, lookup)
+  let chain = PROGRAM
+  let index = 0
   try {
-    const calls = findCalls(line)
-    if (!calls.length) return { kind: 'none' }
-    let chain = PROGRAM
-    let cleared = false
-    for (const call of calls) {
-      if (call.name === 'clear') {
-        chain = PROGRAM
-        cleared = true
-        continue
+    for (; index < lines.length; index++) {
+      const line = lines[index]
+      for (const call of findCalls(line)) {
+        if (call.name === 'clear') {
+          chain = PROGRAM
+          continue
+        }
+        if (!Object.prototype.hasOwnProperty.call(keywords, call.name)) {
+          throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
+        }
+        compiler.used.add(call.name)
+        chain = `__kw.${call.name}(${chain}${compiler.args(line, call)})`
       }
-      if (!Object.prototype.hasOwnProperty.call(keywords, call.name)) {
-        throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
-      }
-      compiler.used.add(call.name)
-      chain = `__kw.${call.name}(${chain}${compiler.args(line, call)})`
     }
-    if (chain === PROGRAM && cleared) return { kind: 'clear' }
+    if (chain === PROGRAM) return { kind: 'empty' }
+    // A mistake in the definitions is the config's; it shows on the newest line
+    index = lines.length - 1
     const code = `const __kw = {}\n${compiler.definitions()}\n${chain}.out(o0)`
     return { kind: 'run', code, layers: compiler.layers }
   } catch (e) {
+    const line = Math.max(0, Math.min(index, lines.length - 1))
     if (e instanceof Fail)
-      return { kind: 'error', error: { message: e.message, from: e.from, to: e.to } }
-    return { kind: 'error', error: { message: (e as Error).message, from: 0, to: line.length } }
+      return { kind: 'error', line, error: { message: e.message, from: e.from, to: e.to } }
+    const length = lines[line]?.length ?? 0
+    return { kind: 'error', line, error: { message: (e as Error).message, from: 0, to: length } }
   }
 }

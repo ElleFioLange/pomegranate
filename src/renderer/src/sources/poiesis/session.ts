@@ -3,6 +3,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import { PoiesisState, TextStyle } from './store'
 import { masterBus } from '@renderer/graphics/masterBus'
+import { rerunLog } from './runLine'
 
 const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<PoiesisState> | undefined)
@@ -20,7 +21,7 @@ export function serialize(instanceId: string) {
 export function restore(instanceId: string, data: unknown): void {
   const useStore = getStore(instanceId)
   if (!useStore || !isRecord(data)) return
-  // A session opens on the bare program; its poem runs again line by line
+  // The bus starts on the bare program until the log runs again, below
   masterBus.clear()
   useStore.getState().setLineError(null)
   const { setPoiesis, setConfig, setConfigPath, setConfigName } = useStore.getState()
@@ -32,13 +33,18 @@ export function restore(instanceId: string, data: unknown): void {
   const configPath = str(data.configPath) ?? null
   setConfigPath(configPath)
   setConfigName(configPath ? baseName(configPath) : 'new-config')
-  // The log comes back as it was, with nothing live, since the bus starts clear
+  // The log comes back as it was, and runs again as one chain once the session's layers are
+  // open (it can bring them in by name)
   useStore
     .getState()
     .setLog(
       Array.isArray(data.log) ? data.log.filter((t): t is string => typeof t === 'string') : []
     )
   if (isRecord(data.textStyle)) useStore.getState().setTextStyle(readTextStyle(data.textStyle))
+  setTimeout(async () => {
+    const message = await rerunLog(instanceId)
+    if (message) getStore(instanceId)?.getState().setLineError({ message, at: null })
+  }, 0)
 }
 
 /** The valid parts of a saved text style */

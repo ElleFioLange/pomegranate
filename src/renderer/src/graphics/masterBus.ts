@@ -88,9 +88,10 @@ class MasterBus {
   /**
    * Runs a Hydra statement on the bus, reading the program as `src(s0)`, for example
    * `src(s0).kaleid(4).out(o0)`. `inputs` are other canvases to read as s1, s2 and s3 (open
-   * layers). Throws, and keeps the chain it had, if the code fails.
+   * layers; null for one that has no canvas yet). Throws, and keeps the chain it had, if the code
+   * fails.
    */
-  async run(code: string, inputs: HTMLCanvasElement[] = []): Promise<void> {
+  async run(code: string, inputs: (HTMLCanvasElement | null)[] = []): Promise<void> {
     const hydra = this.ensureHydra()
     await evalPatch(hydra.synth, code)
     // After the code is in, so a failing line leaves the running chain's inputs alone

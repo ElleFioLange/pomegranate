@@ -29,7 +29,7 @@ export type LogEntry = {
 }
 
 /** The most lines the log keeps */
-export const LOG_LIMIT = 200
+export const LOG_LIMIT = 100
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   font: 'Monaspace Xenon',
@@ -54,20 +54,18 @@ export interface PoiesisState extends SourceState {
   setLineError: (lineError: LineError | null) => void
 
   // Text style
-  /** Lines that ran, oldest first */
-  log: LogEntry[]
-  /** The n of the log entry the master bus is running, or null */
-  liveEntry: number | null
   /**
-   * Logs a line that ran. `effect` says what it did to the bus: `run` makes it the live entry,
-   * `clear` clears the live entry, `none` (no keywords) leaves it.
+   * Lines that ran, oldest first. They are the master bus's chain: every line's keywords chain
+   * onto the program in order, and clear() empties the log.
    */
-  logLine: (
-    text: string,
-    effect: 'run' | 'clear' | 'none',
-    where?: Pick<LogEntry, 'line' | 'from'>
-  ) => void
-  /** Replaces the log, as from a session; no entry is live */
+  log: LogEntry[]
+  /** The next entry's n; only counts up, so a line after clear() still slides in */
+  logCount: number
+  /** Adds a line that ran to the log, after emptying it if `fresh` (its line had clear()) */
+  logLine: (text: string, where?: Pick<LogEntry, 'line' | 'from'>, fresh?: boolean) => void
+  /** Empties the log */
+  clearLog: () => void
+  /** Replaces the log, as from a session */
   setLog: (texts: string[]) => void
 
   textStyle: TextStyle
@@ -121,20 +119,19 @@ export const createPoiesisStore = (instanceId: string) => {
 
     // Text style
     log: [],
-    liveEntry: null,
-    logLine: (text, effect, where = {}) =>
+    logCount: 0,
+    logLine: (text, where = {}, fresh = false) =>
       set((state) => {
-        const n = (state.log.at(-1)?.n ?? 0) + 1
-        return {
-          log: [...state.log, { n, text, ...where }].slice(-LOG_LIMIT),
-          liveEntry: effect === 'run' ? n : effect === 'clear' ? null : state.liveEntry
-        }
+        const n = state.logCount + 1
+        const before = fresh ? [] : state.log
+        return { log: [...before, { n, text, ...where }].slice(-LOG_LIMIT), logCount: n }
       }),
+    clearLog: () => set({ log: [] }),
     setLog: (texts) =>
-      set({
-        log: texts.slice(-LOG_LIMIT).map((text, i) => ({ n: i + 1, text })),
-        liveEntry: null
-      }),
+      set((state) => ({
+        log: texts.slice(-LOG_LIMIT).map((text, i) => ({ n: state.logCount + i + 1, text })),
+        logCount: state.logCount + texts.length
+      })),
 
     textStyle: DEFAULT_TEXT_STYLE,
 

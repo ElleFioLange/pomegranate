@@ -3,14 +3,16 @@ import { ActiveSource } from '@renderer/sources/types'
 import { masterBus } from '@renderer/graphics/masterBus'
 import type { HydraState } from '@renderer/sources/hydra/store'
 import type { ErrorAt } from '@renderer/sources/hydra/errorLocation'
-import { compileLine, findCalls, LayerLookup } from './lib/compile'
+import { compilePoem, findCalls, LayerLookup, lineKind } from './lib/compile'
 import type { PoiesisState } from './store'
 
 /**
- * Runs a line of the poem: its keywords go to the master bus (see lib/compile.ts). A line with
- * no keywords changes nothing. Every line that runs goes into the log in the top right corner.
- * On a mistake the bus keeps what it was running, nothing is logged, and the store's lineError
- * says where, for the editor to mark in red.
+ * Runs a line of the poem. Every line that runs goes into the log in the top right corner, and
+ * the master bus runs the whole log as one chain: each line's keywords chain onto the ones before
+ * (see lib/compile.ts), so a stanza builds up a line at a time. A line with no keywords leaves
+ * the chain as it was. clear() empties the log; on a line with poetry too, that line starts it
+ * again. On a mistake the bus keeps what it was running, nothing is logged, and the store's
+ * lineError says where, for the editor to mark in red.
  */
 
 const hydraLayers = () =>
@@ -48,16 +50,46 @@ function runtimeColumn(text: string, message: string): number {
   }
 }
 
-export type LineError = { message: string; at: ErrorAt }
+/** A mistake running the poem; `at` is null when it isn't on a line of the poem (the log's) */
+export type LineError = { message: string; at: ErrorAt | null }
 
 export type RunOptions = {
   /** Where the line starts in the main editor (window px), for its slide into the log */
   from?: { x: number; y: number }
 }
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
 /**
- * Runs `text`, the poem's line number `line` (from 1). Resolves true if it ran (and went into
- * the log), false on a mistake.
+ * Runs `lines` on the master bus as one chain (no keywords: the bare program). Resolves null if
+ * it ran, or the mistake and the index of the line it's on.
+ */
+async function runChain(
+  lines: string[],
+  keywords: PoiesisState['keywords']
+): Promise<{ line: number; message: string; column: number } | null> {
+  const compiled = compilePoem(lines, keywords, findLayer)
+  switch (compiled.kind) {
+    case 'empty':
+      masterBus.clear()
+      return null
+    case 'error':
+      return { line: compiled.line, message: compiled.error.message, column: compiled.error.from }
+    case 'run':
+      try {
+        await masterBus.run(compiled.code, compiled.layers.map(layerCanvas))
+        return null
+      } catch (error) {
+        const message = errorText(error)
+        const line = lines.length - 1
+        return { line, message, column: runtimeColumn(lines[line], message) }
+      }
+  }
+}
+
+/**
+ * Runs `text`, the poem's line number `line` (from 1), on the end of the log's chain. Resolves
+ * true if it ran (and went into the log), false on a mistake.
  */
 export async function runLine(
   instanceId: string,
@@ -69,39 +101,47 @@ export async function runLine(
     | ActiveSource<PoiesisState>
     | undefined
   if (!source) return false
-  const { keywords, setLineError, logLine } = source.useStore.getState()
-  const compiled = compileLine(text, keywords, findLayer)
-  const log = (effect: 'run' | 'clear' | 'none') => {
-    if (text.trim()) logLine(text.trim(), effect, { line, from })
+  const { keywords, log, setLineError, logLine, clearLog } = source.useStore.getState()
+  const fail = (message: string, column: number) => {
+    setLineError({ message, at: { line, column } })
+    return false
   }
 
-  switch (compiled.kind) {
-    case 'none':
-      log('none')
-      return true
-    case 'clear':
-      masterBus.clear()
-      setLineError(null)
-      log('clear')
-      return true
-    case 'error':
-      setLineError({ message: compiled.error.message, at: { line, column: compiled.error.from } })
-      return false
-    case 'run': {
-      const inputs = compiled.layers.map(layerCanvas)
-      try {
-        await masterBus.run(
-          compiled.code,
-          inputs.filter((canvas): canvas is HTMLCanvasElement => canvas !== null)
-        )
-        setLineError(null)
-        log('run')
-        return true
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        setLineError({ message, at: { line, column: runtimeColumn(text, message) } })
-        return false
-      }
-    }
+  let kind: ReturnType<typeof lineKind>
+  try {
+    kind = lineKind(text)
+  } catch (error) {
+    return fail(errorText(error), 0)
   }
+  const before = kind.clears ? [] : log.map((entry) => entry.text)
+  const mistake = await runChain([...before, text], keywords)
+  if (mistake) {
+    // A mistake in an older line of the log (say the config changed): this line can't chain on
+    const message =
+      mistake.line < before.length
+        ? `the log's line "${before[mistake.line]}": ${mistake.message}. clear() starts over`
+        : mistake.message
+    return fail(message, mistake.line < before.length ? 0 : mistake.column)
+  }
+  setLineError(null)
+  if (kind.onlyClear) clearLog()
+  else if (text.trim()) logLine(text.trim(), { line, from }, kind.clears)
+  return true
+}
+
+/**
+ * Runs the log again from the start, as after a session opens. Resolves the mistake's message if
+ * a line in it can't run (the bus shows the bare program then), or null.
+ */
+export async function rerunLog(instanceId: string): Promise<string | null> {
+  const source = useSourcesStore.getState().active[instanceId] as
+    | ActiveSource<PoiesisState>
+    | undefined
+  if (!source) return null
+  const { keywords, log } = source.useStore.getState()
+  const lines = log.map((entry) => entry.text)
+  const mistake = await runChain(lines, keywords)
+  if (!mistake) return null
+  masterBus.clear()
+  return `the log's line "${lines[mistake.line]}": ${mistake.message}. clear() starts over`
 }

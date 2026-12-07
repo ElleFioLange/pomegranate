@@ -164,7 +164,9 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   // The last run's mistake in red
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: setErrorMark.of(lineError ? { at: lineError.at, message: lineError.message } : null)
+      effects: setErrorMark.of(
+        lineError?.at ? { at: lineError.at, message: lineError.message } : null
+      )
     })
   }, [lineError])
 
