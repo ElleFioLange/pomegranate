@@ -10,6 +10,10 @@ import { editorRegistry, registerHomeEditor } from '@renderer/stores/editorRegis
 import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
+import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
+import { poiesisLines, runKeymap, setLiveLine } from '../../lines'
+import { runLine } from '@renderer/sources/poiesis/runLine'
+import PoiesisStatus from './PoiesisStatus'
 
 // Where each line sits in the editor for each alignment
 const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -24,7 +28,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, textStyle } = instance.useStore()
+  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError, liveLine } =
+    instance.useStore()
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -79,7 +84,14 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         poiesisTheme,
         EditorView.lineWrapping,
         history(),
-        keymap.of([surfaceKey, ...defaultKeymap]),
+        poiesisLines,
+        hydraErrorMarks,
+        keymap.of([
+          surfaceKey,
+          // Enter runs the line on the master bus
+          ...runKeymap((line, text) => void runLine(instanceId, line, text)),
+          ...defaultKeymap
+        ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const newValue = update.state.doc.toString()
@@ -141,6 +153,16 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
     }
   }, [poiesis])
 
+  // The last run's mistake in red, and the line the bus is running
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: setErrorMark.of(lineError ? { at: lineError.at, message: lineError.message } : null)
+    })
+  }, [lineError])
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: setLiveLine.of(liveLine?.line ?? null) })
+  }, [liveLine])
+
   const handleScroll = () => {
     const editor = editorRef.current
     if (editor) {
@@ -172,6 +194,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
           } as React.CSSProperties
         }
       >
+        <PoiesisStatus instanceId={instanceId} />
         <div
           ref={editorRef}
           onWheel={handleScroll}

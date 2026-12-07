@@ -87,8 +87,24 @@ on `main` for it.
   keyword per entry: `name: { args: { a: default }, hydra: .chain(a) }`, or `name: code` with no
   arguments. The Hydra code starts with a dot: every keyword works on the picture coming in
   (no keywords that are only sources). Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
-  A typo keeps the last good `keywords`. New Poiesis layers and New Config start from
-  `STARTER_CONFIG`. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
+  A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
+  an empty config start from `STARTER_CONFIG`.
+  The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and
+  starts a new one, **Shift+Enter** is a plain newline, **Cmd+Enter** runs the line in place
+  (Cmd+Shift+Enter and the run button go through `process.ts`, which runs the cursor line too).
+  `runLine.ts` compiles the line (`lib/compile.ts`, `compileLine`) and runs it on the master bus,
+  replacing what was there. Every `name(...)` on the line chains in order from the program;
+  words around them are poetry and a line with no keywords changes nothing. Inside a keyword's
+  brackets is Hydra code with commas between arguments: keywords there work on the program
+  (`veil(drift())`) or on what they're chained to (`veil(osc(10).spin())`), `program` is the
+  incoming picture, and an open Hydra layer's name (`veil(tides)`, `veil("Layer 1")`) brings in
+  that layer's canvas as s1–s3 (`MAX_LAYERS`). `clear()` resets the chain; a line of only
+  `clear()` clears the bus. The code defines each keyword used as
+  `__kw.name = (__in, a = default) => __in.chain(a)`. Mistakes (unknown keyword, unclosed
+  bracket, more than three layers, or Hydra throwing) keep the bus as it was and set `lineError`,
+  marked in red with `hydraErrorMarks`; the line that's running gets a rose left mark
+  (`liveLine`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
+  error message. Session restore clears the bus. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
   config IPC in main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
@@ -284,7 +300,8 @@ class Compositor {
 
 **Master bus** (`graphics/masterBus.ts`, the `masterBus` singleton, set on the live compositor in
 `App.tsx`): one Hydra chain the program goes through on its way out, driven by Poiesis. While it
-runs a chain (`run(code)`, code reading the program as `src(s0)`, e.g. `src(s0).kaleid(4).out(o0)`),
+runs a chain (`run(code, inputs)`, code reading the program as `src(s0)`, e.g.
+`src(s0).kaleid(4).out(o0)`, and up to three layer canvases as s1–s3),
 the first output to draw in a frame mixes the layers into `masterBus.mix`, ticks the bus's Hydra
 (`autoLoop: false`, s0 = the mix) and every live output draws the bus's canvas. `clear()` goes back
 to drawing the layers straight to each output, and the bus's Hydra isn't made until the first run.

@@ -17,7 +17,10 @@ import { evalPatch } from '@renderer/sources/hydra/process'
 
 type BusHydra = Hydra & {
   synth: Parameters<typeof evalPatch>[0] & Record<string, unknown>
-  s: { init: (opts: { src: HTMLCanvasElement; dynamic: boolean }) => void }[]
+  s: {
+    init: (opts: { src: HTMLCanvasElement; dynamic: boolean }) => void
+    clear: () => void
+  }[]
   canvas: HTMLCanvasElement
   tick: (dt: number) => void
 }
@@ -84,11 +87,17 @@ class MasterBus {
 
   /**
    * Runs a Hydra statement on the bus, reading the program as `src(s0)`, for example
-   * `src(s0).kaleid(4).out(o0)`. Throws, and keeps the chain it had, if the code fails.
+   * `src(s0).kaleid(4).out(o0)`. `inputs` are other canvases to read as s1, s2 and s3 (open
+   * layers). Throws, and keeps the chain it had, if the code fails.
    */
-  async run(code: string): Promise<void> {
+  async run(code: string, inputs: HTMLCanvasElement[] = []): Promise<void> {
     const hydra = this.ensureHydra()
     await evalPatch(hydra.synth, code)
+    // After the code is in, so a failing line leaves the running chain's inputs alone
+    for (let i = 1; i < 4; i++) {
+      const input = inputs[i - 1]
+      if (input) hydra.s[i].init({ src: input, dynamic: true })
+    }
     this.code = code
     this.emit()
   }

@@ -1,4 +1,5 @@
 import { Keywords, readKeywords, STARTER_CONFIG } from '@renderer/sources/poiesis/lib/keywords'
+import type { LineError } from './runLine'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
 import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
@@ -32,6 +33,14 @@ export interface PoiesisState extends SourceState {
   setPoiesis: (input: string) => void
   setTriggerAnimationFlag: (triggerAnimationFlag: boolean) => void
   setScrollPercentage: (scrollPercentage: number) => void
+
+  // Running lines (see runLine.ts)
+  /** The last line run's mistake, for the editor to mark in red */
+  lineError: LineError | null
+  setLineError: (lineError: LineError | null) => void
+  /** The line the master bus is running, numbered from 1; n counts runs so a re-run shows */
+  liveLine: { line: number; n: number } | null
+  setLiveLine: (line: number | null) => void
 
   // Text style
   textStyle: TextStyle
@@ -78,6 +87,15 @@ export const createPoiesisStore = (instanceId: string) => {
     setTriggerAnimationFlag: (triggerAnimationFlag) => set({ triggerAnimationFlag }),
 
     setScrollPercentage: (scrollPercentage) => set({ scrollPercentage }),
+
+    // Running lines
+    lineError: null,
+    setLineError: (lineError) => set({ lineError }),
+    liveLine: null,
+    setLiveLine: (line) =>
+      set((state) => ({
+        liveLine: line === null ? null : { line, n: (state.liveLine?.n ?? 0) + 1 }
+      })),
 
     // Text style
     textStyle: DEFAULT_TEXT_STYLE,

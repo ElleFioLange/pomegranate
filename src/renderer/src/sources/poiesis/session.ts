@@ -2,6 +2,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import { PoiesisState, TextStyle } from './store'
+import { masterBus } from '@renderer/graphics/masterBus'
 
 const getStore = (instanceId: string) =>
   (useSourcesStore.getState().getInstance(instanceId) as ActiveSource<PoiesisState> | undefined)
@@ -18,11 +19,16 @@ export function serialize(instanceId: string) {
 export function restore(instanceId: string, data: unknown): void {
   const useStore = getStore(instanceId)
   if (!useStore || !isRecord(data)) return
+  // A session opens on the bare program; its poem runs again line by line
+  masterBus.clear()
+  useStore.getState().setLiveLine(null)
+  useStore.getState().setLineError(null)
   const { setPoiesis, setConfig, setConfigPath, setConfigName } = useStore.getState()
   const poiesis = str(data.poiesis)
   if (poiesis !== undefined) setPoiesis(poiesis)
+  // A session saved without a config keeps the starter keywords
   const config = str(data.config)
-  if (config !== undefined) setConfig(config)
+  if (config?.trim()) setConfig(config)
   const configPath = str(data.configPath) ?? null
   setConfigPath(configPath)
   setConfigName(configPath ? baseName(configPath) : 'new-config')
