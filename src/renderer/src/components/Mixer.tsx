@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   BlendMode,
   GraphicsState,
@@ -107,8 +107,14 @@ function LayerGroup({
   // Row drag (reorder) only arms from the ⠿ grip — a draggable row swallows
   // mousedown-drag on the range inputs, making the slider thumbs undraggable.
   const [dragArmed, setDragArmed] = useState(false)
+  // Focusing a patch scrolls the mixer just enough to show its settings
+  const groupRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focused) groupRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [focused])
   return (
     <div
+      ref={groupRef}
       draggable={drag !== undefined && dragArmed}
       onDragStart={drag?.onDragStart}
       onDragEnd={() => setDragArmed(false)}
