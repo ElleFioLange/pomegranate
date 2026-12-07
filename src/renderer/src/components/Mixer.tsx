@@ -93,7 +93,7 @@ function LayerGroup({
   focused,
   editor,
   graphics,
-  editorLabel = 'code',
+  editorLabel = 'editor',
   extras = [],
   updateParams,
   shortcuts = false,
