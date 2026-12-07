@@ -31,7 +31,19 @@ const api = {
       const handler = (): void => callback()
       ipcRenderer.on('layout:sync-aspect', handler)
       return () => ipcRenderer.removeListener('layout:sync-aspect', handler)
-    }
+    },
+    /**
+     * View > Aspect Ratio: 'match' (the performance window's shape), a shape like '9:16', or
+     * 'custom' to ask for one
+     */
+    onAspect: (callback: (choice: string) => void): (() => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, choice: string): void =>
+        callback(String(choice))
+      ipcRenderer.on('layout:aspect', handler)
+      return () => ipcRenderer.removeListener('layout:aspect', handler)
+    },
+    /** The shape in use ('16:9'), or null when it matches the performance window, for the menu */
+    aspectChosen: (label: string | null): void => ipcRenderer.send('layout:aspect-chosen', label)
   },
   snippets: {
     /** The snippets file's text (made with the starting snippets the first time) */

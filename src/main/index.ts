@@ -145,11 +145,9 @@ function createMenu(): void {
         { type: 'separator' as const },
         { role: 'togglefullscreen' as const },
         { type: 'separator' as const },
-        // The editor area, monitors and program monitor take the performance window's shape
-        {
-          label: 'Sync Aspect Ratios',
-          click: () => mainWindowRef?.webContents.send('layout:sync-aspect')
-        }
+        // The shape of the picture: the editor area, monitors, program monitor and the
+        // performance window's picture. A picked shape leaves the panels as they are.
+        aspectMenu()
       ]
     },
 
@@ -300,6 +298,43 @@ function createMenu(): void {
   Menu.setApplicationMenu(menu)
 }
 
+/** The shape picked in View > Aspect Ratio ('16:9'), or null to match the performance window */
+let aspectChoice: string | null = null
+const ASPECT_PRESETS = ['16:9', '9:16', '4:5', '3:4']
+
+function aspectMenu(): Electron.MenuItemConstructorOptions {
+  const send = (choice: string) => mainWindowRef?.webContents.send('layout:aspect', choice)
+  const custom = aspectChoice !== null && !ASPECT_PRESETS.includes(aspectChoice)
+  return {
+    label: 'Aspect Ratio',
+    submenu: [
+      // Also takes the window's shape again after it has been resized
+      {
+        label: 'Match Performance Window',
+        type: 'radio',
+        checked: aspectChoice === null,
+        click: () => send('match')
+      },
+      { type: 'separator' },
+      ...ASPECT_PRESETS.map(
+        (preset): Electron.MenuItemConstructorOptions => ({
+          label: preset,
+          type: 'radio',
+          checked: aspectChoice === preset,
+          click: () => send(preset)
+        })
+      ),
+      { type: 'separator' },
+      {
+        label: custom ? `Custom (${aspectChoice})…` : 'Custom…',
+        type: 'radio',
+        checked: custom,
+        click: () => send('custom')
+      }
+    ]
+  }
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -403,6 +438,13 @@ app.whenReady().then(async () => {
 
   // Load settings
   await settingsManager.load()
+
+  // The renderer says which shape is in use (also after Custom… is cancelled, or a session
+  // opens), so View > Aspect Ratio ticks it
+  ipcMain.on('layout:aspect-chosen', (_event, label: string | null) => {
+    aspectChoice = typeof label === 'string' ? label : null
+    createMenu()
+  })
 
   // Recording > Start / Stop and its options: the menu changes as a recording starts and stops
   setupRecording(

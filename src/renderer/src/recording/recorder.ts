@@ -94,8 +94,8 @@ async function performanceWindow(): Promise<Window> {
 }
 
 /** The performance window's picture, as a video track */
-async function captureWindow(): Promise<MediaStreamTrack> {
-  await performanceWindow()
+async function captureWindow(): Promise<{ win: Window; track: MediaStreamTrack }> {
+  const win = await performanceWindow()
   await window.api.recording.arm()
   const stream = await navigator.mediaDevices.getDisplayMedia({
     // Up to 1920 pixels on the long side (a Retina full screen would be 4K, too much to encode
@@ -105,7 +105,66 @@ async function captureWindow(): Promise<MediaStreamTrack> {
   })
   const [track] = stream.getVideoTracks()
   if (!track) throw new Error('The capture had no picture.')
-  return track
+  return { win, track }
+}
+
+// Chromium's frame-by-frame track tools (not in TypeScript's DOM types)
+type TrackProcessor = { readable: ReadableStream<VideoFrame> }
+type TrackGenerator = MediaStreamTrack & { writable: WritableStream<VideoFrame> }
+const media = window as unknown as {
+  MediaStreamTrackProcessor?: new (init: { track: MediaStreamTrack }) => TrackProcessor
+  MediaStreamTrackGenerator?: new (init: { kind: 'video' }) => TrackGenerator
+}
+
+const even = (n: number) => Math.max(0, Math.floor(n / 2) * 2)
+
+/**
+ * With a shape picked in View > Aspect Ratio the performance window letterboxes its picture, so
+ * the video keeps only the picture (the window's `[data-screen]`), following it if the shape
+ * changes. Without the frame tools it records the whole window.
+ */
+function cropToScreen(track: MediaStreamTrack, win: Window): MediaStreamTrack {
+  const { MediaStreamTrackProcessor: Processor, MediaStreamTrackGenerator: Generator } = media
+  if (!Processor || !Generator) return track
+  const processor = new Processor({ track })
+  const generator = new Generator({ kind: 'video' })
+  const crop = new TransformStream<VideoFrame, VideoFrame>({
+    transform(frame, controller) {
+      const screen = win.closed ? null : win.document.querySelector('[data-screen]')
+      const box = screen?.getBoundingClientRect()
+      const full = frame.visibleRect
+      if (!box || !full || win.innerWidth <= 0 || win.innerHeight <= 0) {
+        controller.enqueue(frame)
+        return
+      }
+      const scaleX = full.width / win.innerWidth
+      const scaleY = full.height / win.innerHeight
+      const x = even(full.x + Math.max(0, box.left) * scaleX)
+      const y = even(full.y + Math.max(0, box.top) * scaleY)
+      const width = even(Math.min(box.width * scaleX, full.x + full.width - x))
+      const height = even(Math.min(box.height * scaleY, full.y + full.height - y))
+      if (width < 2 || height < 2 || (width >= full.width - 2 && height >= full.height - 2)) {
+        controller.enqueue(frame)
+        return
+      }
+      try {
+        controller.enqueue(
+          new VideoFrame(frame, {
+            visibleRect: { x, y, width, height },
+            displayWidth: width,
+            displayHeight: height
+          })
+        )
+      } finally {
+        frame.close()
+      }
+    }
+  })
+  processor.readable
+    .pipeThrough(crop)
+    .pipeTo(generator.writable)
+    .catch(() => {})
+  return generator
 }
 
 function startClock(session: Session): void {
@@ -204,18 +263,24 @@ export async function startRecording(): Promise<void> {
   let session: Session | null = null
   try {
     options = await window.api.recording.options()
-    tracks.push(await captureWindow())
+    const capture = await captureWindow()
+    tracks.push(capture.track)
+    const video = cropToScreen(capture.track, capture.win)
+    if (video !== capture.track) tracks.push(video)
     // Include Audio: the audio device picked in the Devices panel
     const audio = options.includeAudio
       ? await openAudioDevice().catch((error) => {
-          throw new Error(`Include Audio couldn't open the audio device. ${message(error)}`)
+          throw new Error(
+            `Include Audio couldn't open the audio device (${message(error)}). Pick one in the Devices panel, or turn off Recording > Include Audio to record without sound.`
+          )
         })
       : null
     if (audio) tracks.push(...audio.getAudioTracks())
 
     const format = FORMATS.find(({ mimeType }) => MediaRecorder.isTypeSupported(mimeType))
     if (!format) throw new Error("This system can't record video.")
-    const recorder = new MediaRecorder(new MediaStream(tracks), {
+    const recorded = [video, ...(audio?.getAudioTracks() ?? [])]
+    const recorder = new MediaRecorder(new MediaStream(recorded), {
       mimeType: format.mimeType,
       videoBitsPerSecond: 16_000_000,
       audioBitsPerSecond: 192_000
@@ -248,7 +313,7 @@ export async function startRecording(): Promise<void> {
     }
     recorder.onerror = () => void fail(started, 'The recorder stopped with an error.')
     // Closing the performance window ends the capture: stop and save what there is
-    tracks[0].addEventListener('ended', () => void stopRecording())
+    capture.track.addEventListener('ended', () => void stopRecording())
 
     await listen(started).catch((error) => {
       throw new Error(`Clip to Audio couldn't listen to the audio device. ${message(error)}`)

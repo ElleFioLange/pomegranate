@@ -353,7 +353,9 @@ makes a video of the performance window, overlays included, opening it if it's c
   with the performance window's frame, only right after `recording:arm`; chunks
   (`recording:chunk`) go to a temp file; `recording:finish` shows the save dialog (cancel asks
   "Discard this recording?"), `recording:failed` shows the error. Nothing recorded → no dialog.
-- `src/renderer/src/recording/recorder.ts`: `startRecording` / `stopRecording`, a MediaRecorder
+- `src/renderer/src/recording/recorder.ts`: `startRecording` / `stopRecording`, `cropToScreen`
+  (with a picked aspect ratio, `MediaStreamTrackProcessor` → `VideoFrame` `visibleRect` →
+  `MediaStreamTrackGenerator` keeps only the letterboxed picture), a MediaRecorder
   (H.264 MP4 where Chromium can encode it, else VP9 in MP4, else WebM; capped at 1920 px on the
   long side), `useRecordingStore` (phase, seconds recorded). Closing the performance window
   stops and saves.
@@ -443,9 +445,16 @@ takes the width left over (at least 35%, at most its full height).
 
 The editor area, every monitor tile, the program monitor and the preview picture take the
 performance window's shape: `--aspect` on the root element, from `stores/useAspectStore.ts`
-(16:9 until synced). View > Sync Aspect Ratios (`layout:sync-aspect` IPC) reads the performance
-window's inner size (16:9 while it's closed); Window > Toggle Performance Full Screen sends the
-same once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
+(16:9 until synced). View > Aspect Ratio (`aspectMenu()` in main, `layout:aspect` IPC) has radio
+items: **Match Performance Window** (`choose(null)`: reads the performance window's inner size,
+16:9 while it's closed; clicking it again re-syncs), the presets 16:9, 9:16, 4:5 and 3:4, and
+**Custom…** (`components/CustomAspect.tsx`, width and height; `parseAspect`). A picked shape is
+`fixed` in the store: `sync()` leaves it alone, `Layout.tsx` doesn't move or narrow any panel
+(the editor letterboxes into the panels as they are), the performance window letterboxes its
+picture (`[data-screen]` box, black around it; `Stage.tsx` scales to that box) and a recording
+crops to it. The renderer reports the shape back (`layout:aspect-chosen`) so the menu ticks it,
+and sessions save it (`aspect`). Window > Toggle Performance Full Screen sends
+`layout:sync-aspect` once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
 whenever the left side changes size or the shape is synced, so the editor gets exactly that shape
 and the monitors everything under it; a shape too tall for the left side narrows it (not under
 50%; a later shape that fits widens it back), and past that the editor letterboxes. Every Hydra (layers, their monitor instances, the patch
@@ -547,8 +556,9 @@ Close has focus, Enter answers with the focused button and Escape or a click out
 patch; session loading still closes layers directly with `unloadSource`), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file
 is JSON (`format: "pomegranate-session"`, `version: 1`) holding the working directory, every layer (source,
 name, and the source's own `serialize` data, e.g. Hydra's patch text as it stands, path, speed,
-performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), and the fade
-time. Opening one closes all unpinned layers, rebuilds them, reuses the pinned Poiesis layer,
+performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), the fade
+time and View > Aspect Ratio's shape (`aspect`: `"9:16"`, or null to match the performance
+window; files without it match). Opening one closes all unpinned layers, rebuilds them, reuses the pinned Poiesis layer,
 remaps the mixer onto the new instance ids and runs every patch. Sources opt in with
 `serialize`/`restore` on their definition; `restore` must ignore malformed data.
 Files from before the rename (`.lly`, `format: "lily-session"`) still open (`LEGACY_FORMAT`; the

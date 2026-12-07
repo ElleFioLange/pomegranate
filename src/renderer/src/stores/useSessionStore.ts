@@ -7,6 +7,7 @@ import { MixSnapshot, MixerPreset, mergeOrder, useMixerPresetsStore } from './us
 import { useConfigDirectoryStore, useWorkingDirectoryStore } from './useWorkingDirectoryStore'
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
+import { aspectLabel, parseAspect, useAspectStore } from './useAspectStore'
 import { v4 as uuid } from 'uuid'
 
 /**
@@ -37,6 +38,8 @@ type LlyFile = {
   mixer: LlyMix
   presets: (LlyMix & { name: string })[]
   fadeSeconds: number
+  /** View > Aspect Ratio's shape ("9:16"), or null to match the performance window */
+  aspect?: string | null
 }
 
 /** Rewrites a mix's ids through a map, dropping ids the map doesn't know. */
@@ -94,6 +97,7 @@ export function serializeSession(): LlyFile {
   const { active, focused } = useSourcesStore.getState()
   const live = useGraphicsStore.getState()
   const { presets, fadeSeconds } = useMixerPresetsStore.getState()
+  const { fixed } = useAspectStore.getState()
 
   const fileIds = new Map<string, string>()
   const layers: LlyLayer[] = Object.values(active).map((source, i) => {
@@ -119,7 +123,8 @@ export function serializeSession(): LlyFile {
     layers,
     mixer: remapMix(live, toFile),
     presets: presets.map(({ name, ...mix }) => ({ name, ...remapMix(mix, toFile) })),
-    fadeSeconds
+    fadeSeconds,
+    aspect: fixed ? aspectLabel(fixed) : null
   }
 }
 
@@ -194,6 +199,11 @@ export async function restoreSession(content: string): Promise<void> {
     presets,
     ...(fadeSeconds !== undefined && { fadeSeconds: Math.max(0, fadeSeconds) })
   })
+
+  // The shape the session was saved with (sessions from before View > Aspect Ratio match the
+  // performance window)
+  const aspect = str(file.aspect)
+  useAspectStore.getState().choose(aspect ? parseAspect(aspect) : null)
 
   const workingDirectory = str(file.workingDirectory)
   if (workingDirectory) await useWorkingDirectoryStore.getState().setDirectory(workingDirectory)

@@ -75,7 +75,7 @@ export default function Monitors() {
   // show whole), and the halves together want room for two rows of them.
   // The program monitor on the right takes the width that's left, up to the full panel height
   // (and never under PROGRAM_MIN_SHARE of the width).
-  // Tiles take the performance window's shape (View > Sync Aspect Ratios)
+  // Tiles take the performance window's shape (View > Aspect Ratio)
   const aspect = useAspectStore((state) => state.aspect)
   const panelRef = useRef<HTMLDivElement>(null)
   const [tileHeight, setTileHeight] = useState(0)

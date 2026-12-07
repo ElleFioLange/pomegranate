@@ -31,7 +31,8 @@ export default function Layout() {
     const left = leftRef.current
     if (!left) return
     const fit = () => {
-      if (monitorsPanel.current?.isCollapsed()) return
+      // A shape picked in View > Aspect Ratio leaves the panels as they are
+      if (monitorsPanel.current?.isCollapsed() || useAspectStore.getState().fixed) return
       const { width, height } = left.getBoundingClientRect()
       if (width === 0 || height === 0) return
       const { aspect } = useAspectStore.getState()
@@ -43,7 +44,7 @@ export default function Layout() {
     // The left side's width before a tall shape narrowed it, to go back to once the shape fits
     let narrowedFrom: number | null = null
     const unsubscribe = useAspectStore.subscribe((state, previous) => {
-      if (state.aspect === previous.aspect) return
+      if (state.aspect === previous.aspect || state.fixed) return
       // A taller shape than the left side can hold narrows the left side, so the editor isn't
       // letterboxed; the sidebar takes the rest. Otherwise only the editor/monitors split moves.
       const { width, height } = left.getBoundingClientRect()
