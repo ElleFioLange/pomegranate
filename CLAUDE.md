@@ -82,10 +82,19 @@ on `main` for it.
   keywords use Hydra's `a.fft`; the old audio-reactive shaders and audio capture are gone. It is on by
   default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
-  imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is YAML, one
-  keyword per entry: `name: { args: { a: default }, hydra: .chain(a) }`, or `name: code` with no
-  arguments. The Hydra code starts with a dot: every keyword works on the picture coming in
-  (no keywords that are only sources). Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
+  imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is a
+  JavaScript module (`.mjs`, so configs don't list among the `.js` patches; the config editor is a
+  JS editor): every exported function is a keyword, `export function drift(amount = 0.1) { return
+  self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
+  keyword's arguments with their defaults. `self` is the picture it works on (the program output
+  as the keywords before it left it), made afresh each time it's read; `program` is the bare
+  program; `clear`, `program`, `self` and `__` names are built in. `readKeywords` checks it with
+  the lezer JS parser (no imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or
+  `synth`: the poem has one output), drops the `export`s, rewrites `self` to `__self()` and
+  `program` to `src(s0)`, and wraps it as `const __kw = (() => { … })()`, which shadows the
+  outputs and wraps each export to take its input (a function making the incoming chain, since
+  Hydra chains are mutable) and check that it returns a chain. Non-exported functions are
+  helpers, and keywords call each other directly (on the same `self`).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
@@ -107,15 +116,15 @@ on `main` for it.
   brackets is Hydra code with commas between arguments: keywords there work on the program
   (`veil(drift())`) or on what they're chained to (`veil(osc(10).spin())`), `program` is the
   incoming picture, and an open Hydra layer's name (`veil(tides)`, `veil("Layer 1")`) brings in
-  that layer's canvas as s1–s3 (`MAX_LAYERS`, across the whole log). `clear()` is built in and
+  that layer's canvas as s1–s3 (`MAX_LAYERS`, across the whole log). A keyword call compiles to
+  `__kw.name(() => input, args)`. `clear()` is built in and
   can't be a config keyword: it empties the log and starts the chain over from the bare program
   (`lineKind`). A line of only `clear()` leaves the log empty and the bus clear; a line with
-  poetry too starts the new log, keeping only the keywords after its `clear()`. The code defines each keyword used as
-  `__kw.name = (__in, a = default) => __in.chain(a)`. Mistakes (unknown keyword, unclosed
-  bracket, more than three layers, or Hydra throwing) keep the bus and the log as they were and
+  poetry too starts the new log, keeping only the keywords after its `clear()`. Mistakes (unknown keyword, unclosed
+  bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
-  error message. Session restore runs the log again as one chain (`rerunLog`). Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
+  error message. Session restore runs the log again as one chain (`rerunLog`). YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),

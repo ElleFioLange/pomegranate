@@ -2,7 +2,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
 import type { PoiesisState } from './store'
 
-/** Reads a .yaml config into the Poiesis layer. Returns whether it opened. */
+/** Reads a .mjs config into the Poiesis layer. Returns whether it opened. */
 export async function openConfigFile(
   instance: ActiveSource<PoiesisState>,
   path: string

@@ -16,6 +16,7 @@ import type { Keywords } from './keywords'
  * works on the program (veil(drift()) is veil with the drifted program), or on the code it's
  * chained to (veil(osc(10).spin())). `program` is the incoming picture, and an open layer's name
  * brings in that layer as it plays: veil(tides), or veil("Layer 1") for a name with spaces.
+ * The poem has one output, so .out() can't be written on a line.
  *
  * Lines don't replace each other: every line in the log chains on from the one before, so a
  * stanza builds up line by line (compilePoem). clear() empties the log and starts over from the
@@ -84,16 +85,13 @@ export function findCalls(line: string): Call[] {
 class Compiler {
   /** Layer keys, in source order (s1, s2, s3) */
   readonly layers: string[] = []
-  /** Keywords the code calls, to define */
-  readonly used = new Set<string>()
-
   constructor(
     private keywords: Keywords,
     private lookup: LayerLookup
   ) {}
 
-  private isKeyword(name: string): boolean {
-    return Object.prototype.hasOwnProperty.call(this.keywords, name)
+  isKeyword(name: string): boolean {
+    return this.keywords.names.includes(name)
   }
 
   private layer(name: string): string | null {
@@ -110,10 +108,9 @@ class Compiler {
 
   /**
    * Hydra code with the poem's words in it rewritten: keyword calls, program, layer names.
-   * `offset` is where `code` starts on the line, for errors; `locals` are names to leave alone
-   * (a keyword's own arguments).
+   * `offset` is where `code` starts on the line, for errors.
    */
-  rewrite(code: string, offset: number, locals: Set<string> = new Set()): string {
+  rewrite(code: string, offset: number): string {
     const tree = javascriptLanguage.parser.parse(code)
     let broken: SyntaxNode | null = null
     tree.iterate({
@@ -139,10 +136,9 @@ class Compiler {
           }
           if (callee.name === 'VariableName') {
             const name = code.slice(callee.from, callee.to)
-            if (name === 'clear' && !locals.has(name)) return PROGRAM
-            if (this.isKeyword(name) && !locals.has(name)) {
-              this.used.add(name)
-              return `__kw.${name}(${PROGRAM}${argText()})`
+            if (name === 'clear') return PROGRAM
+            if (this.isKeyword(name)) {
+              return `__kw.${name}(() => ${PROGRAM}${argText()})`
             }
           }
           if (callee.name === 'MemberExpression') {
@@ -151,17 +147,21 @@ class Compiler {
             const name = property ? code.slice(property.from, property.to) : ''
             if (property?.name === 'PropertyName' && object) {
               if (name === 'clear') return PROGRAM
-              if (this.isKeyword(name)) {
-                this.used.add(name)
-                return `__kw.${name}(${emit(object)}${argText()})`
-              }
+              if (this.isKeyword(name)) return `__kw.${name}(() => ${emit(object)}${argText()})`
             }
           }
           return generic(node)
         }
+        case 'PropertyName':
+          if (text() === 'out')
+            throw new Fail(
+              "a line can't call .out(): the poem has one output",
+              offset + node.from,
+              offset + node.to
+            )
+          return text()
         case 'VariableName': {
           const name = text()
-          if (locals.has(name)) return name
           if (name === 'program') return PROGRAM
           return this.layerOr(name, node) ?? name
         }
@@ -211,33 +211,6 @@ class Compiler {
     const rewritten = this.rewrite(wrapped, call.open - 1)
     const args = rewritten.slice(2, -1).trim()
     return args ? `, ${args}` : ''
-  }
-
-  /** The keyword definitions the code needs, and the ones they call in turn */
-  definitions(): string {
-    const lines: string[] = []
-    const done = new Set<string>()
-    while (done.size < this.used.size) {
-      for (const name of [...this.used]) {
-        if (done.has(name)) continue
-        done.add(name)
-        const keyword = this.keywords[name]
-        const locals = new Set(['__in', ...keyword.args.map((arg) => arg.name)])
-        let params = ''
-        let body = ''
-        try {
-          params = keyword.args
-            .map((arg) => `, ${arg.name} = ${this.rewrite(arg.default, 0, locals)}`)
-            .join('')
-          body = this.rewrite(`__in${keyword.hydra}`, 0, locals)
-        } catch (e) {
-          // A mistake in the config, not on this line
-          throw new Error(`${name} in the config: ${(e as Error).message}`)
-        }
-        lines.push(`__kw.${name} = (__in${params}) => ${body}`)
-      }
-    }
-    return lines.join('\n')
   }
 }
 
@@ -289,17 +262,14 @@ export function compilePoem(
           chain = PROGRAM
           continue
         }
-        if (!Object.prototype.hasOwnProperty.call(keywords, call.name)) {
+        if (!compiler.isKeyword(call.name)) {
           throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
         }
-        compiler.used.add(call.name)
-        chain = `__kw.${call.name}(${chain}${compiler.args(line, call)})`
+        chain = `__kw.${call.name}(() => ${chain}${compiler.args(line, call)})`
       }
     }
     if (chain === PROGRAM) return { kind: 'empty' }
-    // A mistake in the definitions is the config's; it shows on the newest line
-    index = lines.length - 1
-    const code = `const __kw = {}\n${compiler.definitions()}\n${chain}.out(o0)`
+    const code = `${keywords.code}\n${chain}.out(o0)`
     return { kind: 'run', code, layers: compiler.layers }
   } catch (e) {
     const line = Math.max(0, Math.min(index, lines.length - 1))

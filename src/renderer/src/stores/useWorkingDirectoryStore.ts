@@ -82,5 +82,5 @@ const createDirectoryStore = (kind: FolderKind) =>
 /** The Hydra patch folder (.js files) */
 export const useWorkingDirectoryStore = createDirectoryStore('patches')
 
-/** The Poiesis config folder (.yaml files); the patch folder until one is picked */
+/** The Poiesis config folder (.mjs files); the patch folder until one is picked */
 export const useConfigDirectoryStore = createDirectoryStore('configs')

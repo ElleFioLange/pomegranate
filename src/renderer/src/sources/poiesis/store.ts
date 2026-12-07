@@ -149,14 +149,18 @@ export const createPoiesisStore = (instanceId: string) => {
       try {
         set({ config, keywords: readKeywords(config), isValid: true, error: null })
       } catch (err) {
-        set({ config, isValid: false, error: err instanceof Error ? err.message : 'Invalid YAML' })
+        set({
+          config,
+          isValid: false,
+          error: err instanceof Error ? err.message : 'Invalid config'
+        })
       }
     },
 
     saveConfig: async () => {
       const state = get()
       if (!state.isValid) {
-        set({ error: 'Cannot save invalid YAML' })
+        set({ error: 'Fix the config before saving it' })
         return
       }
       if (state.configPath === null) {
@@ -177,7 +181,7 @@ export const createPoiesisStore = (instanceId: string) => {
     saveConfigAs: async () => {
       const state = get()
       if (!state.isValid) {
-        set({ error: 'Cannot save invalid YAML' })
+        set({ error: 'Fix the config before saving it' })
         return
       }
       try {

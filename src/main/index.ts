@@ -723,9 +723,9 @@ function setupIPCHandlers(): void {
     try {
       const result = await dialog.showSaveDialog(mainWindowRef!, {
         title: 'Save Configuration File',
-        defaultPath: join((await configFolder()) ?? '', 'config.yaml'),
+        defaultPath: join((await configFolder()) ?? '', 'keywords.mjs'),
         filters: [
-          { name: 'YAML Files', extensions: ['yaml', 'yml'] },
+          { name: 'Poiesis configs (JavaScript modules)', extensions: ['mjs', 'js'] },
           { name: 'All Files', extensions: ['*'] }
         ]
       })
@@ -747,7 +747,7 @@ function setupIPCHandlers(): void {
         title: 'Open Configuration File',
         defaultPath: (await configFolder()) ?? undefined,
         filters: [
-          { name: 'YAML Files', extensions: ['yaml', 'yml'] },
+          { name: 'Poiesis configs (JavaScript modules)', extensions: ['mjs', 'js'] },
           { name: 'All Files', extensions: ['*'] }
         ],
         properties: ['openFile']
@@ -816,7 +816,8 @@ async function saveFolder(kind: FolderKind, directory: string): Promise<void> {
 }
 
 const PATCH_EXTENSIONS = ['.js']
-const CONFIG_EXTENSIONS = ['.yaml', '.yml']
+// Configs are JavaScript modules (.mjs), so they don't list among the .js patches
+const CONFIG_EXTENSIONS = ['.mjs']
 
 /**
  * Every file with one of these extensions under a directory, skipping hidden folders and

@@ -79,7 +79,7 @@ export function PatchBrowser({ instance }: { instance: ActiveSource<HydraState> 
   )
 }
 
-/** The file browser over Poiesis: its .yaml configs, from their own folder */
+/** The file browser over Poiesis: its .mjs configs, from their own folder */
 export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisState> }) {
   const currentPath = instance.useStore((state) => state.configPath)
   return (
@@ -88,7 +88,7 @@ export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisStat
       useFolder={useConfigDirectoryStore}
       currentPath={currentPath}
       noun="config"
-      extensions=".yaml"
+      extensions=".mjs"
       open={(path) => openConfigFile(instance, path)}
       openElsewhere={() => openConfigFromAnywhere(instance)}
       hoverPreview={false}

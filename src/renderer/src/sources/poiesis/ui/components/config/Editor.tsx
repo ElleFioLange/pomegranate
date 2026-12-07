@@ -3,12 +3,11 @@ import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
-import { yaml } from '@codemirror/lang-yaml'
+import { javascript } from '@codemirror/lang-javascript'
 import { foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { tags } from '@lezer/highlight'
-import * as jsyaml from 'js-yaml'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import Navigation from './Navigation'
@@ -120,21 +119,11 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
     { tag: tags.bool, color: '#fb7185' }, // rose 400
     { tag: tags.null, color: '#c4b5fd' }, // violet 300
     { tag: tags.brace, color: '#fcd34d' }, // amber 300
-    { tag: tags.punctuation, color: '#38bdf8' } // sky 400
+    { tag: tags.punctuation, color: '#38bdf8' }, // sky 400
+    { tag: tags.keyword, color: '#fb7185' }, // rose 400: export, function, return
+    { tag: tags.definition(tags.function(tags.variableName)), color: '#fcd34d' }, // amber 300: a keyword's name
+    { tag: tags.comment, color: '#78716c', fontStyle: 'italic' } // stone 500
   ])
-
-  // Extract top-level keys from YAML string
-  const extractTopLevelKeys = useCallback((yamlString: string): string[] => {
-    try {
-      const parsed = jsyaml.load(yamlString)
-      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-        return Object.keys(parsed).filter((key) => !key.startsWith('_comment'))
-      }
-    } catch {
-      // Invalid YAML, return empty array
-    }
-    return []
-  }, [])
 
   // Scroll to a specific key in the editor
   const scrollToKey = useCallback((key: string) => {
@@ -142,12 +131,14 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
     if (!view) return
 
     const doc = view.state.doc
-    const searchPattern = `${key}:`
+    // The export that defines the keyword
+    const searchPattern = new RegExp(
+      `^\\s*export\\s+(?:function\\s*\\*?|const|let|var)\\s+${key}\\b`
+    )
 
-    // Search through the document for the key
     for (let lineNum = 1; lineNum <= doc.lines; lineNum++) {
       const line = doc.line(lineNum)
-      if (line.text.includes(searchPattern)) {
+      if (searchPattern.test(line.text)) {
         // Found the key, scroll to it
         view.dispatch({
           effects: EditorView.scrollIntoView(line.from, { y: 'start', yMargin: 20 })
@@ -179,7 +170,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         lineNumbers(),
         highlightActiveLine(),
         foldGutter(),
-        yaml(),
+        javascript(),
         search(),
         configTheme,
         syntaxHighlighting(highlightStyle),
@@ -190,13 +181,6 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
           if (update.docChanged) {
             const newValue = update.state.doc.toString()
             setConfig(newValue)
-
-            // TODO Handle top level key change (? maybe? if new structure doesn't render this obsolete)
-            // Extract and emit top-level keys
-            // if (onTopLevelKeysChange) {
-            //   const keys = extractTopLevelKeys(newValue)
-            //   onTopLevelKeysChange(keys)
-            // }
           }
         })
       ]
@@ -210,12 +194,6 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
 
     viewRef.current = view
     const unregisterHome = environment === 'main' ? registerHomeEditor(instanceId, view) : undefined
-
-    // Extract initial keys
-    // if (onTopLevelKeysChange) {
-    //   const keys = extractTopLevelKeys(value)
-    //   onTopLevelKeysChange(keys)
-    // }
 
     // Cleanup
     return () => {
@@ -236,14 +214,8 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
       view.dispatch({
         changes: { from: 0, to: currentValue.length, insert: config }
       })
-
-      // Extract and emit top-level keys
-      // if (onTopLevelKeysChange) {
-      //   const keys = extractTopLevelKeys(value)
-      //   onTopLevelKeysChange(keys)
-      // }
     }
-  }, [config, extractTopLevelKeys])
+  }, [config])
 
   return (
     <div className="size-full flex flex-col">

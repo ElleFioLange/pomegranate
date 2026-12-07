@@ -145,7 +145,7 @@ const api = {
     /** Switch to a known folder; returns it, or null if it no longer exists */
     set: (directory: string, kind?: FolderKind): Promise<string | null> =>
       ipcRenderer.invoke('workdir:set', directory, kind),
-    /** Patches: .js files; configs: .yaml and .yml */
+    /** Patches: .js files; configs: .mjs files */
     list: (
       directory: string,
       kind?: FolderKind
