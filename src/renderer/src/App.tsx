@@ -3,6 +3,7 @@ import Layout from './components/Layout'
 import FullPreview from './components/FullPreview'
 import ConfirmClose from './components/ConfirmClose'
 import CustomAspect from './components/CustomAspect'
+import PresetName from './components/PresetName'
 import { useBrowserStore } from './stores/useBrowserStore'
 import { PerformanceWindow } from './windows/performance/PerformanceWindow'
 import { usePerformanceStore } from './stores/usePerformanceStore'
@@ -10,6 +11,7 @@ import { useGraphicsStore } from './stores/useGraphicsStore'
 import { Compositor } from './graphics/Compositor'
 import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
+import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { moveSelectionToLayer } from './utils/actions/moveToLayer'
@@ -86,6 +88,12 @@ function App(): React.JSX.Element {
     // Cmd+S in the open snippets file saves that instead
     const unsubSavePatch = window.api.hydraFile.onSaveMenu((action) => {
       if (action === 'save' && saveSnippetsEditor()) return
+      // In preview mode Cmd+S saves the preview mix as a mixer preset, asking for its name
+      const preview = usePreviewStore.getState()
+      if (action === 'save' && preview.active) {
+        useMixerPresetsStore.getState().askToSave(preview)
+        return
+      }
       void (action === 'save' ? savePatch() : savePatchAs())
     })
 
@@ -219,6 +227,7 @@ function App(): React.JSX.Element {
       <FullPreview />
       <ConfirmClose />
       <CustomAspect />
+      <PresetName />
       <ShortcutHints />
       <PerformanceWindow />
     </>

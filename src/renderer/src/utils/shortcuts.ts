@@ -22,6 +22,8 @@ export const SHORTCUTS = {
   previewPatch: 'Mod+Enter',
   /** In preview mode, Cmd+Enter fades the live mix to the preview mix, Cmd+Shift+Enter cuts */
   cutToLive: 'Mod+Enter',
+  /** In preview mode Cmd+S saves the preview mix as a preset */
+  savePreset: 'Mod+S',
   fadeToLive: 'Mod+Shift+Enter',
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+L',

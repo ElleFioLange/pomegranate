@@ -22,6 +22,9 @@ export const mergeOrder = (target: string[], existing: string[]) => [
   ...existing.filter((id) => !target.includes(id))
 ]
 
+/** "preset 3" for the third preset */
+export const defaultPresetName = (presets: MixerPreset[]) => `preset ${presets.length + 1}`
+
 // Layers can be unloaded mid-fade; updateParams throws for unknown ids
 function updateLive(id: string, type: SourceType, updates: Partial<MixerParams>) {
   const live = useGraphicsStore.getState()
@@ -39,7 +42,12 @@ interface MixerPresetsState {
   fading: boolean
   cancelFade: () => void
 
-  savePreset: (mix: MixSnapshot) => void
+  /** Adds `mix` as a preset, named `name` ("preset N" if blank) */
+  savePreset: (mix: MixSnapshot, name?: string) => void
+  /** Asks for a name, then saves `mix` (Cmd+S in preview mode, the save button) */
+  naming: MixSnapshot | null
+  askToSave: (mix: MixSnapshot) => void
+  cancelSave: () => void
   overwritePreset: (id: string, mix: MixSnapshot) => void
   deletePreset: (id: string) => void
   setFadeSeconds: (fadeSeconds: number) => void
@@ -53,11 +61,18 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
   fading: false,
   cancelFade: () => {},
 
-  savePreset: (mix) => {
+  savePreset: (mix, name) => {
     const { presets } = get()
-    const name = `preset ${presets.length + 1}`
-    set({ presets: [...presets, { id: uuid(), name, ...snapshotMix(mix) }] })
+    const presetName = name?.trim() || defaultPresetName(presets)
+    set({
+      presets: [...presets, { id: uuid(), name: presetName, ...snapshotMix(mix) }],
+      naming: null
+    })
   },
+
+  naming: null,
+  askToSave: (mix) => set({ naming: snapshotMix(mix) }),
+  cancelSave: () => set({ naming: null }),
 
   overwritePreset: (id, mix) =>
     set(({ presets }) => ({

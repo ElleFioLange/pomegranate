@@ -258,26 +258,24 @@ export function MixerSections({
 type PresetsProps = {
   mix: MixSnapshot // The mix saved by "+ save" / Shift+click
   onRecall: (preset: MixerPreset) => void
+  /** The preview mixer's list (Cmd+S saves there) */
+  preview?: boolean
 }
 
 // Shared preset list; the live mixer recalls with a crossfade, the preview mixer instantly
-function Presets({ mix, onRecall }: PresetsProps) {
-  const {
-    presets,
-    fadeSeconds,
-    fading,
-    savePreset,
-    overwritePreset,
-    deletePreset,
-    setFadeSeconds
-  } = useMixerPresetsStore()
+function Presets({ mix, onRecall, preview = false }: PresetsProps) {
+  const { presets, fadeSeconds, fading, askToSave, overwritePreset, deletePreset, setFadeSeconds } =
+    useMixerPresetsStore()
 
   return (
     <>
       <div className="flex justify-between items-center gap-2 my-1">
         <span className="flex gap-2">
           <span className="font-bold text-sm">PRESETS</span>
-          <button onClick={() => savePreset(mix)} title="Save the current mix as a new preset">
+          <button
+            onClick={() => askToSave(mix)}
+            {...hint('Save this mix as a new preset', ...(preview ? [SHORTCUTS.savePreset] : []))}
+          >
             save
           </button>
         </span>
@@ -356,7 +354,7 @@ export default function Mixer() {
                 send
               </button>
             </div>
-            <Presets mix={preview} onRecall={preview.applyMix} />
+            <Presets mix={preview} onRecall={preview.applyMix} preview />
             <MixerSections key="preview" {...preview} />
           </>
         ) : (
