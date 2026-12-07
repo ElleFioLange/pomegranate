@@ -307,7 +307,10 @@ function createWindow(): void {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: false,
+      // This window draws the performance window's picture, so it keeps drawing while the
+      // performance window covers it (full screen on the same display, or while recording)
+      backgroundThrottling: false
     }
   })
 
