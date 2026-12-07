@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain, Menu, dialog, FileFilter } from 'el
 import { join, relative, sep } from 'path'
 import { homedir } from 'os'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+// import icon from '../../resources/icon.png?asset'
 import { promises as fs } from 'fs'
 import { getSettingsManager } from './settings/manager'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
@@ -351,7 +351,7 @@ function createWindow(): void {
     show: false,
     // The menu bar shows on Windows and Linux too (on the Mac it's the system's)
     autoHideMenuBar: false,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    // ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
