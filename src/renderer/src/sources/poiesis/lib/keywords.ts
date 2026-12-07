@@ -3,16 +3,17 @@ import * as jsyaml from 'js-yaml'
 /**
  * The Poiesis config: a YAML file of keywords, each a piece of Hydra chain the poem can call.
  *
- *   drift:                         # an effect: starts with a dot, works on what comes before it
+ *   drift:                         # starts with a dot: it works on the picture coming in
  *     args: { amount: 0.1 }        # named arguments, in order, with their defaults
  *     hydra: .modulate(noise(3), amount)
- *   rain: noise(8, 0.3)            # a source: makes its own picture (no arguments: just the code)
+ *   mirror: .kaleid(4)             # no arguments: just the code
  *   veil:
  *     args: { texture: program, amount: 0.5 }
  *     hydra: .blend(texture, amount)
  *
- * A default is Hydra code, run each time the keyword is called without that argument, and
- * `program` is the program as it comes into the master bus. Keywords may call each other.
+ * Every keyword works on a picture: the program at the start of a line, or the picture the
+ * keywords before it made. A default is Hydra code, run each time the keyword is called without
+ * that argument, and `program` is the program as it comes into the master bus.
  */
 
 export type KeywordArg = { name: string; default: string }
@@ -22,8 +23,6 @@ export type Keyword = {
   args: KeywordArg[]
   /** The Hydra code, as written */
   hydra: string
-  /** An effect starts with a dot and works on what comes before it; a source makes its own */
-  effect: boolean
 }
 
 export type Keywords = Record<string, Keyword>
@@ -77,6 +76,11 @@ function readKeyword(name: string, value: unknown): Keyword {
 
   const hydra = typeof entry.hydra === 'string' ? entry.hydra.trim() : ''
   if (!hydra) throw new Error(`${name}: hydra is missing (the Hydra code it runs)`)
+  if (!hydra.startsWith('.')) {
+    throw new Error(
+      `${name}: a keyword works on the picture, so its Hydra starts with a dot, like .kaleid(4)`
+    )
+  }
 
   // args: { amount: 0.1 } or args: [amount, speed] (no defaults)
   const args: KeywordArg[] = []
@@ -99,7 +103,7 @@ function readKeyword(name: string, value: unknown): Keyword {
     }
   }
 
-  return { name, args, hydra, effect: hydra.startsWith('.') }
+  return { name, args, hydra }
 }
 
 /** Reads a config's YAML; throws with a message saying which keyword is wrong. */
@@ -117,16 +121,16 @@ export function readKeywords(yaml: string): Keywords {
 }
 
 /** What a new config starts with */
-export const STARTER_CONFIG = `# Poiesis keywords. Write one in a line of poetry, like the rain().drift() falls,
-# and press Enter to run the line: the program goes out through it.
+export const STARTER_CONFIG = `# Poiesis keywords. Write them in a line of poetry, like
+#   the river drift(0.3) and turns spin()
+# and press Enter to run the line: the program goes out through every keyword on it, in order.
 #
-#   .chain()      an effect: works on what comes before it (the program, at the start of a line)
-#   chain()       a source: makes its own picture
-#   args          named arguments, in order, with defaults (program is the incoming picture)
+# Each keyword is a piece of Hydra chain starting with a dot. args are its named arguments,
+# in order, with defaults; program is the picture as the layers mix it.
 #
-# In a poem: a dot chains, as in rain().drift() or the rain() will .drift(), and commas
-# separate arguments, which can be numbers, keywords or Hydra code: veil(rain(), 0.3),
-# veil(osc(10), 0.2). clear() takes the program back to how the layers mix it.
+# In a keyword's brackets, commas separate arguments, which can be numbers, Hydra code or
+# keywords: veil(osc(10), 0.2), veil(drift(), 0.3). clear() takes the program back to how the
+# layers mix it.
 
 drift:
   args: { amount: 0.1 }
@@ -140,11 +144,11 @@ mirror:
   args: { sides: 4 }
   hydra: .kaleid(sides)
 
-rain: noise(8, 0.3)
-
 veil:
   args: { texture: program, amount: 0.5 }
   hydra: .blend(texture, amount)
 
-blackout: solid(0, 0, 0)
+fade:
+  args: { amount: 0.5 }
+  hydra: .blend(solid(0, 0, 0), amount)
 `

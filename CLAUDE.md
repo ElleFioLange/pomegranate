@@ -85,8 +85,8 @@ on `main` for it.
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
   imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is YAML, one
   keyword per entry: `name: { args: { a: default }, hydra: .chain(a) }`, or `name: code` with no
-  arguments. Hydra code starting with a dot is an effect (works on what comes before it), anything
-  else a source. Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
+  arguments. The Hydra code starts with a dot: every keyword works on the picture coming in
+  (no keywords that are only sources). Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
   A typo keeps the last good `keywords`. New Poiesis layers and New Config start from
   `STARTER_CONFIG`. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
