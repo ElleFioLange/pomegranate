@@ -16,6 +16,7 @@ import type { PoiesisState } from '@renderer/sources/poiesis/store'
 import { togglePoiesisSurface } from '@renderer/sources/poiesis/surface'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 import { useSnippetsStore } from '@renderer/stores/useSnippetsStore'
+import RecordingBadge from '@renderer/recording/RecordingBadge'
 import SnippetsEditor from './SnippetsEditor'
 
 const NO_EDITORS = {}
@@ -112,6 +113,7 @@ export default function Workspace() {
       <Header
         title="POMEGRANATE"
         showTabs
+        status={<RecordingBadge />}
         actions={
           focusedSurface && !previewActive ? (
             <>

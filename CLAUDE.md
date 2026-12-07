@@ -340,6 +340,24 @@ The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.
 - Overlays editor sources with CSS `mixBlendMode` via `components/EditorOverlays.tsx` (iterates
   `editorsOrder`; shared with the preview stage)
 - Shares Zustand stores with main window (same renderer process)
+- The main window draws its picture (the compositor's render loop runs on the main window), so
+  the main window has `backgroundThrottling: false` and keeps drawing while it's covered
+
+## Recording
+
+The **Recording** menu (Start Recording / Stop Recording, Cmd/Ctrl+Alt+R for whichever applies)
+makes a video of the performance window, overlays included, opening it if it's closed.
+
+- `src/main/recording.ts`: builds the menu (`recordingMenu`, rebuilt by `createMenu` when the
+  state changes); `setDisplayMediaRequestHandler` answers the renderer's `getDisplayMedia()`
+  with the performance window's frame, only right after `recording:arm`; chunks
+  (`recording:chunk`) go to a temp file; `recording:finish` shows the save dialog (cancel asks
+  "Discard this recording?"), `recording:failed` shows the error. Nothing recorded → no dialog.
+- `src/renderer/src/recording/recorder.ts`: `startRecording` / `stopRecording`, a MediaRecorder
+  (H.264 MP4 where Chromium can encode it, else VP9 in MP4, else WebM; capped at 1920 px on the
+  long side), `useRecordingStore` (phase, seconds recorded). Closing the performance window
+  stops and saves.
+- `recording/RecordingBadge.tsx`: REC and the time, after the title in the editor's header
 
 ## Full Performance Preview
 

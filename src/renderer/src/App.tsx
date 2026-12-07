@@ -28,6 +28,7 @@ import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 import { useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
+import { installRecording } from './recording/recorder'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -107,6 +108,8 @@ function App(): React.JSX.Element {
     const unsubSnippets = loadSnippets()
     // View > Sync Aspect Ratios, and Toggle Performance Full Screen once the window has resized
     const unsubSyncAspect = window.api.layout.onSyncAspect(() => useAspectStore.getState().sync())
+    // Recording > Start Recording / Stop Recording: a video of the performance window
+    const uninstallRecording = installRecording()
     // Edit > Open Snippets File: the file opens in its own editor over the editor area
     const unsubOpenSnippets = window.api.snippets.onOpen(() =>
       useSnippetsStore.getState().setOpen(true)
@@ -177,6 +180,7 @@ function App(): React.JSX.Element {
       unsubMoveToLayer()
       unsubSnippets()
       unsubOpenSnippets()
+      uninstallRecording()
       unsubSyncAspect()
       unsubCloseLayer()
       unsubCycleLayer()

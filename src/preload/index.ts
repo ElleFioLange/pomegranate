@@ -180,6 +180,35 @@ const api = {
   },
 
   // ============================================================================
+  // Recording API (the Recording menu; see src/main/recording.ts)
+  // ============================================================================
+  recording: {
+    /** Recording > Start Recording */
+    onStart: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('recording:start', handler)
+      return () => ipcRenderer.removeListener('recording:start', handler)
+    },
+    /** Recording > Stop Recording */
+    onStop: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('recording:stop', handler)
+      return () => ipcRenderer.removeListener('recording:stop', handler)
+    },
+    /** Lets the next getDisplayMedia() capture the performance window */
+    arm: (): Promise<void> => ipcRenderer.invoke('recording:arm'),
+    /** The recorder is set up; what it records goes to a new file of this type */
+    begin: (extension: 'mp4' | 'webm'): Promise<void> =>
+      ipcRenderer.invoke('recording:begin', extension),
+    /** Part of the recording, in order */
+    chunk: (data: ArrayBuffer): void => ipcRenderer.send('recording:chunk', data),
+    /** The recorder has stopped: asks where to save the file. Resolves to its path, or null */
+    finish: (): Promise<{ saved: string | null }> => ipcRenderer.invoke('recording:finish'),
+    /** Recording couldn't start or broke off; says so and throws the file away */
+    failed: (message: string): Promise<void> => ipcRenderer.invoke('recording:failed', message)
+  },
+
+  // ============================================================================
   // Actions API
   // ============================================================================
   actions: {

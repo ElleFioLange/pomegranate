@@ -10,12 +10,20 @@ export type HeaderProps = {
   children?: ReactNode
   /** Controls pinned to the right end of the header */
   actions?: ReactNode
+  /** Shown right after the title (the recording badge) */
+  status?: ReactNode
 }
 
 // TODO need to figure out how to add horizontal scrolling
 // basic solution causes problems with overflow: visible for the indicator https://stackoverflow.com/questions/6421966/css-overflow-x-visible-and-overflow-y-hidden-causing-scrollbar-issue
 
-export default function Header({ title, showTabs = false, children, actions }: HeaderProps) {
+export default function Header({
+  title,
+  showTabs = false,
+  children,
+  actions,
+  status
+}: HeaderProps) {
   const active = useSourcesStore((state) => state.active)
   const sources = Object.values(active)
   const layers = showTabs ? sources.filter(({ manifest }) => !manifest.pinned) : []
@@ -25,6 +33,7 @@ export default function Header({ title, showTabs = false, children, actions }: H
   return (
     <div className="w-full h-8 bg-stone-900 border-b border-stone-700 flex p-1 z-10">
       <span className="shrink-0 px-4 text-base">{title.toUpperCase()}</span>
+      {status}
       <div className="grow flex gap-3 overflow-y-visible no-scrollbar">
         {layers.map(({ instanceId, name }, index) => (
           <Tab

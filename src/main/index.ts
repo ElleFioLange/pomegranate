@@ -8,12 +8,14 @@ import { getSettingsManager } from './settings/manager'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
+import { recordingMenu, setupRecording } from './recording'
 
 // Initialize settings manager
 const settingsManager = getSettingsManager()
 
 let mainWindowRef: BrowserWindow | null = null
 let performanceWindowRef: BrowserWindow | null = null
+const recordingWindows = { main: () => mainWindowRef, performance: () => performanceWindowRef }
 // The main window closes only once the renderer has answered a close request (it may leave the
 // full preview instead, or ask to save unsaved patches). `quitting` is set by Cmd+Q / app.quit().
 let closeAllowed = false
@@ -289,7 +291,9 @@ function createMenu(): void {
           }
         }
       ]
-    }
+    },
+    // Recording menu: a video of the performance window (rebuilt as recording starts and stops)
+    recordingMenu(recordingWindows)
   ]
 
   const menu = Menu.buildFromTemplate(template)
@@ -399,6 +403,9 @@ app.whenReady().then(async () => {
 
   // Load settings
   await settingsManager.load()
+
+  // Recording > Start / Stop: the menu changes as a recording starts and stops
+  setupRecording(recordingWindows, createMenu)
 
   // Setup IPC handlers
   setupIPCHandlers()
