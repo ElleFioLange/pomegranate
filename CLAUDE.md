@@ -517,7 +517,7 @@ indent keys never see them) and pause while the close confirmation is open. From
 
 ### Sessions (`.pom`, `src/renderer/src/stores/useSessionStore.ts`)
 
-File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays;
+File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; with the performance window focused it closes that window instead; Poiesis stays;
 like a tab's ×, it asks first: `useConfirmCloseStore.request` → `components/ConfirmClose.tsx`, where
 Close has focus, Enter answers with the focused button and Escape or a click outside keeps the
 patch; session loading still closes layers directly with `unloadSource`), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file

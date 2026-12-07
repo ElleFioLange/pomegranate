@@ -55,7 +55,15 @@ function createMenu(): void {
         {
           label: 'Close Layer',
           accelerator: 'CmdOrCtrl+W',
-          click: () => mainWindowRef?.webContents.send('layer:close')
+          // With the performance window focused, Cmd+W closes it instead
+          click: (_item, focused) => {
+            const performance = performanceWindowRef
+            if (performance && !performance.isDestroyed() && focused === performance) {
+              performance.close()
+              return
+            }
+            mainWindowRef?.webContents.send('layer:close')
+          }
         },
         {
           label: 'Toggle File Browser',
