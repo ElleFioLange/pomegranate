@@ -85,7 +85,7 @@ on `main` for it.
   imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is a
   JavaScript module (`.mjs`, so configs don't list among the `.js` patches; the config editor is a
   JS editor): every exported function is a keyword, `export function drift(amount = 0.1) { return
-  self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
+self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
   keyword's arguments with their defaults. `self` is the picture it works on (the program output
   as the keywords before it left it), made afresh each time it's read; `program` is the bare
   program; `clear`, `program`, `self` and `__` names are built in. `readKeywords` checks it with
@@ -389,7 +389,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `reorderSource`) whose names mirror `useGraphicsStore`. `setupPreviewSync()` (called in `App.tsx`)
   subscribes to the graphics store and mirrors source add/remove; new sources inherit their live
   params and canvases come from `compositorRef.getSource(id).canvas`. Opening preview mode
-  (`toggle()`) starts the preview mix from the live mix (via `applyMix()`). `sendToLive()`
+  (`toggle()`) starts the preview mix from the live mix (via `applyMix()`). `fadeToLive()`
   crossfades the live mix to the preview mix over the fade setting, `cutToLive()` switches it at
   once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter sends and Cmd+Shift+Enter cuts:
   `previewPatch()` and `runFocused()` in `utils/actions/run.ts` hand off to them, since the patch
@@ -418,7 +418,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `fadeLiveTo()` (alpha crossfade over `fadeSeconds`, ticked on the performance window's rAF when
   open; blend/order/newly-enabled switch at the start, disabled layers switch off at the end).
   Manual live mixer edits call `cancelFade()`. The preview mixer recalls instantly via
-  `usePreviewStore.applyMix()` and never touches live; `sendToLive()` uses `fadeLiveTo()` too.
+  `usePreviewStore.applyMix()` and never touches live; `fadeToLive()` uses `fadeLiveTo()` too.
   `snapshotMix` and `mergeOrder` live here and are reused by the preview store.
 - **`environment: 'preview'`** - Workspaces rendered in the preview must be side-effect free.
   Poiesis renders `TextOverlay` (plain text); Hydra applies `performanceText` as in performance.

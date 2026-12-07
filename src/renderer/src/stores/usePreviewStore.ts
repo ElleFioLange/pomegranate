@@ -29,7 +29,7 @@ interface PreviewState {
   syncSources: (live: GraphicsState) => void
   applyMix: (mix: MixSnapshot) => void
   /** Crossfades the live mix to the preview mix over the fade setting (Cmd+Enter) */
-  sendToLive: () => void
+  fadeToLive: () => void
   /** Switches the live mix to the preview mix at once (Cmd+Shift+Enter) */
   cutToLive: () => void
 }
@@ -151,7 +151,7 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     })
   },
 
-  sendToLive: () =>
+  fadeToLive: () =>
     useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), undefined, textTween()),
 
   cutToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), 0, textTween())

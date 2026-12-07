@@ -46,7 +46,7 @@ export default function run() {
 export function runFocused() {
   if (!once('runFocused')) return
   const preview = usePreviewStore.getState()
-  if (preview.active) return preview.sendToLive()
+  if (preview.active) return preview.fadeToLive()
   const { active, focused } = useSourcesStore.getState()
   const source = focused ? active[focused] : undefined
   if (!source) return

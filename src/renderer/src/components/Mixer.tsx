@@ -77,7 +77,7 @@ type LayerGroupProps = {
   /** Extra overlays (e.g. Poiesis's config): channel name, overlay id and params */
   extras?: { channel: string; id: string; params: Partial<MixerParams> }[]
   updateParams: GraphicsState['updateParams']
-  /** Show Cmd+G / Cmd+E on the channels (the mix they act on: preview while it is on, else live) */
+  /** Show Cmd+G / Cmd+E on the channels (live mix only: the keys act on it) */
   shortcuts?: boolean
   /** Reordering is armed from the grip only; omitted for layers that don't move */
   drag?: {
@@ -169,7 +169,7 @@ type MixerSectionsProps = Pick<
   GraphicsState,
   'editors' | 'graphics' | 'editorsOrder' | 'graphicsOrder' | 'updateParams' | 'reorderSource'
 > & {
-  /** The mix Cmd+G / Cmd+E act on: show their keys */
+  /** The live mix: show the keys that act on it */
   shortcuts?: boolean
 }
 
@@ -278,7 +278,7 @@ function Presets({ mix, onRecall }: PresetsProps) {
         <span className="flex gap-2">
           <span className="font-bold text-sm">PRESETS</span>
           <button onClick={() => savePreset(mix)} title="Save the current mix as a new preset">
-            + save
+            save
           </button>
         </span>
         <label
@@ -332,7 +332,7 @@ export default function Mixer() {
     <div className="flex flex-col h-full">
       <Header title="MIXER">
         <button
-          className={`ml-auto shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
+          className={`ml-auto h-5 shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
           onClick={preview.toggle}
           {...hint('Preview mode: rehearse a second mix', SHORTCUTS.previewMode)}
         >
@@ -343,20 +343,21 @@ export default function Mixer() {
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-8 text-xs flex flex-col gap-1 *:align-center font-neon">
         {preview.active ? (
           <>
-            <span className="font-bold my-1 text-sm text-amber-400">PREVIEW MIX</span>
             <div className="flex gap-2 flex-wrap shrink-0">
+              <span className="font-bold my-1 text-sm text-amber-400">PREVIEW MIX</span>
               <button
-                onClick={(event) => (event.shiftKey ? preview.cutToLive() : preview.sendToLive())}
-                {...hint('Fade the live mix to this one', SHORTCUTS.sendToLive, [
+                className="ml-auto"
+                onClick={(event) => (event.shiftKey ? preview.cutToLive() : preview.fadeToLive())}
+                {...hint('Fade the live mix to this one', SHORTCUTS.fadeToLive, [
                   SHORTCUTS.cutToLive,
                   'at once'
                 ])}
               >
-                send to live
+                send
               </button>
             </div>
             <Presets mix={preview} onRecall={preview.applyMix} />
-            <MixerSections key="preview" {...preview} shortcuts />
+            <MixerSections key="preview" {...preview} />
           </>
         ) : (
           <>
