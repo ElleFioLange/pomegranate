@@ -30,7 +30,11 @@ export class SettingsManager {
       this.settings = {
         workingDirectory:
           typeof parsed.workingDirectory === 'string' ? parsed.workingDirectory : null,
-        configDirectory: typeof parsed.configDirectory === 'string' ? parsed.configDirectory : null
+        configDirectory: typeof parsed.configDirectory === 'string' ? parsed.configDirectory : null,
+        recordingClipToAudio:
+          typeof parsed.recordingClipToAudio === 'boolean'
+            ? parsed.recordingClipToAudio
+            : DEFAULT_SETTINGS.recordingClipToAudio
       }
 
       console.log('Settings loaded:', this.settings)

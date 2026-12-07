@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
 import { createWriteStream, promises as fs, type WriteStream } from 'fs'
 import { tmpdir } from 'os'
 import { extname, join } from 'path'
+import type { RecordingOptions, Settings } from '../types/settings'
 
 /**
  * Recording: the Recording menu starts and stops a video of the performance window. The main
@@ -15,6 +16,31 @@ export type RecordingState = 'idle' | 'recording'
 type Windows = {
   main: () => BrowserWindow | null
   performance: () => BrowserWindow | null
+}
+
+/** Where the Recording menu's options are kept (the app's settings file) */
+type OptionsStore = {
+  get: () => Settings
+  set: (settings: Settings) => Promise<void>
+}
+
+let optionsStore: OptionsStore | null = null
+
+function readOptions(): RecordingOptions {
+  const settings = optionsStore?.get()
+  return { clipToAudio: settings?.recordingClipToAudio ?? false }
+}
+
+/** Saves a changed option and tells the recorder, which applies it straight away */
+async function setOption(windows: Windows, change: Partial<RecordingOptions>): Promise<void> {
+  if (!optionsStore) return
+  const settings = optionsStore.get()
+  await optionsStore.set({
+    ...settings,
+    ...(change.clipToAudio === undefined ? {} : { recordingClipToAudio: change.clipToAudio })
+  })
+  windows.main()?.webContents.send('recording:options', readOptions())
+  onStateChange()
 }
 
 let state: RecordingState = 'idle'
@@ -98,8 +124,15 @@ async function saveRecording(
   }
 }
 
-export function setupRecording(windows: Windows, stateChanged: () => void): void {
+export function setupRecording(
+  windows: Windows,
+  options: OptionsStore,
+  stateChanged: () => void
+): void {
   onStateChange = stateChanged
+  optionsStore = options
+
+  ipcMain.handle('recording:options', () => readOptions())
 
   // getDisplayMedia from the main window captures the performance window, and nothing else
   session.defaultSession.setDisplayMediaRequestHandler((_request, callback) => {
@@ -148,7 +181,9 @@ export function setupRecording(windows: Windows, stateChanged: () => void): void
       const empty: Electron.MessageBoxOptions = {
         type: 'info',
         message: 'Nothing was recorded',
-        detail: 'The recording stopped before anything came in, so there is no file to save.'
+        detail: readOptions().clipToAudio
+          ? 'No sound came in before the recording stopped (Clip to Audio waits for sound), so there is no file to save.'
+          : 'The recording stopped before anything came in, so there is no file to save.'
       }
       if (owner) await dialog.showMessageBox(owner, empty)
       else await dialog.showMessageBox(empty)
@@ -172,6 +207,14 @@ export function setupRecording(windows: Windows, stateChanged: () => void): void
       message: "Couldn't record",
       detail: String(message)
     }
+    const owner = windows.main()
+    if (owner) await dialog.showMessageBox(owner, box)
+    else await dialog.showMessageBox(box)
+  })
+
+  // Something went wrong, but the recording goes on
+  ipcMain.handle('recording:notice', async (_event, message: string) => {
+    const box: Electron.MessageBoxOptions = { type: 'warning', message: String(message) }
     const owner = windows.main()
     if (owner) await dialog.showMessageBox(owner, box)
     else await dialog.showMessageBox(box)
@@ -205,6 +248,15 @@ export function recordingMenu(windows: Windows): Electron.MenuItemConstructorOpt
         enabled: recording,
         ...(recording ? { accelerator: 'CmdOrCtrl+Alt+R' } : {}),
         click: () => send('recording:stop')
+      },
+      { type: 'separator' },
+      // Pauses the recording while the audio device is silent (it waits for sound to start),
+      // without stopping it; saved, and can be switched mid-recording
+      {
+        label: 'Clip to Audio',
+        type: 'checkbox',
+        checked: readOptions().clipToAudio,
+        click: (item) => void setOption(windows, { clipToAudio: item.checked })
       }
     ]
   }

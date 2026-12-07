@@ -404,8 +404,12 @@ app.whenReady().then(async () => {
   // Load settings
   await settingsManager.load()
 
-  // Recording > Start / Stop: the menu changes as a recording starts and stops
-  setupRecording(recordingWindows, createMenu)
+  // Recording > Start / Stop and its options: the menu changes as a recording starts and stops
+  setupRecording(
+    recordingWindows,
+    { get: () => settingsManager.get(), set: (settings) => settingsManager.set(settings) },
+    createMenu
+  )
 
   // Setup IPC handlers
   setupIPCHandlers()

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { FolderKind } from '../types/settings'
+import type { FolderKind, RecordingOptions } from '../types/settings'
 
 /**
  * Preload Script: exposes Pomegranate's IPC API to the renderer via contextBridge.
@@ -195,6 +195,15 @@ const api = {
       ipcRenderer.on('recording:stop', handler)
       return () => ipcRenderer.removeListener('recording:stop', handler)
     },
+    /** The Recording menu's options (saved in the settings) */
+    options: (): Promise<RecordingOptions> => ipcRenderer.invoke('recording:options'),
+    /** An option changed in the Recording menu */
+    onOptions: (callback: (options: RecordingOptions) => void): (() => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, options: RecordingOptions): void =>
+        callback(options)
+      ipcRenderer.on('recording:options', handler)
+      return () => ipcRenderer.removeListener('recording:options', handler)
+    },
     /** Lets the next getDisplayMedia() capture the performance window */
     arm: (): Promise<void> => ipcRenderer.invoke('recording:arm'),
     /** The recorder is set up; what it records goes to a new file of this type */
@@ -204,6 +213,8 @@ const api = {
     chunk: (data: ArrayBuffer): void => ipcRenderer.send('recording:chunk', data),
     /** The recorder has stopped: asks where to save the file. Resolves to its path, or null */
     finish: (): Promise<{ saved: string | null }> => ipcRenderer.invoke('recording:finish'),
+    /** Says something went wrong without stopping the recording */
+    notice: (message: string): Promise<void> => ipcRenderer.invoke('recording:notice', message),
     /** Recording couldn't start or broke off; says so and throws the file away */
     failed: (message: string): Promise<void> => ipcRenderer.invoke('recording:failed', message)
   },

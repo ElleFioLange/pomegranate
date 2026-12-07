@@ -357,7 +357,13 @@ makes a video of the performance window, overlays included, opening it if it's c
   (H.264 MP4 where Chromium can encode it, else VP9 in MP4, else WebM; capped at 1920 px on the
   long side), `useRecordingStore` (phase, seconds recorded). Closing the performance window
   stops and saves.
+- **Clip to Audio** (checkbox, saved as `recordingClipToAudio` in the settings file): the
+  recording waits for sound on the Devices panel's audio device, pauses (`MediaRecorder.pause`)
+  once it has been quiet for `QUIET_HOLD_MS` and resumes on sound; it never stops by itself.
+  Switching it mid-recording applies at once (`recording:options` → `optionsChanged`).
+  `recording/audioGate.ts` has the level check (`SOUND_THRESHOLD_DB`, RMS from an AnalyserNode)
 - `recording/RecordingBadge.tsx`: REC and the time, after the title in the editor's header
+  ("waiting for sound" while Clip to Audio has it paused)
 
 ## Full Performance Preview
 

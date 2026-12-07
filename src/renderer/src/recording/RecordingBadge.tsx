@@ -16,13 +16,27 @@ export default function RecordingBadge() {
   const seconds = useRecordingStore((state) => state.seconds)
   if (phase === 'idle') return null
 
-  const label = phase === 'starting' ? 'starting…' : phase === 'saving' ? 'saving…' : clock(seconds)
+  const paused = phase === 'paused'
+  const label =
+    phase === 'starting'
+      ? 'starting…'
+      : phase === 'saving'
+        ? 'saving…'
+        : paused
+          ? `${clock(seconds)} · waiting for sound`
+          : clock(seconds)
   return (
     <span
-      className="shrink-0 self-center flex items-center gap-1.5 mr-3 px-2 h-5 rounded bg-red-950/60 text-xs text-red-200 tabular-nums"
-      title="Recording the performance window. Recording > Stop Recording saves it."
+      className={`shrink-0 self-center flex items-center gap-1.5 mr-3 px-2 h-5 rounded text-xs tabular-nums ${paused ? 'bg-stone-800 text-stone-300' : 'bg-red-950/60 text-red-200'}`}
+      title={
+        paused
+          ? 'Paused until there is sound (Recording > Clip to Audio). Recording > Stop Recording saves it.'
+          : 'Recording the performance window. Recording > Stop Recording saves it.'
+      }
     >
-      <span className="size-2 rounded-full bg-red-500 animate-pulse" />
+      <span
+        className={`size-2 rounded-full ${paused ? 'bg-stone-500' : 'bg-red-500 animate-pulse'}`}
+      />
       REC {label}
     </span>
   )

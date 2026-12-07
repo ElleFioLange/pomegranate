@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { usePerformanceStore } from '@renderer/stores/usePerformanceStore'
+import type { RecordingOptions } from '../../../types/settings'
+import { openAudioDevice, watchSound } from './audioGate'
 
 /**
  * Recording > Start Recording / Stop Recording: a video of the performance window, as the
@@ -17,6 +19,8 @@ export type RecordingPhase =
   | 'starting'
   /** Recording */
   | 'recording'
+  /** Clip to Audio: paused (or not started yet) until there's sound */
+  | 'paused'
   /** Stopped; the save dialog is up */
   | 'saving'
 
@@ -52,7 +56,18 @@ type Session = {
   /** Recorded time before the current stretch, and when the current stretch began */
   recordedMs: number
   since: number | null
+  /** Clip to Audio is on */
+  clip: boolean
+  /** The audio device, while Clip to Audio listens to it */
+  device: MediaStream | null
+  /** Stops listening for sound */
+  unwatch: (() => void) | null
+  /** There's sound right now */
+  sounding: boolean
 }
+
+/** The Recording menu's options, kept up to date by the menu */
+let options: RecordingOptions = { clipToAudio: false }
 
 let current: Session | null = null
 
@@ -115,12 +130,78 @@ function message(error: unknown): string {
   return String(error)
 }
 
+/** Starts, pauses or resumes the recorder: it runs unless Clip to Audio is on and it's quiet */
+function apply(session: Session): void {
+  if (current !== session) return
+  const phase = useRecordingStore.getState().phase
+  if (phase === 'saving' || phase === 'idle') return
+  const { recorder } = session
+  const run = !session.clip || session.sounding
+  if (run) {
+    if (recorder.state === 'inactive') recorder.start(1000)
+    else if (recorder.state === 'paused') recorder.resume()
+    if (session.since === null) startClock(session)
+    setPhase('recording')
+  } else {
+    if (recorder.state === 'recording') recorder.pause()
+    stopClock(session)
+    setPhase('paused')
+  }
+}
+
+/** Starts or stops listening to the audio device, as Clip to Audio says */
+async function listen(session: Session): Promise<void> {
+  if (session.clip && !session.unwatch) {
+    session.device = await openAudioDevice()
+    if (current !== session || !session.clip) {
+      // Stopped or switched off while the device opened
+      session.device.getTracks().forEach((track) => track.stop())
+      session.device = null
+      return
+    }
+    session.sounding = false
+    session.unwatch = watchSound(session.device, (sounding) => {
+      session.sounding = sounding
+      apply(session)
+    })
+  } else if (!session.clip && session.unwatch) {
+    unlisten(session)
+  }
+}
+
+function unlisten(session: Session): void {
+  session.unwatch?.()
+  session.unwatch = null
+  session.device?.getTracks().forEach((track) => track.stop())
+  session.device = null
+  session.sounding = false
+}
+
+/** Recording > Clip to Audio, switched mid-recording */
+async function optionsChanged(next: RecordingOptions): Promise<void> {
+  options = next
+  const session = current
+  if (!session) return
+  session.clip = next.clipToAudio
+  try {
+    await listen(session)
+  } catch (error) {
+    session.clip = false
+    await window.api.recording.notice(
+      `Clip to Audio couldn't listen to the audio device, so the recording goes on without pausing. ${message(error)}`
+    )
+  }
+  apply(session)
+}
+
 /** Recording > Start Recording */
 export async function startRecording(): Promise<void> {
   if (useRecordingStore.getState().phase !== 'idle') return
   useRecordingStore.setState({ phase: 'starting', seconds: 0 })
   const tracks: MediaStreamTrack[] = []
+  let session: Session | null = null
   try {
+    options = await window.api.recording.options()
     tracks.push(await captureWindow())
 
     const format = FORMATS.find(({ mimeType }) => MediaRecorder.isTypeSupported(mimeType))
@@ -131,36 +212,46 @@ export async function startRecording(): Promise<void> {
       audioBitsPerSecond: 192_000
     })
 
-    const session: Session = {
+    const started: Session = {
       recorder,
       tracks,
       sent: Promise.resolve(),
       clock: setInterval(() => {
-        useRecordingStore.setState({ seconds: recordedSeconds(session) })
+        useRecordingStore.setState({ seconds: recordedSeconds(started) })
       }, 250),
       recordedMs: 0,
-      since: null
+      since: null,
+      clip: options.clipToAudio,
+      device: null,
+      unwatch: null,
+      sounding: false
     }
-    current = session
+    session = started
+    current = started
 
     recorder.ondataavailable = (event) => {
       if (event.data.size === 0) return
       const blob = event.data
-      session.sent = session.sent.then(async () =>
+      started.sent = started.sent.then(async () =>
         window.api.recording.chunk(await blob.arrayBuffer())
       )
     }
-    recorder.onerror = () => void fail(session, 'The recorder stopped with an error.')
+    recorder.onerror = () => void fail(started, 'The recorder stopped with an error.')
     // Closing the performance window ends the capture: stop and save what there is
     tracks[0].addEventListener('ended', () => void stopRecording())
 
+    await listen(started).catch((error) => {
+      throw new Error(`Clip to Audio couldn't listen to the audio device. ${message(error)}`)
+    })
     await window.api.recording.begin(format.extension)
-    recorder.start(1000)
-    startClock(session)
-    setPhase('recording')
+    setPhase('paused')
+    apply(started)
   } catch (error) {
     stopTracks(tracks)
-    if (current) clearInterval(current.clock)
+    if (session) {
+      clearInterval(session.clock)
+      unlisten(session)
+    }
     current = null
     setPhase('idle')
     await window.api.recording.failed(message(error))
@@ -171,6 +262,7 @@ async function fail(session: Session, text: string): Promise<void> {
   if (current !== session) return
   current = null
   clearInterval(session.clock)
+  unlisten(session)
   stopTracks(session.tracks)
   setPhase('idle')
   await window.api.recording.failed(text)
@@ -183,6 +275,7 @@ export async function stopRecording(): Promise<void> {
   setPhase('saving')
   stopClock(session)
   clearInterval(session.clock)
+  unlisten(session)
   useRecordingStore.setState({ seconds: recordedSeconds(session) })
   const { recorder } = session
   if (recorder.state !== 'inactive') {
@@ -205,8 +298,10 @@ export async function stopRecording(): Promise<void> {
 export function installRecording(): () => void {
   const unsubStart = window.api.recording.onStart(() => void startRecording())
   const unsubStop = window.api.recording.onStop(() => void stopRecording())
+  const unsubOptions = window.api.recording.onOptions((next) => void optionsChanged(next))
   return () => {
     unsubStart()
     unsubStop()
+    unsubOptions()
   }
 }
