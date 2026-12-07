@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
-import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
+import { LogEntry, PoiesisState, TextStyle } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
 import { inParent, LOG_SCALE, Point } from '../../logPlace'
 
@@ -22,15 +22,18 @@ type PoemLogProps = {
   instanceId: string
   /** The poem's text size here, px */
   poemSize: number
+  /** The text style to draw with, when not the layer's own (the preview mix's) */
+  textStyle?: TextStyle
   /** Where an entry's line started in the poem, in the log's parent's px; null for no slide */
   startOf: (entry: LogEntry, parent: HTMLElement) => Point | null
 }
 
 type Slide = { n: number; text: string; from: Point }
 
-export default function PoemLog({ instanceId, poemSize, startOf }: PoemLogProps) {
+export default function PoemLog({ instanceId, poemSize, startOf, textStyle: given }: PoemLogProps) {
   const instance = useSourcesStore().getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { log, textStyle } = instance.useStore()
+  const { log, textStyle: own } = instance.useStore()
+  const textStyle = given ?? own
   const logRef = useRef<HTMLDivElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
   const [slide, setSlide] = useState<Slide | null>(null)

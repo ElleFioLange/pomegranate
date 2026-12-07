@@ -233,7 +233,7 @@ Bodies take $1/${1:x} (CodeMirror snippet fields, one cursor only), $0, $CURSOR_
 $CURSOR_INDEX and $SELECTION. Off macOS, Window > Minimize has no Ctrl+M so it can't take the key.
 Page up/down, go to top/bottom and copy lines from keybindings.json are Mac-only (they collide off
 the Mac); there Ctrl+Alt+Shift+I/K moves lines, since move lines comes later in the file.
-Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
+Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer: in the preview mix while preview mode is on (the live mix is left alone), otherwise the live mix. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
 doesn't parse is left as is. After Prettier, `chains.ts` puts each command of a chain on its own line
@@ -394,6 +394,12 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter sends and Cmd+Shift+Enter cuts:
   `previewPatch()` and `runFocused()` in `utils/actions/run.ts` hand off to them, since the patch
   editor is hidden. The Mixer's "send to live" button sends; Shift-click cuts.
+  The text settings in Controls (a patch's code text, Poiesis's text style) are the preview mix's
+  too while it's on: `usePreviewStore.text` by instance id, cleared on opening, set by both
+  Controls panels and drawn on the preview stage (`useShownText` in `stores/previewText.ts`, used
+  by the Hydra Workspace, Poiesis's TextOverlay and PoemLog). Sending passes `textTween()` to
+  `fadeLiveTo` as its `also` step: fonts, alignment and the background switch at the start,
+  sizes and positions interpolate over the fade, and a cut lands at once.
 - **Stage** (`components/PreviewStage.tsx`) - Replaces the Workspace body while active. Lays out
   at the performance window's size (1920×1080 when closed), CSS-scaled to fit; composites into a
   canvas at displayed resolution and overlays editors with `environment="preview"`.
@@ -553,7 +559,7 @@ indent keys never see them) and pause while the close confirmation is open. From
 
 ### Sessions (`.pom`, `src/renderer/src/stores/useSessionStore.ts`)
 
-File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; Poiesis stays;
+File menu: New Layer (Cmd+N, same as the + tab), Close Layer (Cmd+W, `closeFocused`; with the performance window focused it closes that window instead; Poiesis stays;
 like a tab's ×, it asks first: `useConfirmCloseStore.request` → `components/ConfirmClose.tsx`, where
 Close has focus, Enter answers with the focused button and Escape or a click outside keeps the
 patch; session loading still closes layers directly with `unloadSource`), Toggle File Browser (Cmd+O), Save Patch (Cmd+S) and Save Patch As (Cmd+Shift+S) for the focused Hydra layer (`utils/actions/savePatch.ts`, `patch:save` IPC; a patch with no file yet asks where), Open Session (Cmd+Alt+O), Save Session (Cmd+Alt+S), Save Session As (Cmd+Alt+Shift+S). A `.pom` file

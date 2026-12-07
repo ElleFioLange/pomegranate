@@ -77,7 +77,7 @@ type LayerGroupProps = {
   /** Extra overlays (e.g. Poiesis's config): channel name, overlay id and params */
   extras?: { channel: string; id: string; params: Partial<MixerParams> }[]
   updateParams: GraphicsState['updateParams']
-  /** Show Cmd+G / Cmd+E on the channels (live mix only: the keys act on it) */
+  /** Show Cmd+G / Cmd+E on the channels (the mix they act on: preview while it is on, else live) */
   shortcuts?: boolean
   /** Reordering is armed from the grip only; omitted for layers that don't move */
   drag?: {
@@ -169,7 +169,7 @@ type MixerSectionsProps = Pick<
   GraphicsState,
   'editors' | 'graphics' | 'editorsOrder' | 'graphicsOrder' | 'updateParams' | 'reorderSource'
 > & {
-  /** The live mix: show the keys that act on it */
+  /** The mix Cmd+G / Cmd+E act on: show their keys */
   shortcuts?: boolean
 }
 
@@ -356,7 +356,7 @@ export default function Mixer() {
               </button>
             </div>
             <Presets mix={preview} onRecall={preview.applyMix} />
-            <MixerSections key="preview" {...preview} />
+            <MixerSections key="preview" {...preview} shortcuts />
           </>
         ) : (
           <>

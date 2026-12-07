@@ -4,6 +4,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
 import PoemLog from './PoemLog'
+import { useShownText } from '@renderer/stores/previewText'
 import { inParent, Point } from '../../logPlace'
 
 type TextOverlayProps = {
@@ -12,13 +13,15 @@ type TextOverlayProps = {
 }
 
 /** The poem as plain text over the program, with the log of lines that ran in the top right. */
-export default function TextOverlay({ instanceId }: TextOverlayProps) {
+export default function TextOverlay({ instanceId, environment }: TextOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, scrollPercentage, textStyle } = instance.useStore()
+  const { poiesis, scrollPercentage, textStyle: liveStyle } = instance.useStore()
+  // The preview stage draws the preview mix's text style (see previewText.ts)
+  const textStyle = useShownText(instanceId, liveStyle, environment)
 
   // Handle scroll updates
   useEffect(() => {
@@ -74,7 +77,12 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
           ))}
         </span>
       </div>
-      <PoemLog instanceId={instanceId} poemSize={textStyle.fontSize} startOf={startOf} />
+      <PoemLog
+        instanceId={instanceId}
+        poemSize={textStyle.fontSize}
+        startOf={startOf}
+        textStyle={textStyle}
+      />
     </div>
   )
 }

@@ -161,10 +161,13 @@ function App(): React.JSX.Element {
     // The close button leaves the full preview; closing or quitting asks about unsaved patches
     const unsubClose = window.api.appClose.onRequested((request) => void requestClose(request))
 
-    // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer
+    // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer (in the
+    // preview mix while preview mode is on, leaving the live mix alone)
     const unsubMixerToggle = window.api.actions.onToggleMixerChannel((channel) => {
       const { focused } = useSourcesStore.getState()
-      const { updateParams, [channel]: params } = useGraphicsStore.getState()
+      const preview = usePreviewStore.getState()
+      const mix = preview.active ? preview : useGraphicsStore.getState()
+      const { updateParams, [channel]: params } = mix
       const current = focused ? params[focused] : undefined
       if (focused && current) updateParams(focused, channel, { enabled: !current.enabled })
     })

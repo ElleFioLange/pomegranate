@@ -44,7 +44,7 @@ interface MixerPresetsState {
   deletePreset: (id: string) => void
   setFadeSeconds: (fadeSeconds: number) => void
   /** Crossfades the live mix to `target` over `seconds` (the fade setting unless given; 0 cuts) */
-  fadeLiveTo: (target: MixSnapshot, seconds?: number) => void
+  fadeLiveTo: (target: MixSnapshot, seconds?: number, also?: (t: number) => void) => void
 }
 
 export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
@@ -70,7 +70,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
 
   // Blend modes, order, and newly enabled layers switch at the start; alpha fades (a layer being
   // disabled fades to 0 and is disabled at the end).
-  fadeLiveTo: (target, seconds = get().fadeSeconds) => {
+  fadeLiveTo: (target, seconds = get().fadeSeconds, also) => {
     get().cancelFade()
     const live = useGraphicsStore.getState()
 
@@ -94,6 +94,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
     setOrder('editors', mergeOrder(target.editorsOrder, editorsOrder))
 
     const finish = () => {
+      also?.(1)
       fades.forEach(({ id, type, end }) =>
         updateLive(id, type, { alpha: end.alpha, enabled: end.enabled })
       )
@@ -110,6 +111,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
     const step = () => {
       const t = Math.min(1, (performance.now() - start) / duration)
       if (t >= 1) return finish()
+      also?.(t)
       fades.forEach(({ id, type, from, to }) =>
         updateLive(id, type, { alpha: from + (to - from) * t })
       )
