@@ -418,7 +418,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `components/PresetName.tsx`) and adds the current mixer's mix. Shift+click deletes after a confirm
   (`askToDelete()`, `deleting`, `components/PresetDelete.tsx`) and Alt/Option+click overwrites;
   while either key is held (`utils/useModifiers.ts`) the hovered preset shows it: a dashed red
-  border, ✕ and struck through for delete, amber for overwrite. Cmd+Shift+1–9
+  border, ✕ and struck through for delete, amber for overwrite. Cmd+Alt+1–9 (Cmd+Option on a Mac)
   (`utils/actions/patchKeys.ts`) recall the nth preset as a click does: a fade on live, straight
   into the preview mix in preview mode. The live mixer recalls with
   `fadeLiveTo()` (alpha crossfade over `fadeSeconds`, ticked on the performance window's rAF when
