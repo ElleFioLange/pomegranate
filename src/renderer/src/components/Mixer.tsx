@@ -313,7 +313,7 @@ function Presets({ mix, onRecall, preview = false }: PresetsProps) {
             key={preset.id}
             className={
               shift
-                ? 'hover:bg-rose-900 hover:border-rose-500 hover:text-rose-100 hover:line-through'
+                ? 'hover:bg-stone-950 hover:border-dashed hover:border-red-500 hover:text-red-400 hover:line-through hover:before:content-["✕"] hover:before:mr-1 hover:before:inline-block'
                 : alt
                   ? 'hover:bg-amber-900 hover:border-amber-500 hover:text-amber-100'
                   : ''
