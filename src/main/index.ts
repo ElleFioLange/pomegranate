@@ -93,7 +93,9 @@ function createMenu(): void {
           label: 'Save Session As...',
           accelerator: 'CmdOrCtrl+Alt+Shift+S',
           click: () => mainWindowRef?.webContents.send('session:menu', 'saveAs')
-        }
+        },
+        // Off the Mac, Quit lives here (the Mac's is in the app menu)
+        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
       ]
     },
 
@@ -300,7 +302,8 @@ function createWindow(): void {
     width: 900,
     height: 670,
     show: false,
-    autoHideMenuBar: true,
+    // The menu bar shows on Windows and Linux too (on the Mac it's the system's)
+    autoHideMenuBar: false,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -339,6 +342,8 @@ function createWindow(): void {
           height: 1080,
           backgroundColor: '#000000',
           title: 'Performance',
+          // No menu bar over the visuals on Windows and Linux; its shortcuts still work there
+          autoHideMenuBar: true,
           webPreferences: {
             preload: join(__dirname, '../preload/index.js'),
             sandbox: false,
@@ -357,6 +362,7 @@ function createWindow(): void {
   // The performance window is the only child window allowed above
   mainWindow.webContents.on('did-create-window', (win) => {
     performanceWindowRef = win
+    win.setMenuBarVisibility(false)
     win.on('closed', () => {
       if (performanceWindowRef === win) performanceWindowRef = null
     })

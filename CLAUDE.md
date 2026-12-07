@@ -150,7 +150,7 @@ on `main` for it.
 
 ### Electron Process Architecture
 
-1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, IPC handlers
+1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, IPC handlers. The menu bar shows on the main window on every platform (Windows and Linux too, with Quit at the end of File); the performance window hides it
 2. **Preload Script** (`src/preload/index.ts`) - Exposes APIs to renderer via `contextBridge`
 3. **Renderer Process** (`src/renderer/`) - React UI with Zustand state management
 
