@@ -6,9 +6,6 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '../../../store'
 import { fontStack } from '@renderer/utils/fonts'
-import { AudioManager } from '@renderer/sources/poiesis/audio/AudioManager'
-import { chosenAudifyDevice } from '@renderer/sources/poiesis/audio/devices'
-import { KeywordShaderManager } from '@renderer/sources/poiesis/lib/KeywordShaderManager'
 import { editorRegistry, registerHomeEditor } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
@@ -27,8 +24,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, setAudioManager, setShaderManager, textStyle } =
-    instance.useStore()
+  const { poiesis, setPoiesis, setScrollPercentage, textStyle } = instance.useStore()
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -161,48 +157,6 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
       setScrollPercentage(scrollPercentage)
     }
   }
-
-  // Initialize audio keyword shader system
-  useEffect(() => {
-    if (environment === 'performance') {
-      let audioManager: AudioManager | null = null
-      let shaderManager: KeywordShaderManager | null = null
-
-      async function initializeSystems() {
-        // Initialize audio system
-        try {
-          // The microphone chosen in the Devices panel
-          const deviceId = await chosenAudifyDevice()
-
-          audioManager = new AudioManager()
-          await audioManager.initialize(deviceId)
-          setAudioManager(audioManager)
-          console.log('Audio system initialized')
-        } catch (err) {
-          console.error('Failed to initialize audio:', err)
-          console.warn('Continuing without audio - shaders will receive zero values')
-        }
-
-        // Initialize shader manager (depends on audio)
-        if (audioManager) {
-          shaderManager = new KeywordShaderManager(audioManager)
-          shaderManager.startRenderLoop()
-          setShaderManager(shaderManager)
-          console.log('Shader manager initialized')
-        } else {
-          console.warn('Shader manager not initialized due to audio failure')
-        }
-      }
-
-      initializeSystems()
-
-      // Cleanup on unmount
-      return () => {
-        setAudioManager(null)
-        setShaderManager(null)
-      }
-    } else return () => {}
-  }, [environment, setAudioManager, setShaderManager])
 
   if (environment === 'main')
     return (

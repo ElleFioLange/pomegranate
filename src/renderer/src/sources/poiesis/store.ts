@@ -1,11 +1,9 @@
-import { AudioManager } from '@renderer/sources/poiesis/audio/AudioManager'
 import parseConfig from '@renderer/sources/poiesis/lib/parseConfig'
 import jsyaml from 'js-yaml'
 import { ConfigFlags, ConfigurationJSON } from '@renderer/sources/poiesis/lib/config'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
 import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
-import { KeywordShaderManager } from './lib/KeywordShaderManager'
 // import { useHydraStore } from './useHydraStore'
 // import parseInput, { ParseAbletonResult } from '@renderer/sources/poiesis/lib/keyRegex'
 
@@ -35,13 +33,9 @@ export interface PoiesisState extends SourceState {
   triggerAnimationFlag: boolean
   lastRunValue: string
   scrollPercentage: number
-  audioManager: AudioManager | null
-  shaderManager: KeywordShaderManager | null
   setPoiesis: (input: string) => void
   setTriggerAnimationFlag: (triggerAnimationFlag: boolean) => void
   setScrollPercentage: (scrollPercentage: number) => void
-  setAudioManager: (audioManager: AudioManager | null) => void
-  setShaderManager: (shaderManager: KeywordShaderManager | null) => void
 
   // Text style
   textStyle: TextStyle
@@ -83,18 +77,12 @@ export const createPoiesisStore = (instanceId: string) => {
     triggerAnimationFlag: false,
     lastRunValue: '',
     scrollPercentage: 0,
-    audioManager: null,
-    shaderManager: null,
 
     setPoiesis: (poiesis) => set({ poiesis }),
 
     setTriggerAnimationFlag: (triggerAnimationFlag) => set({ triggerAnimationFlag }),
 
     setScrollPercentage: (scrollPercentage) => set({ scrollPercentage }),
-
-    setAudioManager: (audioManager) => set({ audioManager }),
-
-    setShaderManager: (shaderManager) => set({ shaderManager }),
 
     // Text style
     textStyle: DEFAULT_TEXT_STYLE,

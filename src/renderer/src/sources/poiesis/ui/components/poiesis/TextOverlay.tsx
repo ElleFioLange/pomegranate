@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { keyRegex } from '@renderer/sources/poiesis/lib/keyRegex'
-import KeywordRenderer from './KeywordRenderer'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { PoiesisState } from '@renderer/sources/poiesis/store'
@@ -11,12 +10,12 @@ type TextOverlayProps = {
   environment: 'performance' | 'preview'
 }
 
-export default function TextOverlay({ instanceId, environment }: TextOverlayProps) {
+export default function TextOverlay({ instanceId }: TextOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, parsedConfig, scrollPercentage, shaderManager, textStyle } = instance.useStore()
+  const { poiesis, parsedConfig, scrollPercentage, textStyle } = instance.useStore()
 
   // Handle scroll updates
   useEffect(() => {
@@ -85,27 +84,11 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
         elements.push(<span key={`text-${index}`}>{poiesis.slice(marker, start)}</span>)
       }
 
-      // Add keyword renderer or plain keyword
-      // Keyword shaders are registered by keyword name on the shared shader manager, so the
-      // preview renders plain keywords to avoid clobbering the performance window's shaders.
-      const keywordConfig = parsedConfig[key]
-      if (keywordConfig.audio_reactivity && environment === 'performance') {
-        elements.push(
-          <KeywordRenderer
-            key={`keyword-${key}-${index}`}
-            keyword={key}
-            text={match}
-            audioConfig={keywordConfig.audio_reactivity}
-            shaderManager={shaderManager}
-          />
-        )
-      } else {
-        elements.push(
-          <span key={`keyword-${key}-${index}`} id={key} className="keyword">
-            {match}
-          </span>
-        )
-      }
+      elements.push(
+        <span key={`keyword-${key}-${index}`} id={key} className="keyword">
+          {match}
+        </span>
+      )
 
       marker = end
     })

@@ -78,9 +78,9 @@ on `main` for it.
   by `dt * speed`, so frame rate is unchanged). `process.ts` re-applies it after each eval, so the
   Controls slider (0–2×) overrides any `speed = ...` in a patch.
 - **poiesis** (`sources/poiesis/`, optional) - The poetic text layer: typed text whose
-  config keywords (YAML) trigger audio-reactive shader effects on the text. Includes its config
-  editor and `AudioManager` (up to 16 channels from one input device via audify in the main
-  process; the default input unless one is chosen). It is on by
+  config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. The
+  old audio-reactive keyword shaders are gone; the audify capture IPC in main/preload is now
+  unused. It is on by
   default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
   imported. There is no Settings window (Cmd+, was removed). Its config schema still accepts the old `ableton:` keys so
@@ -341,8 +341,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   `usePreviewStore.applyMix()` and never touches live; `sendToLive()` uses `fadeLiveTo()` too.
   `snapshotMix` and `mergeOrder` live here and are reused by the preview store.
 - **`environment: 'preview'`** - Workspaces rendered in the preview must be side-effect free.
-  Poiesis renders `TextOverlay` without keyword shaders (they're keyed by keyword on the shared
-  shader manager) and skips audio/shader init; Hydra applies `performanceText` as in performance.
+  Poiesis renders `TextOverlay` (plain text); Hydra applies `performanceText` as in performance.
 
 ## UI Layout
 
@@ -411,8 +410,6 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   audio (it patches `Hydra.prototype._initAudio` to remember each instance), stops camera streams
   that followed the old choice, and re-runs each layer's `evaluatedShader` (the patch as last run,
   set by `evaluateShader` in `process.ts`), never unrun edits; a showing patch preview is redone.
-  Poiesis (`sources/poiesis/audio/devices.ts`) matches the mic to an audify device by name and
-  calls `AudioManager.switchDevice`.
 - **Stage.tsx** - Scaled replica of the performance window for a compositor + editor overlays;
   used by `PreviewStage` and `ProgramMonitor`
 - **FileSystem.tsx** - File browser overlaid on the focused Hydra patch or Poiesis, with a transparent

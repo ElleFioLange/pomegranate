@@ -11,8 +11,6 @@ import Controls from './ui/Controls'
 import { createPoiesisStore, PoiesisState } from './store'
 import cleanup from './cleanup'
 import { serialize, restore } from './session'
-// Follows the Devices panel's microphone
-import './audio/devices'
 // Switching to Poiesis lands in the text, or the config browser if there's no config
 import './focus'
 
