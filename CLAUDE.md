@@ -380,8 +380,8 @@ Preview Mode below, which edits a second mix.
 
 ## Preview Mode
 
-App-level preview of the performance window with its own mix, toggled by the **preview** button on
-the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle` IPC →
+App-level preview of the performance window with its own mix, toggled by the **preview** button
+beside the MIXER label or **Cmd+Alt+P** (Window menu → `preview:toggle` IPC →
 `window.api.actions.onTogglePreview` → `usePreviewStore.toggle()` in `App.tsx`).
 
 - **Store** (`stores/usePreviewStore.ts`) - Global store with its own `Compositor` instance and a
@@ -391,7 +391,7 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   params and canvases come from `compositorRef.getSource(id).canvas`. Opening preview mode
   (`toggle()`) starts the preview mix from the live mix (via `applyMix()`). `fadeToLive()`
   crossfades the live mix to the preview mix over the fade setting, `cutToLive()` switches it at
-  once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter sends and Cmd+Shift+Enter cuts:
+  once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter cuts and Cmd+Shift+Enter fades:
   `previewPatch()` and `runFocused()` in `utils/actions/run.ts` hand off to them, since the patch
   editor is hidden. The Mixer's "send to live" button sends; Shift-click cuts.
   The text settings in Controls (a patch's code text, Poiesis's text style) are the preview mix's
@@ -482,7 +482,7 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
 - **Workspace.tsx** - Focused layer's Workspace + Renderer; layer tabs (double-click to rename) and
   `+` to add a Hydra layer. Only this header shows layer tabs. Behind the Poiesis editor it shows
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
-- **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle;
+- **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle (beside the MIXER label);
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: its outputs, two across) beside the other Hydra
   layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance

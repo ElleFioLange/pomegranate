@@ -353,7 +353,7 @@ export default function Mixer() {
     <div className="flex flex-col h-full">
       <Header title="MIXER">
         <button
-          className={`ml-auto h-5 shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
+          className={`h-5 shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
           onClick={preview.toggle}
           {...hint('Preview mode: rehearse a second mix', SHORTCUTS.previewMode)}
         >
