@@ -273,7 +273,7 @@ type PresetsProps = {
 
 // Shared preset list; the live mixer recalls with a crossfade, the preview mixer instantly
 function Presets({ mix, onRecall, preview = false }: PresetsProps) {
-  const { presets, fadeSeconds, fading, askToSave, overwritePreset, askToDelete, setFadeSeconds } =
+  const { presets, fadeSeconds, fading, askToSave, overwritePreset, deletePreset, setFadeSeconds } =
     useMixerPresetsStore()
   // Holding Shift turns a click into delete, Alt (Option) into overwrite: the hovered preset shows it
   const { shift, alt } = useModifiers()
@@ -320,14 +320,14 @@ function Presets({ mix, onRecall, preview = false }: PresetsProps) {
             }
             onClick={(e) =>
               e.shiftKey
-                ? askToDelete(preset.id)
+                ? deletePreset(preset.id)
                 : e.altKey
                   ? overwritePreset(preset.id, mix)
                   : onRecall(preset)
             }
             {...hint(
               shift
-                ? 'Delete this preset (asks first)'
+                ? 'Delete this preset'
                 : alt
                   ? 'Overwrite this preset with the current mix'
                   : `${preview ? 'Load it into the preview mix' : 'Fade the live mix to it'}; Shift+click deletes it, ${ALT}+click overwrites it`,

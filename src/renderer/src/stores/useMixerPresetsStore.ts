@@ -50,10 +50,6 @@ interface MixerPresetsState {
   cancelSave: () => void
   overwritePreset: (id: string, mix: MixSnapshot) => void
   deletePreset: (id: string) => void
-  /** The preset waiting for "Delete it?" (Shift+click) */
-  deleting: string | null
-  askToDelete: (id: string) => void
-  cancelDelete: () => void
   setFadeSeconds: (fadeSeconds: number) => void
   /** Crossfades the live mix to `target` over `seconds` (the fade setting unless given; 0 cuts) */
   fadeLiveTo: (target: MixSnapshot, seconds?: number, also?: (t: number) => void) => void
@@ -83,12 +79,7 @@ export const useMixerPresetsStore = create<MixerPresetsState>((set, get) => ({
       presets: presets.map((p) => (p.id === id ? { ...p, ...snapshotMix(mix) } : p))
     })),
 
-  deletePreset: (id) =>
-    set(({ presets }) => ({ presets: presets.filter((p) => p.id !== id), deleting: null })),
-
-  deleting: null,
-  askToDelete: (deleting) => set({ deleting }),
-  cancelDelete: () => set({ deleting: null }),
+  deletePreset: (id) => set(({ presets }) => ({ presets: presets.filter((p) => p.id !== id) })),
 
   setFadeSeconds: (fadeSeconds) => set({ fadeSeconds }),
 
