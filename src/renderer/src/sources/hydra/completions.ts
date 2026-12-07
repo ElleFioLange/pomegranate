@@ -19,8 +19,8 @@ import {
   snippetPicking
 } from './snippets'
 
-type HydraInput = { name: string; default?: unknown }
-type HydraFunction = { name: string; type: string; inputs: HydraInput[] }
+export type HydraInput = { name: string; default?: unknown }
+export type HydraFunction = { name: string; type: string; inputs: HydraInput[] }
 
 const KIND: Record<string, string> = {
   src: 'source',
@@ -30,7 +30,7 @@ const KIND: Record<string, string> = {
   combineCoord: 'modulate'
 }
 
-const signature = (inputs: HydraInput[]): string =>
+export const signature = (inputs: HydraInput[]): string =>
   `(${inputs
     .map(({ name, default: value }) =>
       value === undefined || typeof value === 'object' ? name : `${name} = ${value}`

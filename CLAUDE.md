@@ -486,7 +486,13 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
 - **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): the **docs** button at the right end of
   the Mixer header (`DocsButton`, also in the docs' own header, same spot) covers the whole right
-  sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`)
+  sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`). Two
+  sections, **hydra** (`docs/hydraDocs.ts`: Hydra's function list from `glsl-functions.js` for
+  names, kinds and defaults, with our own words and examples, plus outputs, sources, audio and
+  globals) and **pomegranate** (`docs/pomegranateDocs.ts`, keys from `SHORTCUTS`; keep it in step
+  when features change). The search (`docs/search.ts`) matches every word in any order across
+  both, names first, and says how many the other section has. Escape clears it, then closes. The
+  docs carry `data-keeps-focus`, so `editorFocus` lets clicks there keep the focus (text selects)
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: its outputs, two across) beside the other Hydra
   layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it). Hovering any other tile shows it in the program monitor under its name

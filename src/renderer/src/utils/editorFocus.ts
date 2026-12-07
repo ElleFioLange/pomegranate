@@ -20,6 +20,8 @@ function takesInput(element: EventTarget | null): boolean {
   if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true
   if (element instanceof HTMLInputElement) return TEXT_INPUTS.has(element.type)
   if (element.closest('[data-snippets-editor] .cm-editor')) return true
+  // The docs keep the focus so their text can be selected and copied
+  if (element.closest('[data-keeps-focus]')) return true
   // Only the layer's own editor: the read-only copies in the monitors and preview don't count
   const editor = element.closest('.cm-editor')
   if (editor) return editor === currentEditor()?.dom
