@@ -235,7 +235,8 @@ Page up/down, go to top/bottom and copy lines from keybindings.json are Mac-only
 the Mac); there Ctrl+Alt+Shift+I/K moves lines, since move lines comes later in the file.
 Cmd+G and Cmd+E (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer: in the preview mix while preview mode is on (the live mix is left alone), otherwise the live mix. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. The Poiesis layer has no graphics channel, so Cmd+G does nothing on it.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
-columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu). Code that
+columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu), keeping the
+cursor's line (or, off screen, the top line) at the same height (`screenAnchor`). Code that
 doesn't parse is left as is. After Prettier, `chains.ts` puts each command of a chain on its own line
 (a statement's chain that starts with a call, `osc(…)`, anywhere in the patch; chains passed as
 arguments and calls on a name like `a.show()` stay as Prettier prints them). The Hydra editor has no find and replace.

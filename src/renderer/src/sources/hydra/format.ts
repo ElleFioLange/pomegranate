@@ -1,5 +1,6 @@
 import { formatWithCursor, format } from 'prettier/standalone'
 import type { Options } from 'prettier'
+import { EditorView } from '@codemirror/view'
 import babel from 'prettier/plugins/babel'
 import estree from 'prettier/plugins/estree'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
@@ -74,8 +75,23 @@ export async function syntaxError(
 }
 
 /**
+ * The position to keep at the same height through a format, and how far below the editor's top
+ * edge it shows: the cursor when it's on screen, otherwise the start of the top line showing.
+ */
+function screenAnchor(view: EditorView, head: number): { pos: number; offset: number } {
+  const box = view.scrollDOM.getBoundingClientRect()
+  const cursor = view.coordsAtPos(head)
+  if (cursor && cursor.top >= box.top && cursor.bottom <= box.bottom) {
+    const line = view.lineBlockAt(head)
+    return { pos: head, offset: Math.max(0, line.top + view.documentTop - box.top) }
+  }
+  const top = view.lineBlockAtHeight(box.top - view.documentTop)
+  return { pos: top.from, offset: Math.max(0, top.top + view.documentTop - box.top) }
+}
+
+/**
  * Formats a Hydra layer's patch in place. In its open editor the change is one undoable step and
- * the cursor stays on the same code; otherwise the layer's stored text is replaced. Code with a
+ * the cursor stays on the same code, at the same height on screen; otherwise the layer's stored text is replaced. Code with a
  * syntax error is left alone.
  */
 export async function formatLayer(instanceId: string): Promise<void> {
@@ -87,12 +103,23 @@ export async function formatLayer(instanceId: string): Promise<void> {
   const view = editorView(instanceId)
   if (view) {
     const before = view.state.doc.toString()
-    const result = await formatCode(before, view.state.selection.main.head)
+    const head = view.state.selection.main.head
+    // What stays put on screen: the cursor's line if it shows, else the top line showing
+    const anchor = screenAnchor(view, head)
+    const result = await formatCode(before, head)
+    const moved = anchor.pos === head ? result : await formatCode(before, anchor.pos)
     // Skip if it didn't parse, changed nothing, or was edited while formatting
-    if (!result || result.formatted === before || view.state.doc.toString() !== before) return
+    if (!result || !moved || result.formatted === before || view.state.doc.toString() !== before)
+      return
+    const length = result.formatted.length
     view.dispatch({
       changes: { from: 0, to: before.length, insert: result.formatted },
-      selection: { anchor: Math.min(result.cursorOffset, result.formatted.length) },
+      selection: { anchor: Math.min(result.cursorOffset, length) },
+      // Replacing the whole text would scroll to the top; keep that line where it was instead
+      effects: EditorView.scrollIntoView(Math.min(moved.cursorOffset, length), {
+        y: 'start',
+        yMargin: anchor.offset
+      }),
       userEvent: 'input.format'
     })
     return
