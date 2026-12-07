@@ -49,6 +49,7 @@ export function PerformanceWindow() {
     win.document.body.style.backgroundColor = '#000'
     win.document.body.style.width = '100vw'
     win.document.body.style.height = '100vh'
+    win.document.body.style.cursor = 'none'
 
     // Copy stylesheets from parent window to child window
     Array.from(document.styleSheets).forEach((stylesheet) => {

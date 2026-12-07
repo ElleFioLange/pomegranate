@@ -70,7 +70,7 @@ export function PatchBrowser({ instance }: { instance: ActiveSource<HydraState> 
       instanceId={instance.instanceId}
       useFolder={useWorkingDirectoryStore}
       currentPath={currentPath}
-      noun="patch"
+      noun="patches"
       extensions=".js"
       open={openPatchFile}
       openElsewhere={openPatchFromAnywhere}
@@ -87,7 +87,7 @@ export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisStat
       instanceId={instance.instanceId}
       useFolder={useConfigDirectoryStore}
       currentPath={currentPath}
-      noun="config"
+      noun="configs"
       extensions=".mjs"
       open={(path) => openConfigFile(instance, path)}
       openElsewhere={() => openConfigFromAnywhere(instance)}
@@ -351,7 +351,7 @@ function FileBrowser({
             setPicked(null)
           }}
           onKeyDown={onSearchKey}
-          placeholder={`Search ${noun}s`}
+          placeholder={`Search ${noun}`}
           aria-label="Search files"
           spellCheck={false}
           className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-highlight outline-none text-stone-100 placeholder:text-stone-500`}

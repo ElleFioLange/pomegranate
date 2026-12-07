@@ -141,7 +141,7 @@ export default function Workspace() {
 
               {/* Renderer layers (no interaction) */}
               {focusedSurface && focused && focusedSurface.Renderer ? (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none [container-type:size]">
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none @container-[size]">
                   <div className="w-[min(100cqw,calc(100cqh*var(--aspect)))] aspect-(--aspect) bg-black">
                     <focusedSurface.Renderer instanceId={focused} />
                   </div>
