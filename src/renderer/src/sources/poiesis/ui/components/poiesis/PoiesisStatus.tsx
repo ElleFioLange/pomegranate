@@ -23,7 +23,9 @@ export default function PoiesisStatus({ instanceId }: { instanceId: string }) {
       role="status"
       aria-label={
         lineError
-          ? `Line ${lineError.at.line}: ${lineError.message}`
+          ? lineError.at
+            ? `Line ${lineError.at.line}: ${lineError.message}`
+            : lineError.message
           : busActive
             ? 'A line is running'
             : 'The program is clear'

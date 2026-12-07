@@ -78,35 +78,55 @@ on `main` for it.
   by `dt * speed`, so frame rate is unchanged). `process.ts` re-applies it after each eval, so the
   Controls slider (0–2×) overrides any `speed = ...` in a patch.
 - **poiesis** (`sources/poiesis/`, optional) - The poetic text layer: typed text whose
-  config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. The
-  old audio-reactive keyword shaders are gone; the audify capture IPC in main/preload is now
-  unused. It is on by
+  config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. For sound,
+  keywords use Hydra's `a.fft`; the old audio-reactive shaders and audio capture are gone. It is on by
   default; set
   `VITE_POMEGRANATE_POIESIS=false` to build/run without it (`sources/flags.ts`). When off, it is never
-  imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is YAML, one
-  keyword per entry: `name: { args: { a: default }, hydra: .chain(a) }`, or `name: code` with no
-  arguments. The Hydra code starts with a dot: every keyword works on the picture coming in
-  (no keywords that are only sources). Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
+  imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is a
+  JavaScript module (`.mjs`, so configs don't list among the `.js` patches; the config editor is a
+  JS editor): every exported function is a keyword, `export function drift(amount = 0.1) { return
+  self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
+  keyword's arguments with their defaults. `self` is the picture it works on (the program output
+  as the keywords before it left it), made afresh each time it's read; `program` is the bare
+  program; `clear`, `program`, `self` and `__` names are built in. `readKeywords` checks it with
+  the lezer JS parser (no imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or
+  `synth`: the poem has one output), drops the `export`s, rewrites `self` to `__self()` and
+  `program` to `src(s0)`, and wraps it as `const __kw = (() => { … })()`, which shadows the
+  outputs and wraps each export to take its input (a function making the incoming chain, since
+  Hydra chains are mutable) and check that it returns a chain. Non-exported functions are
+  helpers, and keywords call each other directly (on the same `self`).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
-  The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and
-  starts a new one, **Shift+Enter** is a plain newline, **Cmd+Enter** runs the line in place
-  (Cmd+Shift+Enter and the run button go through `process.ts`, which runs the cursor line too).
-  `runLine.ts` compiles the line (`lib/compile.ts`, `compileLine`) and runs it on the master bus,
-  replacing what was there. Every `name(...)` on the line chains in order from the program;
-  words around them are poetry and a line with no keywords changes nothing. Inside a keyword's
+  The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
+  if it ran, takes it out of the poem (the next line moves up; an empty line just gets a newline),
+  **Shift+Enter** is a plain newline (Cmd+Shift+Enter and the run button go through
+  `process.ts`, which enters the cursor line the same way, `enterLine`).
+  Every line that runs goes into the store's `log` (`logLine`, `clearLog`, `LOG_LIMIT`; entry `n`
+  comes from `logCount`, which only counts up; saved in sessions as its texts). `PoemLog` shows the
+  last lines top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`),
+  in the main editor and inside `TextOverlay`, so the mixer's text channel fades and blends it
+  with the poem. A new entry slides in from where its line was: the main editor passes the
+  line's screen position (`lineStart`) through `runLine` on the entry, and `TextOverlay` keeps
+  each line's position from its last render (`data-line` spans).
+  The log is the bus's chain: `runLine.ts` compiles the log's lines plus the new one
+  (`lib/compile.ts`, `compilePoem`) and runs them on the master bus as one chain, so lines don't
+  replace each other and a stanza builds up a line at a time. Every `name(...)` chains in order
+  from the program, line after line; words around them are poetry and a line with no keywords
+  leaves the chain as it was (but is still logged). Inside a keyword's
   brackets is Hydra code with commas between arguments: keywords there work on the program
   (`veil(drift())`) or on what they're chained to (`veil(osc(10).spin())`), `program` is the
   incoming picture, and an open Hydra layer's name (`veil(tides)`, `veil("Layer 1")`) brings in
-  that layer's canvas as s1–s3 (`MAX_LAYERS`). `clear()` resets the chain; a line of only
-  `clear()` clears the bus. The code defines each keyword used as
-  `__kw.name = (__in, a = default) => __in.chain(a)`. Mistakes (unknown keyword, unclosed
-  bracket, more than three layers, or Hydra throwing) keep the bus as it was and set `lineError`,
-  marked in red with `hydraErrorMarks`; the line that's running gets a rose left mark
-  (`liveLine`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
-  error message. Session restore clears the bus. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
-  `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the audio and
-  config IPC in main/preload.
+  that layer's canvas as s1–s3 (`MAX_LAYERS`, across the whole log). A keyword call compiles to
+  `__kw.name(() => input, args)`. `clear()` is built in and
+  can't be a config keyword: it empties the log and starts the chain over from the bare program
+  (`lineKind`). A line of only `clear()` leaves the log empty and the bus clear; a line with
+  poetry too starts the new log, keeping only the keywords after its `clear()`. Mistakes (unknown keyword, unclosed
+  bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
+  set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
+  config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
+  error message. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
+  `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
+  main/preload.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
   `fontSize`, `align`,
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
@@ -130,7 +150,7 @@ on `main` for it.
 
 ### Electron Process Architecture
 
-1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, audio capture, IPC handlers
+1. **Main Process** (`src/main/index.ts`) - App lifecycle, menus, file dialogs, settings, IPC handlers
 2. **Preload Script** (`src/preload/index.ts`) - Exposes APIs to renderer via `contextBridge`
 3. **Renderer Process** (`src/renderer/`) - React UI with Zustand state management
 
@@ -172,6 +192,7 @@ type SourceDefinition<StoreType> = {
   }
   init: (instanceId: string) => UseStore<StoreType> // create store, register canvas/editor with the compositor
   process: (instanceId: string) => void | Promise<void> // called for every active source on Run
+  runAll?: (instanceId: string) => void | Promise<void> // Run All Layers and session open use this instead, if given
   cleanup: (instanceId: string) => void
   createStore: (instanceId: string) => UseStore<StoreType>
   // UI Components (all optional)

@@ -5,8 +5,6 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { promises as fs } from 'fs'
 import { getSettingsManager } from './settings/manager'
-import { getAudifyCapture } from './audio/audify-capture'
-import type { AudioDevice, AudioCaptureStatus } from '../types/audio'
 import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
@@ -393,9 +391,6 @@ app.whenReady().then(async () => {
   // Load settings
   await settingsManager.load()
 
-  // Initialize audio capture streaming (used by Poiesis audio-reactive keywords)
-  initializeAudioStreaming()
-
   // Setup IPC handlers
   setupIPCHandlers()
 
@@ -424,46 +419,6 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   quitting = true
 })
-
-// Cleanup on quit
-app.on('will-quit', () => {
-  const audioCapture = getAudifyCapture()
-  audioCapture.stop()
-})
-
-/**
- * Initialize audio capture streaming
- * Forwards audio buffers from audify to renderer process
- */
-function initializeAudioStreaming(): void {
-  const audioCapture = getAudifyCapture()
-
-  // Forward audio buffers to main window (performance window shares the renderer)
-  audioCapture.on('buffer', (data: Float32Array, metadata) => {
-    mainWindowRef?.webContents.send('audio:buffer', {
-      buffer: data,
-      channels: metadata.channels,
-      sampleRate: metadata.sampleRate,
-      timestamp: metadata.timestamp
-    })
-  })
-
-  // Forward error events
-  audioCapture.on('error', (error: Error) => {
-    mainWindowRef?.webContents.send('audio:error', error.message)
-  })
-
-  // Forward status events
-  audioCapture.on('started', () => {
-    mainWindowRef?.webContents.send('audio:started')
-  })
-
-  audioCapture.on('stopped', () => {
-    mainWindowRef?.webContents.send('audio:stopped')
-  })
-
-  console.log('Audio capture streaming initialized')
-}
 
 /**
  * Setup IPC Handlers
@@ -768,9 +723,9 @@ function setupIPCHandlers(): void {
     try {
       const result = await dialog.showSaveDialog(mainWindowRef!, {
         title: 'Save Configuration File',
-        defaultPath: join((await configFolder()) ?? '', 'config.yaml'),
+        defaultPath: join((await configFolder()) ?? '', 'keywords.mjs'),
         filters: [
-          { name: 'YAML Files', extensions: ['yaml', 'yml'] },
+          { name: 'Poiesis configs (JavaScript modules)', extensions: ['mjs', 'js'] },
           { name: 'All Files', extensions: ['*'] }
         ]
       })
@@ -792,7 +747,7 @@ function setupIPCHandlers(): void {
         title: 'Open Configuration File',
         defaultPath: (await configFolder()) ?? undefined,
         filters: [
-          { name: 'YAML Files', extensions: ['yaml', 'yml'] },
+          { name: 'Poiesis configs (JavaScript modules)', extensions: ['mjs', 'js'] },
           { name: 'All Files', extensions: ['*'] }
         ],
         properties: ['openFile']
@@ -808,45 +763,6 @@ function setupIPCHandlers(): void {
     } catch (err) {
       return { success: false, error: err instanceof Error ? err.message : 'Failed to open config' }
     }
-  })
-
-  // ============================================================================
-  // Audio Capture Handlers
-  // ============================================================================
-  ipcMain.handle('audio:list-devices', async (): Promise<AudioDevice[]> => {
-    const audioCapture = getAudifyCapture()
-    return await audioCapture.listDevices()
-  })
-
-  ipcMain.handle(
-    'audio:start',
-    async (_, deviceId?: string): Promise<{ success: boolean; error?: string }> => {
-      try {
-        const audioCapture = getAudifyCapture()
-        await audioCapture.start(deviceId)
-        return { success: true }
-      } catch (error) {
-        return {
-          success: false,
-          error: error instanceof Error ? error.message : 'Failed to start audio capture'
-        }
-      }
-    }
-  )
-
-  ipcMain.handle('audio:stop', async (): Promise<{ success: boolean }> => {
-    try {
-      const audioCapture = getAudifyCapture()
-      audioCapture.stop()
-      return { success: true }
-    } catch (error) {
-      return { success: false }
-    }
-  })
-
-  ipcMain.handle('audio:get-status', async (): Promise<AudioCaptureStatus> => {
-    const audioCapture = getAudifyCapture()
-    return audioCapture.getStatus()
   })
 }
 
@@ -900,7 +816,8 @@ async function saveFolder(kind: FolderKind, directory: string): Promise<void> {
 }
 
 const PATCH_EXTENSIONS = ['.js']
-const CONFIG_EXTENSIONS = ['.yaml', '.yml']
+// Configs are JavaScript modules (.mjs), so they don't list among the .js patches
+const CONFIG_EXTENSIONS = ['.mjs']
 
 /**
  * Every file with one of these extensions under a directory, skipping hidden folders and

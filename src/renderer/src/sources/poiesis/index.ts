@@ -3,7 +3,7 @@ import { SourceDefinition, SourceManifest } from '@renderer/sources/types'
 import manifest from './manifest.json'
 
 import init from './init'
-import process from './process'
+import process, { runAll } from './process'
 
 import Workspace from './ui/Workspace'
 import Controls from './ui/Controls'
@@ -19,6 +19,7 @@ const PoiesisSource: SourceDefinition<PoiesisState> = {
 
   init,
   process,
+  runAll,
   cleanup,
 
   Workspace,

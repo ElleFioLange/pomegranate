@@ -1,4 +1,7 @@
 import { useRef, useEffect } from 'react'
+import PoemLog from './PoemLog'
+import { inParent } from '../../logPlace'
+import type { LogEntry } from '../../../store'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history } from '@codemirror/commands'
@@ -11,9 +14,16 @@ import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
-import { poiesisLines, runKeymap, setLiveLine } from '../../lines'
+import { runKeymap } from '../../lines'
 import { runLine } from '@renderer/sources/poiesis/runLine'
 import PoiesisStatus from './PoiesisStatus'
+
+/** The main editor's text size, px (the overlays use the text style's) */
+const MAIN_SIZE = 24
+
+/** A line that ran in the main editor slides from where the keys saw it */
+const startInEditor = (entry: LogEntry, parent: HTMLElement) =>
+  entry.from ? inParent(entry.from.x, entry.from.y, parent) : null
 
 // Where each line sits in the editor for each alignment
 const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -28,8 +38,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError, liveLine } =
-    instance.useStore()
+  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError } = instance.useStore()
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -51,7 +60,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         // Font, alignment and background come from the text style (variables set below)
         fontFamily: 'var(--poiesis-font)',
         color: '#fafaf9',
-        fontSize: environment === 'main' ? '24px !important' : '48px !important',
+        fontSize: environment === 'main' ? `${MAIN_SIZE}px !important` : '48px !important',
         padding: '2rem',
         whiteSpace: 'pre-wrap',
         display: 'flex !important',
@@ -84,12 +93,11 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         poiesisTheme,
         EditorView.lineWrapping,
         history(),
-        poiesisLines,
         hydraErrorMarks,
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus
-          ...runKeymap((line, text) => void runLine(instanceId, line, text)),
+          ...runKeymap((line, text, from) => runLine(instanceId, line, text, { from })),
           ...defaultKeymap
         ]),
         EditorView.updateListener.of((update) => {
@@ -153,15 +161,14 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
     }
   }, [poiesis])
 
-  // The last run's mistake in red, and the line the bus is running
+  // The last run's mistake in red
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: setErrorMark.of(lineError ? { at: lineError.at, message: lineError.message } : null)
+      effects: setErrorMark.of(
+        lineError?.at ? { at: lineError.at, message: lineError.message } : null
+      )
     })
   }, [lineError])
-  useEffect(() => {
-    viewRef.current?.dispatch({ effects: setLiveLine.of(liveLine?.line ?? null) })
-  }, [liveLine])
 
   const handleScroll = () => {
     const editor = editorRef.current
@@ -195,6 +202,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         }
       >
         <PoiesisStatus instanceId={instanceId} />
+        <PoemLog instanceId={instanceId} poemSize={MAIN_SIZE} startOf={startInEditor} />
         <div
           ref={editorRef}
           onWheel={handleScroll}

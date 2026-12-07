@@ -1,21 +1,24 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { keyRegex } from '@renderer/sources/poiesis/lib/keyRegex'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
-import { PoiesisState } from '@renderer/sources/poiesis/store'
+import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
+import PoemLog from './PoemLog'
+import { inParent, Point } from '../../logPlace'
 
 type TextOverlayProps = {
   instanceId: string
   environment: 'performance' | 'preview'
 }
 
+/** The poem as plain text over the program, with the log of lines that ran in the top right. */
 export default function TextOverlay({ instanceId }: TextOverlayProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, keywords, scrollPercentage, textStyle } = instance.useStore()
+  const { poiesis, scrollPercentage, textStyle } = instance.useStore()
 
   // Handle scroll updates
   useEffect(() => {
@@ -26,79 +29,28 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
     overlay.scrollTop = targetScroll
   }, [scrollPercentage])
 
-  // Handle animation trigger
-  // useEffect(() => {
-  //   if (!triggerAnimationFlag || !overlayRef.current) return
-
-  //   const overlay = overlayRef.current
-  //   // Reset animation
-  //   overlay.style.animation = 'none'
-  //   // Force reflow to restart animation
-  //   void overlay.offsetHeight
-  //   // Apply animation
-  //   overlay.style.animation = '2s 0s ease-out 1 trigger'
-
-  //   // Reset the flag
-  //   resetAnimationFlag()
-  // }, [triggerAnimationFlag, resetAnimationFlag])
-
-  // Parse text and render content
-  const renderContent = () => {
-    const keys = Object.keys(keywords)
-    if (!keys.length) return poiesis
-
-    const matchedKeys: Array<{
-      key: string
-      match: string
-      position: { start: number; end: number }
-    }> = []
-
-    // Find all keyword matches
-    keys.forEach((key) => {
-      const regex = keyRegex(key)
-      const matches = poiesis.matchAll(regex)
-      Array.from(matches).forEach((instance) => {
-        const match = instance[0]
-        const start = instance.index!
-        const end = start + match.length
-        matchedKeys.push({ key, match, position: { start, end } })
-      })
+  // Where each line of the poem started as last drawn, so a line that has just left the poem
+  // (it ran) can slide into the log from there. The log's own effects run before this one, so
+  // they still see the lines from before the change.
+  const lineStarts = useRef<(Point | null)[]>([])
+  useLayoutEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    lineStarts.current = [...container.querySelectorAll<HTMLElement>('[data-line]')].map((line) => {
+      const box = line.getClientRects()[0]
+      return box ? inParent(box.left, box.top, container) : null
     })
+  })
+  const startOf = useCallback(
+    (entry: LogEntry) => (entry.line ? (lineStarts.current[entry.line - 1] ?? null) : null),
+    []
+  )
 
-    // Sort by position
-    matchedKeys.sort((a, b) => a.position.start - b.position.start)
-
-    // Build content with keyword components
-    const elements: ReactNode[] = []
-    let marker = 0
-
-    matchedKeys.forEach(({ key, match, position }, index) => {
-      const { start, end } = position
-
-      // Add text before keyword
-      if (start > marker) {
-        elements.push(<span key={`text-${index}`}>{poiesis.slice(marker, start)}</span>)
-      }
-
-      elements.push(
-        <span key={`keyword-${key}-${index}`} id={key} className="keyword">
-          {match}
-        </span>
-      )
-
-      marker = end
-    })
-
-    // Add remaining text
-    if (marker < poiesis.length) {
-      elements.push(<span key="text-end">{poiesis.slice(marker)}</span>)
-    }
-
-    return elements
-  }
+  const lines = poiesis.split('\n')
 
   return (
     <div
+      ref={containerRef}
       id="text-overlay-container"
       className="absolute top-0 left-0 right-0 bottom-0 flex items-center"
     >
@@ -114,9 +66,15 @@ export default function TextOverlay({ instanceId }: TextOverlayProps) {
       >
         {/* The background follows each line of text, not the whole box */}
         <span className={textStyle.background ? 'bg-stone-800/25 box-decoration-clone' : undefined}>
-          {renderContent()}
+          {lines.map((line, i) => (
+            <span key={i} data-line={i + 1}>
+              {line}
+              {i < lines.length - 1 ? '\n' : null}
+            </span>
+          ))}
         </span>
       </div>
+      <PoemLog instanceId={instanceId} poemSize={textStyle.fontSize} startOf={startOf} />
     </div>
   )
 }

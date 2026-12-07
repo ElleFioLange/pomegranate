@@ -53,7 +53,7 @@ function App(): React.JSX.Element {
 
     // List the working directory's .js files for the file browser
     void useWorkingDirectoryStore.getState().load()
-    // and the Poiesis config folder's .yaml files
+    // and the Poiesis config folder's .mjs files
     void useConfigDirectoryStore.getState().load()
 
     // Register the mixer's sources (Hydra, plus Poiesis when enabled)

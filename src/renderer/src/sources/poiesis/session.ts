@@ -13,15 +13,15 @@ export function serialize(instanceId: string) {
   const state = getStore(instanceId)?.getState()
   if (!state) return undefined
   const { poiesis, config, configPath, textStyle } = state
-  return { poiesis, config, configPath, textStyle }
+  const log = state.log.map((entry) => entry.text)
+  return { poiesis, config, configPath, textStyle, log }
 }
 
 export function restore(instanceId: string, data: unknown): void {
   const useStore = getStore(instanceId)
   if (!useStore || !isRecord(data)) return
-  // A session opens on the bare program; its poem runs again line by line
+  // The bus starts on the bare program until the log runs again, below
   masterBus.clear()
-  useStore.getState().setLiveLine(null)
   useStore.getState().setLineError(null)
   const { setPoiesis, setConfig, setConfigPath, setConfigName } = useStore.getState()
   const poiesis = str(data.poiesis)
@@ -32,6 +32,13 @@ export function restore(instanceId: string, data: unknown): void {
   const configPath = str(data.configPath) ?? null
   setConfigPath(configPath)
   setConfigName(configPath ? baseName(configPath) : 'new-config')
+  // The log comes back as it was. It runs again as one chain when the session runs every
+  // layer, once its layers are open (it can bring them in by name): see runAll in process.ts
+  useStore
+    .getState()
+    .setLog(
+      Array.isArray(data.log) ? data.log.filter((t): t is string => typeof t === 'string') : []
+    )
   if (isRecord(data.textStyle)) useStore.getState().setTextStyle(readTextStyle(data.textStyle))
 }
 

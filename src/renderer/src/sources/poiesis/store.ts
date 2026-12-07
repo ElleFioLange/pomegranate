@@ -17,6 +17,20 @@ export type TextStyle = {
   background: boolean
 }
 
+/** A line of the poem after it ran, kept in the log in the top right corner */
+export type LogEntry = {
+  /** Counts up with every line logged, so each entry is told apart */
+  n: number
+  text: string
+  /** The poem line it ran from (from 1), for the slide into the log */
+  line?: number
+  /** Where it started on screen in the main editor (window px), for the slide */
+  from?: { x: number; y: number }
+}
+
+/** The most lines the log keeps */
+export const LOG_LIMIT = 100
+
 export const DEFAULT_TEXT_STYLE: TextStyle = {
   font: 'Monaspace Xenon',
   fontSize: 48,
@@ -38,11 +52,22 @@ export interface PoiesisState extends SourceState {
   /** The last line run's mistake, for the editor to mark in red */
   lineError: LineError | null
   setLineError: (lineError: LineError | null) => void
-  /** The line the master bus is running, numbered from 1; n counts runs so a re-run shows */
-  liveLine: { line: number; n: number } | null
-  setLiveLine: (line: number | null) => void
 
   // Text style
+  /**
+   * Lines that ran, oldest first. They are the master bus's chain: every line's keywords chain
+   * onto the program in order, and clear() empties the log.
+   */
+  log: LogEntry[]
+  /** The next entry's n; only counts up, so a line after clear() still slides in */
+  logCount: number
+  /** Adds a line that ran to the log, after emptying it if `fresh` (its line had clear()) */
+  logLine: (text: string, where?: Pick<LogEntry, 'line' | 'from'>, fresh?: boolean) => void
+  /** Empties the log */
+  clearLog: () => void
+  /** Replaces the log, as from a session */
+  setLog: (texts: string[]) => void
+
   textStyle: TextStyle
   /** Merges partial updates; pass DEFAULT_TEXT_STYLE to reset */
   setTextStyle: (updates: Partial<TextStyle>) => void
@@ -91,13 +116,23 @@ export const createPoiesisStore = (instanceId: string) => {
     // Running lines
     lineError: null,
     setLineError: (lineError) => set({ lineError }),
-    liveLine: null,
-    setLiveLine: (line) =>
-      set((state) => ({
-        liveLine: line === null ? null : { line, n: (state.liveLine?.n ?? 0) + 1 }
-      })),
 
     // Text style
+    log: [],
+    logCount: 0,
+    logLine: (text, where = {}, fresh = false) =>
+      set((state) => {
+        const n = state.logCount + 1
+        const before = fresh ? [] : state.log
+        return { log: [...before, { n, text, ...where }].slice(-LOG_LIMIT), logCount: n }
+      }),
+    clearLog: () => set({ log: [] }),
+    setLog: (texts) =>
+      set((state) => ({
+        log: texts.slice(-LOG_LIMIT).map((text, i) => ({ n: state.logCount + i + 1, text })),
+        logCount: state.logCount + texts.length
+      })),
+
     textStyle: DEFAULT_TEXT_STYLE,
 
     setTextStyle: (updates) => set((state) => ({ textStyle: { ...state.textStyle, ...updates } })),
@@ -114,14 +149,18 @@ export const createPoiesisStore = (instanceId: string) => {
       try {
         set({ config, keywords: readKeywords(config), isValid: true, error: null })
       } catch (err) {
-        set({ config, isValid: false, error: err instanceof Error ? err.message : 'Invalid YAML' })
+        set({
+          config,
+          isValid: false,
+          error: err instanceof Error ? err.message : 'Invalid config'
+        })
       }
     },
 
     saveConfig: async () => {
       const state = get()
       if (!state.isValid) {
-        set({ error: 'Cannot save invalid YAML' })
+        set({ error: 'Fix the config before saving it' })
         return
       }
       if (state.configPath === null) {
@@ -142,7 +181,7 @@ export const createPoiesisStore = (instanceId: string) => {
     saveConfigAs: async () => {
       const state = get()
       if (!state.isValid) {
-        set({ error: 'Cannot save invalid YAML' })
+        set({ error: 'Fix the config before saving it' })
         return
       }
       try {

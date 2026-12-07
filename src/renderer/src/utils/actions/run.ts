@@ -17,12 +17,14 @@ export function once(action: string): boolean {
   return true
 }
 
-// Hydra patches are formatted on evaluation, then run as formatted
-export async function evaluate(source: ActiveSource) {
+// Hydra patches are formatted on evaluation, then run as formatted. `all`: as part of Run All
+// Layers, which a source can handle its own way (`runAll`)
+export async function evaluate(source: ActiveSource, all = false) {
   try {
     await formatLayer(source.instanceId)
     await flagIfInvalid(source.instanceId)
-    await source.process(source.instanceId)
+    const runIt = (all && source.runAll) || source.process
+    await runIt(source.instanceId)
   } catch (error) {
     console.error(`[run] ${source.name} failed:`, error)
   }
@@ -32,7 +34,7 @@ export async function evaluate(source: ActiveSource) {
 export default function run() {
   if (!once('runAll')) return
   const { active } = useSourcesStore.getState()
-  for (const source of Object.values(active)) void evaluate(source)
+  for (const source of Object.values(active)) void evaluate(source, true)
   endPreview()
 }
 

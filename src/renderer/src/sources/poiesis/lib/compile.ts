@@ -16,19 +16,17 @@ import type { Keywords } from './keywords'
  * works on the program (veil(drift()) is veil with the drifted program), or on the code it's
  * chained to (veil(osc(10).spin())). `program` is the incoming picture, and an open layer's name
  * brings in that layer as it plays: veil(tides), or veil("Layer 1") for a name with spaces.
- * clear() starts the line over from the bare program; a line of only clear() clears the bus.
+ * The poem has one output, so .out() can't be written on a line.
+ *
+ * Lines don't replace each other: every line in the log chains on from the one before, so a
+ * stanza builds up line by line (compilePoem). clear() empties the log and starts over from the
+ * bare program.
  */
 
 /** Hydra has four sources: s0 is the program, so a line can bring in three layers */
 export const MAX_LAYERS = 3
 
 export type PoemError = { message: string; from: number; to: number }
-
-export type Compiled =
-  | { kind: 'none' } // no keywords: the line changes nothing
-  | { kind: 'clear' }
-  | { kind: 'run'; code: string; layers: string[] } // layers: s1, s2… in order
-  | { kind: 'error'; error: PoemError }
 
 /** Finds an open layer by the name the poem gives it; returns a key for it, or null */
 export type LayerLookup = (name: string) => string | null
@@ -87,16 +85,13 @@ export function findCalls(line: string): Call[] {
 class Compiler {
   /** Layer keys, in source order (s1, s2, s3) */
   readonly layers: string[] = []
-  /** Keywords the code calls, to define */
-  readonly used = new Set<string>()
-
   constructor(
     private keywords: Keywords,
     private lookup: LayerLookup
   ) {}
 
-  private isKeyword(name: string): boolean {
-    return Object.prototype.hasOwnProperty.call(this.keywords, name)
+  isKeyword(name: string): boolean {
+    return this.keywords.names.includes(name)
   }
 
   private layer(name: string): string | null {
@@ -113,10 +108,9 @@ class Compiler {
 
   /**
    * Hydra code with the poem's words in it rewritten: keyword calls, program, layer names.
-   * `offset` is where `code` starts on the line, for errors; `locals` are names to leave alone
-   * (a keyword's own arguments).
+   * `offset` is where `code` starts on the line, for errors.
    */
-  rewrite(code: string, offset: number, locals: Set<string> = new Set()): string {
+  rewrite(code: string, offset: number): string {
     const tree = javascriptLanguage.parser.parse(code)
     let broken: SyntaxNode | null = null
     tree.iterate({
@@ -142,10 +136,9 @@ class Compiler {
           }
           if (callee.name === 'VariableName') {
             const name = code.slice(callee.from, callee.to)
-            if (name === 'clear' && !locals.has(name)) return PROGRAM
-            if (this.isKeyword(name) && !locals.has(name)) {
-              this.used.add(name)
-              return `__kw.${name}(${PROGRAM}${argText()})`
+            if (name === 'clear') return PROGRAM
+            if (this.isKeyword(name)) {
+              return `__kw.${name}(() => ${PROGRAM}${argText()})`
             }
           }
           if (callee.name === 'MemberExpression') {
@@ -154,17 +147,21 @@ class Compiler {
             const name = property ? code.slice(property.from, property.to) : ''
             if (property?.name === 'PropertyName' && object) {
               if (name === 'clear') return PROGRAM
-              if (this.isKeyword(name)) {
-                this.used.add(name)
-                return `__kw.${name}(${emit(object)}${argText()})`
-              }
+              if (this.isKeyword(name)) return `__kw.${name}(() => ${emit(object)}${argText()})`
             }
           }
           return generic(node)
         }
+        case 'PropertyName':
+          if (text() === 'out')
+            throw new Fail(
+              "a line can't call .out(): the poem has one output",
+              offset + node.from,
+              offset + node.to
+            )
+          return text()
         case 'VariableName': {
           const name = text()
-          if (locals.has(name)) return name
           if (name === 'program') return PROGRAM
           return this.layerOr(name, node) ?? name
         }
@@ -215,61 +212,70 @@ class Compiler {
     const args = rewritten.slice(2, -1).trim()
     return args ? `, ${args}` : ''
   }
-
-  /** The keyword definitions the code needs, and the ones they call in turn */
-  definitions(): string {
-    const lines: string[] = []
-    const done = new Set<string>()
-    while (done.size < this.used.size) {
-      for (const name of [...this.used]) {
-        if (done.has(name)) continue
-        done.add(name)
-        const keyword = this.keywords[name]
-        const locals = new Set(['__in', ...keyword.args.map((arg) => arg.name)])
-        let params = ''
-        let body = ''
-        try {
-          params = keyword.args
-            .map((arg) => `, ${arg.name} = ${this.rewrite(arg.default, 0, locals)}`)
-            .join('')
-          body = this.rewrite(`__in${keyword.hydra}`, 0, locals)
-        } catch (e) {
-          // A mistake in the config, not on this line
-          throw new Error(`${name} in the config: ${(e as Error).message}`)
-        }
-        lines.push(`__kw.${name} = (__in${params}) => ${body}`)
-      }
-    }
-    return lines.join('\n')
-  }
 }
 
-/** Compiles one line of poetry for the master bus. */
-export function compileLine(line: string, keywords: Keywords, lookup: LayerLookup): Compiled {
+/** What a line does to the log when it runs */
+export type LineKind = {
+  /** It has keywords (or clear()) */
+  calls: boolean
+  /** It has clear(): the log starts over from it */
+  clears: boolean
+  /** It's only clear() calls, with no poetry: the log empties */
+  onlyClear: boolean
+}
+
+/** Reads what a line does to the log; throws a PoemError-shaped Fail on an unclosed bracket */
+export function lineKind(line: string): LineKind {
+  const calls = findCalls(line)
+  const clears = calls.some((call) => call.name === 'clear')
+  let rest = line
+  for (const call of [...calls].reverse()) {
+    if (call.name === 'clear') rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
+  }
+  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim() }
+}
+
+/** The poem compiled; on a mistake, `line` is the index of the line it's on */
+export type PoemCompiled =
+  | { kind: 'empty' } // no keywords anywhere: the bus shows the bare program
+  | { kind: 'run'; code: string; layers: string[] } // layers: s1, s2… in order
+  | { kind: 'error'; line: number; error: PoemError }
+
+/**
+ * Compiles the poem's lines into one chain for the master bus: every line's keywords chain onto
+ * the program in order, the first line's first. clear() starts the chain over from the bare
+ * program, so keywords before it (on its line or an earlier one) drop out.
+ */
+export function compilePoem(
+  lines: string[],
+  keywords: Keywords,
+  lookup: LayerLookup
+): PoemCompiled {
   const compiler = new Compiler(keywords, lookup)
+  let chain = PROGRAM
+  let index = 0
   try {
-    const calls = findCalls(line)
-    if (!calls.length) return { kind: 'none' }
-    let chain = PROGRAM
-    let cleared = false
-    for (const call of calls) {
-      if (call.name === 'clear') {
-        chain = PROGRAM
-        cleared = true
-        continue
+    for (; index < lines.length; index++) {
+      const line = lines[index]
+      for (const call of findCalls(line)) {
+        if (call.name === 'clear') {
+          chain = PROGRAM
+          continue
+        }
+        if (!compiler.isKeyword(call.name)) {
+          throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
+        }
+        chain = `__kw.${call.name}(() => ${chain}${compiler.args(line, call)})`
       }
-      if (!Object.prototype.hasOwnProperty.call(keywords, call.name)) {
-        throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
-      }
-      compiler.used.add(call.name)
-      chain = `__kw.${call.name}(${chain}${compiler.args(line, call)})`
     }
-    if (chain === PROGRAM && cleared) return { kind: 'clear' }
-    const code = `const __kw = {}\n${compiler.definitions()}\n${chain}.out(o0)`
+    if (chain === PROGRAM) return { kind: 'empty' }
+    const code = `${keywords.code}\n${chain}.out(o0)`
     return { kind: 'run', code, layers: compiler.layers }
   } catch (e) {
+    const line = Math.max(0, Math.min(index, lines.length - 1))
     if (e instanceof Fail)
-      return { kind: 'error', error: { message: e.message, from: e.from, to: e.to } }
-    return { kind: 'error', error: { message: (e as Error).message, from: 0, to: line.length } }
+      return { kind: 'error', line, error: { message: e.message, from: e.from, to: e.to } }
+    const length = lines[line]?.length ?? 0
+    return { kind: 'error', line, error: { message: (e as Error).message, from: 0, to: length } }
   }
 }
