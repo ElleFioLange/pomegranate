@@ -1,4 +1,7 @@
 import { useRef, useEffect } from 'react'
+import PoemLog from './PoemLog'
+import { inParent } from '../../logPlace'
+import type { LogEntry } from '../../../store'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history } from '@codemirror/commands'
@@ -14,6 +17,13 @@ import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMark
 import { poiesisLines, runKeymap, setLiveLine } from '../../lines'
 import { runLine } from '@renderer/sources/poiesis/runLine'
 import PoiesisStatus from './PoiesisStatus'
+
+/** The main editor's text size, px (the overlays use the text style's) */
+const MAIN_SIZE = 24
+
+/** A line that ran in the main editor slides from where the keys saw it */
+const startInEditor = (entry: LogEntry, parent: HTMLElement) =>
+  entry.from ? inParent(entry.from.x, entry.from.y, parent) : null
 
 // Where each line sits in the editor for each alignment
 const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -51,7 +61,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         // Font, alignment and background come from the text style (variables set below)
         fontFamily: 'var(--poiesis-font)',
         color: '#fafaf9',
-        fontSize: environment === 'main' ? '24px !important' : '48px !important',
+        fontSize: environment === 'main' ? `${MAIN_SIZE}px !important` : '48px !important',
         padding: '2rem',
         whiteSpace: 'pre-wrap',
         display: 'flex !important',
@@ -89,7 +99,9 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus
-          ...runKeymap((line, text) => void runLine(instanceId, line, text)),
+          ...runKeymap((line, text, removesLine, from) =>
+            runLine(instanceId, line, text, { removesLine, from })
+          ),
           ...defaultKeymap
         ]),
         EditorView.updateListener.of((update) => {
@@ -195,6 +207,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         }
       >
         <PoiesisStatus instanceId={instanceId} />
+        <PoemLog instanceId={instanceId} poemSize={MAIN_SIZE} startOf={startInEditor} />
         <div
           ref={editorRef}
           onWheel={handleScroll}

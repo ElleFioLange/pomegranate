@@ -8,8 +8,9 @@ import type { PoiesisState } from './store'
 
 /**
  * Runs a line of the poem: its keywords go to the master bus (see lib/compile.ts). A line with
- * no keywords changes nothing. On a mistake the bus keeps what it was running, and the store's
- * lineError says where, for the editor to mark in red.
+ * no keywords changes nothing. Every line that runs goes into the log in the top right corner.
+ * On a mistake the bus keeps what it was running, nothing is logged, and the store's lineError
+ * says where, for the editor to mark in red.
  */
 
 const hydraLayers = () =>
@@ -49,26 +50,46 @@ function runtimeColumn(text: string, message: string): number {
 
 export type LineError = { message: string; at: ErrorAt }
 
-/** Runs `text`, the poem's line number `line` (from 1). */
-export async function runLine(instanceId: string, line: number, text: string): Promise<void> {
+export type RunOptions = {
+  /** The line leaves the poem once it runs (Enter), so no line in the editor is marked live */
+  removesLine?: boolean
+  /** Where the line starts in the main editor (window px), for its slide into the log */
+  from?: { x: number; y: number }
+}
+
+/**
+ * Runs `text`, the poem's line number `line` (from 1). Resolves true if it ran (and went into
+ * the log), false on a mistake.
+ */
+export async function runLine(
+  instanceId: string,
+  line: number,
+  text: string,
+  { removesLine = false, from }: RunOptions = {}
+): Promise<boolean> {
   const source = useSourcesStore.getState().active[instanceId] as
     | ActiveSource<PoiesisState>
     | undefined
-  if (!source) return
-  const { keywords, setLineError, setLiveLine } = source.useStore.getState()
+  if (!source) return false
+  const { keywords, setLineError, setLiveLine, logLine } = source.useStore.getState()
   const compiled = compileLine(text, keywords, findLayer)
+  const log = (effect: 'run' | 'clear' | 'none') => {
+    if (text.trim()) logLine(text.trim(), effect, { line, from })
+  }
 
   switch (compiled.kind) {
     case 'none':
-      return
+      log('none')
+      return true
     case 'clear':
       masterBus.clear()
       setLineError(null)
       setLiveLine(null)
-      return
+      log('clear')
+      return true
     case 'error':
       setLineError({ message: compiled.error.message, at: { line, column: compiled.error.from } })
-      return
+      return false
     case 'run': {
       const inputs = compiled.layers.map(layerCanvas)
       try {
@@ -77,10 +98,13 @@ export async function runLine(instanceId: string, line: number, text: string): P
           inputs.filter((canvas): canvas is HTMLCanvasElement => canvas !== null)
         )
         setLineError(null)
-        setLiveLine(line)
+        setLiveLine(removesLine ? null : line)
+        log('run')
+        return true
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         setLineError({ message, at: { line, column: runtimeColumn(text, message) } })
+        return false
       }
     }
   }

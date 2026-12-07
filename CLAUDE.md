@@ -88,9 +88,17 @@ on `main` for it.
   (no keywords that are only sources). Defaults are Hydra code; `program` (the incoming picture) and `clear` are built in.
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
-  The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and
-  starts a new one, **Shift+Enter** is a plain newline, **Cmd+Enter** runs the line in place
+  The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
+  if it ran, takes it out of the poem (the next line moves up; an empty line just gets a newline),
+  **Shift+Enter** is a plain newline, **Cmd+Enter** runs the line and leaves it in place
   (Cmd+Shift+Enter and the run button go through `process.ts`, which runs the cursor line too).
+  Every line that runs goes into the store's `log` (`logLine`, `LOG_LIMIT`; `liveEntry` is the one
+  the bus runs; saved in sessions as its texts, restored with nothing live). `PoemLog` shows the
+  last lines top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`),
+  in the main editor and inside `TextOverlay`, so the mixer's text channel fades and blends it
+  with the poem. A new entry slides in from where its line was: the main editor passes the
+  line's screen position (`lineStart`) through `runLine` on the entry, and `TextOverlay` keeps
+  each line's position from its last render (`data-line` spans).
   `runLine.ts` compiles the line (`lib/compile.ts`, `compileLine`) and runs it on the master bus,
   replacing what was there. Every `name(...)` on the line chains in order from the program;
   words around them are poetry and a line with no keywords changes nothing. Inside a keyword's
