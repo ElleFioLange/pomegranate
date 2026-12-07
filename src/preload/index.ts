@@ -296,6 +296,12 @@ const api = {
       ipcRenderer.on('poiesis:surface', handler)
       return () => ipcRenderer.removeListener('poiesis:surface', handler)
     },
+    /** Cmd+D: the built-in docs over the right sidebar */
+    onToggleDocs: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('docs:toggle', handler)
+      return () => ipcRenderer.removeListener('docs:toggle', handler)
+    },
     onTogglePreview: (callback: () => void): (() => void) => {
       const handler = (): void => callback()
       ipcRenderer.on('preview:toggle', handler)

@@ -222,6 +222,13 @@ function createMenu(): void {
           click: () => mainWindowRef?.webContents.send('poiesis:surface')
         },
         {
+          label: 'Toggle Docs',
+          accelerator: 'CmdOrCtrl+D',
+          click: () => {
+            mainWindowRef?.webContents.send('docs:toggle')
+          }
+        },
+        {
           label: 'Toggle Preview',
           accelerator: 'CmdOrCtrl+Alt+P',
           click: () => {

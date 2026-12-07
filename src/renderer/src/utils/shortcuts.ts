@@ -29,6 +29,7 @@ export const SHORTCUTS = {
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+L',
   previewMode: 'Mod+Alt+P',
+  toggleDocs: 'Mod+D',
   fullPreview: 'Mod+Shift+O',
   openSession: 'Mod+Alt+O',
   toggleGraphics: 'Mod+G',

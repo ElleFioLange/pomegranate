@@ -204,6 +204,8 @@ const POMEGRANATE_KEYS = new Set([
   'Mod-Shift-o',
   'Mod-Alt-p',
   'Mod-Shift-p',
+  // The docs (VS Code's add next match loses it)
+  'Mod-d',
   'Mod-Shift-f',
   'Ctrl-Tab',
   'Ctrl-Shift-Tab'

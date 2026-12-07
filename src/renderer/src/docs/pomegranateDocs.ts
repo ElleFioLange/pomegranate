@@ -236,6 +236,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Docs',
     group: 'Docs',
+    keys: [SHORTCUTS.toggleDocs],
     text: 'The docs button at the top right of the mixer. Type to search both sections; Escape clears the search, then closes the docs.'
   }
 ]

@@ -5,7 +5,7 @@ import { HYDRA_DOCS } from '@renderer/docs/hydraDocs'
 import { POMEGRANATE_DOCS } from '@renderer/docs/pomegranateDocs'
 import { searchDocs } from '@renderer/docs/search'
 import { DocEntry } from '@renderer/docs/types'
-import { formatShortcut } from '@renderer/utils/shortcuts'
+import { SHORTCUTS, formatShortcut, hint } from '@renderer/utils/shortcuts'
 
 const SECTIONS: Record<DocsSection, { label: string; title: string; entries: DocEntry[] }> = {
   hydra: { label: 'hydra', title: 'Hydra', entries: HYDRA_DOCS },
@@ -20,7 +20,7 @@ export function DocsButton() {
     <button
       className={`h-5 shrink-0 text-xs ${open ? 'bg-highlight border-highlight' : ''}`}
       onClick={toggle}
-      title={open ? 'Close the docs' : 'Hydra and Pomegranate docs'}
+      {...hint(open ? 'Close the docs' : 'Hydra and Pomegranate docs', SHORTCUTS.toggleDocs)}
     >
       docs
     </button>

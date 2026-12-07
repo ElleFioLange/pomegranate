@@ -12,6 +12,7 @@ import { Compositor } from './graphics/Compositor'
 import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
+import { useDocsStore } from './stores/useDocsStore'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { moveSelectionToLayer } from './utils/actions/moveToLayer'
@@ -102,6 +103,7 @@ function App(): React.JSX.Element {
       void useSessionStore.getState()[action]()
     })
 
+    const unsubToggleDocs = window.api.actions.onToggleDocs(() => useDocsStore.getState().toggle())
     const unsubTogglePreview = window.api.actions.onTogglePreview(() =>
       usePreviewStore.getState().toggle()
     )
@@ -194,6 +196,7 @@ function App(): React.JSX.Element {
       unsubFormat()
       unsubSession()
       unsubSavePatch()
+      unsubToggleDocs()
       unsubTogglePreview()
       unsubTogglePoiesis()
       unsubFullPreview()
