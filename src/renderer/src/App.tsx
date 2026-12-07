@@ -27,6 +27,7 @@ import ShortcutHints from './components/common/ShortcutHints'
 import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 import { useAspectStore } from './stores/useAspectStore'
+import { masterBus } from './graphics/masterBus'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -43,6 +44,8 @@ function App(): React.JSX.Element {
 
     // Initialize the compositor
     const compositor = new Compositor()
+    // The program goes out through the master bus Poiesis drives
+    compositor.setBus(masterBus)
     setCompositorRef(compositor)
 
     // Mirror live sources into the preview mix (preview mode, Cmd+Alt+P)

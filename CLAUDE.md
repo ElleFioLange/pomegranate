@@ -274,8 +274,18 @@ class Compositor {
   removeOutput(id: string): void
   startRenderLoop(outputId: string): void
   stopRenderLoop(outputId: string): void
+  setBus(bus: MasterBus | null): void
 }
 ```
+
+**Master bus** (`graphics/masterBus.ts`, the `masterBus` singleton, set on the live compositor in
+`App.tsx`): one Hydra chain the program goes through on its way out, driven by Poiesis. While it
+runs a chain (`run(code)`, code reading the program as `src(s0)`, e.g. `src(s0).kaleid(4).out(o0)`),
+the first output to draw in a frame mixes the layers into `masterBus.mix`, ticks the bus's Hydra
+(`autoLoop: false`, s0 = the mix) and every live output draws the bus's canvas. `clear()` goes back
+to drawing the layers straight to each output, and the bus's Hydra isn't made until the first run.
+A failing `run` throws and keeps the chain it had. Layers, monitors and the preview compositor
+never go through it, and editor overlays are drawn on top, so it only changes the program's graphics.
 
 ## Performance Window
 

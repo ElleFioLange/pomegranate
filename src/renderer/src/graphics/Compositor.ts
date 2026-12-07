@@ -3,6 +3,7 @@
  */
 
 import { BlendMode } from '@renderer/stores/useGraphicsStore'
+import type { MasterBus } from './masterBus'
 
 // TODO Should compositor handle the editors? Needs to at least handle virtual camera inputs for 3rd party programs (touch designer, etc.) until syphon integration is built
 export interface CompositorSource {
@@ -31,6 +32,14 @@ export class Compositor {
   private sources: Map<string, CompositorSource> = new Map()
   private outputs: Map<string, CompositorOutput> = new Map()
   private runningTracker: Map<string, boolean> = new Map()
+  // The master bus the program goes through, when this is the live compositor (see masterBus.ts)
+  private bus: MasterBus | null = null
+  private busFrameAt = 0
+
+  /** Sends this compositor's outputs through the master bus while it runs a chain */
+  setBus(bus: MasterBus | null): void {
+    this.bus = bus
+  }
 
   /**
    * Add a canvas source to the compositor
@@ -73,19 +82,51 @@ export class Compositor {
    * window, program monitor) can run at once without drawing each other twice.
    */
   private render({ canvas, ctx }: CompositorOutput): void {
+    if (this.bus?.active) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      try {
+        ctx.drawImage(this.busFrame(), 0, 0, canvas.width, canvas.height)
+      } catch (e) {
+        console.warn('Compositor: Failed to draw the master bus:', e)
+      }
+      return
+    }
+    this.mixInto(ctx, canvas.width, canvas.height)
+  }
+
+  /**
+   * The bus's picture for this frame. The outputs run on their own windows' frames, so the
+   * first to ask in a frame mixes the program and ticks the bus, and the rest reuse it.
+   */
+  private busFrame(): CanvasImageSource {
+    const bus = this.bus!
+    const now = performance.now()
+    const dt = now - this.busFrameAt
+    if (dt >= 4) {
+      const { mix } = bus
+      const ctx = mix.getContext('2d')
+      if (ctx) this.mixInto(ctx, mix.width, mix.height)
+      bus.tick(Math.min(dt, 100))
+      this.busFrameAt = now
+    }
+    return bus.canvas
+  }
+
+  /** Composites all enabled sources onto a canvas */
+  private mixInto(ctx: CanvasRenderingContext2D, width: number, height: number): void {
     // Sort sources by z-index (lower = drawn first = behind)
     const sortedSources = Array.from(this.sources.values())
       .filter((s) => s.enabled && s.alpha > 0)
       .sort((a, b) => a.zIndex - b.zIndex)
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.clearRect(0, 0, width, height)
     for (const source of sortedSources) {
       ctx.save()
       ctx.globalAlpha = source.alpha
       ctx.globalCompositeOperation = source.blendMode as GlobalCompositeOperation // Casting because typeof source.blendMode is Omit<GlobalCompositeOperation, 'copy'>
       try {
         // Draw the source canvas scaled to fill the output
-        ctx.drawImage(source.canvas, 0, 0, canvas.width, canvas.height)
+        ctx.drawImage(source.canvas, 0, 0, width, height)
       } catch (e) {
         // Canvas might not be ready or could be tainted
         console.warn(`Compositor: Failed to draw source ${source.id}:`, e)
