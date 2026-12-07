@@ -150,7 +150,7 @@ const api = {
   // ============================================================================
   // `kind` picks the patch folder (default) or the Poiesis config folder
   workingDirectory: {
-    /** The saved folder (configs: else the working directory; patches: else where Pomegranate was launched from), or null */
+    /** The saved folder (configs: else the working directory; patches: else where a built Pomegranate was launched from, else the examples), or null */
     get: (kind?: FolderKind): Promise<string | null> => ipcRenderer.invoke('workdir:get', kind),
     /** Pick a folder; returns it, or null if cancelled */
     open: (kind?: FolderKind): Promise<string | null> => ipcRenderer.invoke('workdir:open', kind),
@@ -166,6 +166,9 @@ const api = {
       truncated: boolean
     }> => ipcRenderer.invoke('workdir:list', directory, kind)
   },
+
+  /** The example patches that ship with Pomegranate (resources/examples); writable only in dev */
+  examples: ipcRenderer.sendSync('examples:folder') as { folder: string; writable: boolean },
 
   // ============================================================================
   // File server: linked files and folders, and the working folder, served to patches by name

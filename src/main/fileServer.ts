@@ -3,11 +3,12 @@ import { createServer, IncomingMessage, ServerResponse } from 'http'
 import { AddressInfo } from 'net'
 import { createReadStream, promises as fs } from 'fs'
 import { basename, extname, join, resolve, sep } from 'path'
+import { examplesFolder } from './examples'
 
 /**
  * Pomegranate's own file server, for patches that load files: `loadScript('hydra-text.js')`,
  * `s0.initImage('reds.svg')`. It serves the files and folders linked with File > Import, then the
- * working folder, by the file's name or its path inside the folder. It listens on 127.0.0.1 only, on port 3000 when that's
+ * working folder, then the example patches' folder, by the file's name or its path inside the folder. It listens on 127.0.0.1 only, on port 3000 when that's
  * free (so patches written for a server there keep working) and on any free port otherwise.
  */
 
@@ -88,7 +89,8 @@ function inside(folder: string, name: string): string | null {
 
 /**
  * Where a request's path points, checked in order: a linked file with that name, the path inside
- * each linked folder, then the path inside the working folder. Nothing outside those.
+ * each linked folder, the path inside the working folder, then inside the examples folder.
+ * Nothing outside those.
  */
 async function locate(urlPath: string): Promise<string | null> {
   let name: string
@@ -109,7 +111,11 @@ async function locate(urlPath: string): Promise<string | null> {
   }
 
   const folder = await workingFolder()
-  return folder ? inside(folder, name) : null
+  const path = folder ? inside(folder, name) : null
+  if (path && (await isFile(path))) return path
+  // Last, the example patches' own files, so an example loads its images wherever you are
+  const example = inside(examplesFolder(), name)
+  return example && (await isFile(example)) ? example : path
 }
 
 /**

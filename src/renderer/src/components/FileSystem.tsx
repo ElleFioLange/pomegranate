@@ -2,7 +2,8 @@ import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { BROWSER_SEARCH_ID } from '@renderer/utils/editorFocus'
 import {
   useConfigDirectoryStore,
-  useWorkingDirectoryStore
+  useWorkingDirectoryStore,
+  EXAMPLES
 } from '@renderer/stores/useWorkingDirectoryStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -117,7 +118,8 @@ function FileBrowser({
   openElsewhere: openFromAnywhere,
   hoverPreview
 }: FileBrowserProps) {
-  const { directory, files, truncated, extraFiles, choose, refresh } = useFolder()
+  const { directory, files, truncated, extraFiles, choose, refresh, toggleExamples } = useFolder()
+  const examples = directory === EXAMPLES.folder
   const setOpen = useBrowserStore((state) => state.setOpen)
 
   useEffect(() => {
@@ -188,7 +190,9 @@ function FileBrowser({
     return () => cancelAnimationFrame(frame)
   }, [instanceId])
 
-  const folderName = directory?.split(/[\\/]/).filter(Boolean).at(-1) ?? directory
+  const folderName = examples
+    ? 'Examples'
+    : (directory?.split(/[\\/]/).filter(Boolean).at(-1) ?? directory)
 
   const select = async (path: string) => {
     clearHover()
@@ -307,6 +311,14 @@ function FileBrowser({
               ↻
             </button>
           )}
+          {/* The examples that ship with Pomegranate; shown until you pick a folder of your own */}
+          <button
+            className={`shrink-0 h-5 px-1 text-[10px] ${examples ? 'bg-highlight border-highlight' : ''}`}
+            onClick={() => void toggleExamples()}
+            title={examples ? 'Back to your own folder' : 'Show the example patches'}
+          >
+            examples
+          </button>
           <button
             className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight px-1"
             onClick={() => setOpen(false)}

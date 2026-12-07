@@ -3,6 +3,13 @@ import type { FolderKind } from '../../../types/settings'
 
 export type WorkingFile = { name: string; path: string; relativePath: string }
 
+/** The example patches that ship with Pomegranate (resources/examples in the repo) */
+export const EXAMPLES = window.api.examples
+
+/** Whether a file is one of the examples and can't be saved in place (a built app's own copy) */
+export const isReadOnlyExample = (path: string): boolean =>
+  !EXAMPLES.writable && isInside(path, EXAMPLES.folder)
+
 /** Whether a file sits inside a folder (at any depth) */
 export function isInside(path: string, directory: string | null): boolean {
   if (!directory) return false
@@ -26,6 +33,11 @@ export interface WorkingDirectoryState {
   setDirectory: (directory: string) => Promise<void>
   /** Re-reads the current folder's files */
   refresh: () => Promise<void>
+  /**
+   * Shows the example patches, or goes back to your own folder from them. Looking at the examples
+   * doesn't pick their folder: your own stays saved.
+   */
+  toggleExamples: () => Promise<void>
   /** Lists a file opened from elsewhere, unless it's already in the working directory */
   addExtraFile: (path: string) => void
   setExtraFiles: (paths: string[]) => void
@@ -68,6 +80,18 @@ const createDirectoryStore = (kind: FolderKind) =>
       const { files, truncated } = await window.api.workingDirectory.list(directory, kind)
       // Ignore a stale answer if the folder changed while listing
       if (get().directory === directory) set({ files, truncated })
+    },
+
+    toggleExamples: async () => {
+      if (get().directory !== EXAMPLES.folder) {
+        set({ directory: EXAMPLES.folder })
+        await get().refresh()
+        return
+      }
+      const own = await window.api.workingDirectory.get(kind)
+      if (!own || own === EXAMPLES.folder) return
+      set({ directory: own })
+      await get().refresh()
     },
 
     addExtraFile: (path) => {

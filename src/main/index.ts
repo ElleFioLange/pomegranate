@@ -9,6 +9,7 @@ import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 import { recordingMenu, setupRecording } from './recording'
+import { examplesFolder, examplesWritable } from './examples'
 
 // Initialize settings manager
 const settingsManager = getSettingsManager()
@@ -637,6 +638,11 @@ function setupIPCHandlers(): void {
     kind === 'configs' ? configFolder() : workingFolder()
   )
 
+  // The example patches' folder, and whether saving into it is allowed (only in dev)
+  ipcMain.on('examples:folder', (event) => {
+    event.returnValue = { folder: examplesFolder(), writable: examplesWritable() }
+  })
+
   // File server: its address, and the files imported into it
   ipcMain.on('fileServer:url', (event) => {
     event.returnValue = fileServerUrl()
@@ -854,10 +860,13 @@ const WORKDIR_MAX_FILES = 1000
 async function workingFolder(): Promise<string | null> {
   const saved = settingsManager.get().workingDirectory
   if (saved && (await isDirectory(saved))) return saved
-  // Launched from a terminal (e.g. pnpm dev): use where it was launched from. A packaged
-  // app starts in / or the home folder, which are too big to list, so wait for a pick.
+  // A built app launched from a terminal uses where it was launched from. One opened from the
+  // Finder starts in / or the home folder, too big to list, and `pnpm dev` starts in the repo:
+  // both show the example patches until a folder is picked.
   const cwd = process.cwd()
-  return cwd === '/' || cwd === homedir() ? null : cwd
+  if (app.isPackaged && cwd !== '/' && cwd !== homedir()) return cwd
+  const examples = examplesFolder()
+  return (await isDirectory(examples)) ? examples : null
 }
 
 /** File > Import: links files or folders for good, so patches load their files by name */
@@ -888,6 +897,8 @@ async function configFolder(): Promise<string | null> {
 }
 
 async function saveFolder(kind: FolderKind, directory: string): Promise<void> {
+  // Looking at the examples isn't picking a folder
+  if (directory === examplesFolder()) return
   const key = kind === 'configs' ? 'configDirectory' : 'workingDirectory'
   await settingsManager.set({ ...settingsManager.get(), [key]: directory })
 }

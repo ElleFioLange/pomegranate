@@ -4,7 +4,14 @@ import { useSourcesStore } from './useSourcesStore'
 import { useBrowserStore } from './useBrowserStore'
 import { MixerParams, useGraphicsStore } from './useGraphicsStore'
 import { MixSnapshot, MixerPreset, mergeOrder, useMixerPresetsStore } from './useMixerPresetsStore'
-import { useConfigDirectoryStore, useWorkingDirectoryStore } from './useWorkingDirectoryStore'
+import {
+  EXAMPLES,
+  useConfigDirectoryStore,
+  useWorkingDirectoryStore
+} from './useWorkingDirectoryStore'
+
+const ownFolder = (directory: string | null): string | null =>
+  directory === EXAMPLES.folder ? null : directory
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
 import { aspectLabel, parseAspect, useAspectStore } from './useAspectStore'
@@ -115,9 +122,10 @@ export function serializeSession(): LlyFile {
   return {
     format: FORMAT,
     version: VERSION,
-    workingDirectory: useWorkingDirectoryStore.getState().directory,
+    // The examples' folder is the app's own and moves between computers, so it isn't kept
+    workingDirectory: ownFolder(useWorkingDirectoryStore.getState().directory),
     extraFiles: useWorkingDirectoryStore.getState().extraFiles,
-    configDirectory: useConfigDirectoryStore.getState().directory,
+    configDirectory: ownFolder(useConfigDirectoryStore.getState().directory),
     configExtraFiles: useConfigDirectoryStore.getState().extraFiles,
     focused: focused ? (toFile(focused) ?? null) : null,
     layers,

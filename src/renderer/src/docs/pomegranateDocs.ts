@@ -109,6 +109,11 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Lists the .js patches in the working folder over the editor, with a live preview when you hover one. Type to search, Up and Down to pick, Enter to open, Escape to clear and close. Open file, Open folder and Open session sit above the list.'
   },
   {
+    name: 'Examples',
+    group: 'Files and sessions',
+    text: 'Example patches ship with Pomegranate. The file browser shows them until you pick a folder of your own, and its examples button beside refresh goes to them and back. Saving an example asks where to keep your copy.'
+  },
+  {
     name: 'Save Patch',
     group: 'Files and sessions',
     keys: ['Mod+S', 'Mod+Shift+S'],

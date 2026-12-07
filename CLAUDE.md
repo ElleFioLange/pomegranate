@@ -520,7 +520,12 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   background (`useBrowserStore.open`; toggled by the header's **files** button or **Cmd+O**). Lists
   every `.js` file in the working directory (`useWorkingDirectoryStore`; main-process `workdir:*`
   IPC, saved in settings as `workingDirectory`). Skips hidden folders and `node_modules`; refreshes
-  on window focus. Picking a file opens it in the focused layer (`utils/actions/openPatch.ts`) and
+  on window focus. With no folder picked (a built app opened from the Finder, or `pnpm dev`) it
+  lists the example patches, `resources/examples` (`src/main/examples.ts`; unpacked from the asar
+  when built, read-only there, so `savePatch` asks where; writable in dev). The **examples** button
+  beside refresh (`toggleExamples`) shows them and goes back to your folder without saving theirs
+  as picked (`saveFolder` skips it; sessions store null for it). The file server looks there last,
+  so examples load their own images by name. Picking a file opens it in the focused layer (`utils/actions/openPatch.ts`) and
   hides the browser. Every new empty layer (`addLayer`, so also Layer 1 at launch) opens the
   browser; opening a `.pom` session hides it so the restored patches show. Its **Open file** button
   opens a `.js` from any folder (`openPatchFromAnywhere`); a file from outside the working
