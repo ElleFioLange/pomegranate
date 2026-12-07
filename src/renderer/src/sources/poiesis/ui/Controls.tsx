@@ -1,7 +1,8 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
-import { DEFAULT_TEXT_STYLE, PoiesisState, TextAlign } from '../store'
+import { DEFAULT_TEXT_STYLE, PoiesisState, TextAlign, TextStyle } from '../store'
 import FontSelect from '@renderer/components/common/FontSelect'
+import { usePreviewStore } from '@renderer/stores/usePreviewStore'
 
 const ALIGNMENTS: TextAlign[] = ['left', 'center', 'right']
 
@@ -9,7 +10,17 @@ const ALIGNMENTS: TextAlign[] = ['left', 'center', 'right']
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { textStyle, setTextStyle } = instance.useStore()
+  const { textStyle: liveStyle, setTextStyle: setLiveStyle } = instance.useStore()
+  // In preview mode the text style is the preview mix's, until it's sent to live
+  const previewing = usePreviewStore((state) => state.active)
+  const previewed = usePreviewStore((state) =>
+    state.active ? (state.text[instanceId] as TextStyle | undefined) : undefined
+  )
+  const textStyle = previewed ?? liveStyle
+  const setTextStyle = (updates: Partial<TextStyle>) =>
+    previewing
+      ? usePreviewStore.getState().setText(instanceId, { ...textStyle, ...updates })
+      : setLiveStyle(updates)
 
   return (
     <div className="px-4 pb-4 text-xs flex flex-col gap-1 font-neon">
@@ -36,7 +47,7 @@ export default function Controls({ instanceId }: UIProps) {
           min={12}
           max={200}
         />
-        <span className="text-right text-stone-400">{textStyle.fontSize}px</span>
+        <span className="text-right text-stone-400">{Math.round(textStyle.fontSize)}px</span>
       </label>
       <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
         <span>align</span>

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { Compositor } from '@renderer/graphics/Compositor'
 import { GraphicsState, MixerParams, useGraphicsStore } from './useGraphicsStore'
 import { MixSnapshot, mergeOrder, snapshotMix, useMixerPresetsStore } from './useMixerPresetsStore'
+import { TextSettings, textTween } from './previewText'
 
 type SourceType = 'graphics' | 'editors'
 
@@ -18,7 +19,10 @@ interface PreviewState {
   editors: Record<string, MixerParams>
   graphicsOrder: string[]
   editorsOrder: string[]
+  /** Text settings changed in Controls while previewing, by layer (see previewText.ts) */
+  text: Record<string, TextSettings>
 
+  setText: (instanceId: string, settings: TextSettings) => void
   toggle: () => void
   updateParams: (id: string, type: SourceType, updates: Partial<MixerParams>) => void
   reorderSource: (type: SourceType, fromIndex: number, toIndex: number) => void
@@ -43,12 +47,16 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
   editors: {},
   graphicsOrder: [],
   editorsOrder: [],
+  text: {},
+
+  setText: (instanceId, settings) =>
+    set((state) => ({ text: { ...state.text, [instanceId]: settings } })),
 
   // Opening preview mode starts from the live mix as it is
   toggle: () => {
     const opening = !get().active
     if (opening) get().applyMix(snapshotMix(useGraphicsStore.getState()))
-    set({ active: opening })
+    set(opening ? { active: true, text: {} } : { active: false })
   },
 
   updateParams: (id, type, updates) => {
@@ -143,9 +151,10 @@ export const usePreviewStore = create<PreviewState>((set, get) => ({
     })
   },
 
-  sendToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get())),
+  sendToLive: () =>
+    useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), undefined, textTween()),
 
-  cutToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), 0)
+  cutToLive: () => useMixerPresetsStore.getState().fadeLiveTo(snapshotMix(get()), 0, textTween())
 }))
 
 /** Keeps the preview mix in sync with the live source list. Returns an unsubscribe function. */

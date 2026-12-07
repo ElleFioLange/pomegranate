@@ -365,6 +365,12 @@ the right of the Mixer header or **Cmd+Alt+P** (Window menu → `preview:toggle`
   once (`fadeLiveTo(mix, 0)`). In preview mode Cmd+Enter sends and Cmd+Shift+Enter cuts:
   `previewPatch()` and `runFocused()` in `utils/actions/run.ts` hand off to them, since the patch
   editor is hidden. The Mixer's "send to live" button sends; Shift-click cuts.
+  The text settings in Controls (a patch's code text, Poiesis's text style) are the preview mix's
+  too while it's on: `usePreviewStore.text` by instance id, cleared on opening, set by both
+  Controls panels and drawn on the preview stage (`useShownText` in `stores/previewText.ts`, used
+  by the Hydra Workspace, Poiesis's TextOverlay and PoemLog). Sending passes `textTween()` to
+  `fadeLiveTo` as its `also` step: fonts, alignment and the background switch at the start,
+  sizes and positions interpolate over the fade, and a cut lands at once.
 - **Stage** (`components/PreviewStage.tsx`) - Replaces the Workspace body while active. Lays out
   at the performance window's size (1920×1080 when closed), CSS-scaled to fit; composites into a
   canvas at displayed resolution and overlays editors with `environment="preview"`.

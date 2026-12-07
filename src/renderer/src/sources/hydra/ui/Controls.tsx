@@ -2,7 +2,9 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
 import { DEFAULT_PERFORMANCE_TEXT, HydraState, PerformanceText } from '../store'
 import FontSelect from '@renderer/components/common/FontSelect'
-import { hydraLayers, setOnTargets, useControlTargets } from '../controlTargets'
+import { controlTargets, hydraLayers, setOnTargets, useControlTargets } from '../controlTargets'
+import { usePreviewStore } from '@renderer/stores/usePreviewStore'
+import { previewText } from '@renderer/stores/previewText'
 
 const PERFORMANCE_TEXT_CONTROLS: {
   key: 'fontSize' | 'x' | 'y'
@@ -22,15 +24,27 @@ const SELECTOR = 'h-4 text-[10px] leading-none py-0'
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
-  const { performanceText, speed } = instance.useStore()
+  const { performanceText: liveText, speed } = instance.useStore()
+  // In preview mode the text settings are the preview mix's, until it's sent to live
+  const previewing = usePreviewStore((state) => state.active)
+  const previewed = usePreviewStore((state) =>
+    state.active ? (state.text[instanceId] as PerformanceText | undefined) : undefined
+  )
+  const performanceText = previewed ?? liveText
   const active = useSourcesStore((state) => state.active)
   const layers = hydraLayers(active)
   const { selected, toggle, selectAll, clear } = useControlTargets()
 
   // Each control shows this patch's value and sets the same value on every selected patch
   const setSpeed = (value: number) => setOnTargets(instanceId, (state) => state.setSpeed(value))
-  const setPerformanceText = (updates: Partial<PerformanceText>) =>
-    setOnTargets(instanceId, (state) => state.setPerformanceText(updates))
+  const setPerformanceText = (updates: Partial<PerformanceText>) => {
+    if (!previewing) return setOnTargets(instanceId, (state) => state.setPerformanceText(updates))
+    const { setText } = usePreviewStore.getState()
+    for (const { instanceId: id } of controlTargets(instanceId)) {
+      const current = previewText<PerformanceText>(id)
+      if (current) setText(id, { ...current, ...updates })
+    }
+  }
 
   return (
     <div>
@@ -120,7 +134,7 @@ export default function Controls({ instanceId }: UIProps) {
               max={max}
             />
             <span className="text-right text-stone-400">
-              {performanceText[key]}
+              {Math.round(performanceText[key])}
               {unit}
             </span>
           </label>

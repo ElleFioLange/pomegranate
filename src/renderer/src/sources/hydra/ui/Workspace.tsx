@@ -23,6 +23,7 @@ import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '../editorKeys'
 import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
 import { foldKeymap, hydraFolding } from '../folding'
 import { hydraErrorMarks, setErrorMark } from '../errorMarks'
+import { useShownText } from '@renderer/stores/previewText'
 
 // Ahead of CodeMirror's defaults, which bind Mod-Enter to "insert blank line"
 const runKeymap = [
@@ -96,8 +97,17 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
   const fontSizeCompartment = useRef(new Compartment())
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<HydraState>
-  const { shader, setShader, scrollPos, setScrollPos, performanceText, error, errorAt } =
-    instance.useStore()
+  const {
+    shader,
+    setShader,
+    scrollPos,
+    setScrollPos,
+    performanceText: liveText,
+    error,
+    errorAt
+  } = instance.useStore()
+  // The preview stage draws the preview mix's text settings (see previewText.ts)
+  const performanceText = useShownText(instanceId, liveText, environment)
   const isPerformance = environment === 'performance' || environment === 'preview'
   const fontSize = isPerformance ? performanceText.fontSize : MAIN_FONT_SIZE
   const font = isPerformance ? performanceText.font : null
