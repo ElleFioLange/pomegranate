@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Layout from './components/Layout'
 import FullPreview from './components/FullPreview'
 import ConfirmClose from './components/ConfirmClose'
+import CustomAspect from './components/CustomAspect'
 import { useBrowserStore } from './stores/useBrowserStore'
 import { PerformanceWindow } from './windows/performance/PerformanceWindow'
 import { usePerformanceStore } from './stores/usePerformanceStore'
@@ -26,8 +27,9 @@ import { installDeviceDefaults, useDevicesStore } from './stores/useDevicesStore
 import ShortcutHints from './components/common/ShortcutHints'
 import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
-import { useAspectStore } from './stores/useAspectStore'
+import { parseAspect, useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
+import { installRecording } from './recording/recorder'
 
 function App(): React.JSX.Element {
   const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
@@ -105,8 +107,20 @@ function App(): React.JSX.Element {
     const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
     // The app-wide snippets file for Ctrl+M, followed as it's saved
     const unsubSnippets = loadSnippets()
-    // View > Sync Aspect Ratios, and Toggle Performance Full Screen once the window has resized
+    // Toggle Performance Full Screen once the window has resized (unless a shape is picked)
     const unsubSyncAspect = window.api.layout.onSyncAspect(() => useAspectStore.getState().sync())
+    // View > Aspect Ratio: match the performance window, a preset, or Custom…
+    const unsubAspect = window.api.layout.onAspect((choice) => {
+      const aspect = useAspectStore.getState()
+      if (choice === 'match') aspect.choose(null)
+      else if (choice === 'custom') aspect.setCustomOpen(true)
+      else {
+        const shape = parseAspect(choice)
+        if (shape) aspect.choose(shape)
+      }
+    })
+    // Recording > Start Recording / Stop Recording: a video of the performance window
+    const uninstallRecording = installRecording()
     // Edit > Open Snippets File: the file opens in its own editor over the editor area
     const unsubOpenSnippets = window.api.snippets.onOpen(() =>
       useSnippetsStore.getState().setOpen(true)
@@ -177,7 +191,9 @@ function App(): React.JSX.Element {
       unsubMoveToLayer()
       unsubSnippets()
       unsubOpenSnippets()
+      uninstallRecording()
       unsubSyncAspect()
+      unsubAspect()
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
@@ -199,6 +215,7 @@ function App(): React.JSX.Element {
       <Layout />
       <FullPreview />
       <ConfirmClose />
+      <CustomAspect />
       <ShortcutHints />
       <PerformanceWindow />
     </>

@@ -5,6 +5,7 @@ import { usePerformanceStore } from '../../stores/usePerformanceStore'
 // import PoiesisRenderer from '../../surfaces/poiesis/ui/Renderer'
 import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 import EditorOverlays from '@renderer/components/EditorOverlays'
+import { useAspectStore } from '@renderer/stores/useAspectStore'
 
 /**
  * PerformanceWindow renders a full-screen compositor canvas into a child window.
@@ -17,6 +18,8 @@ export function PerformanceWindow() {
   const [childWindow, setChildWindow] = useState<Window | null>(null)
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // A shape picked in View > Aspect Ratio letterboxes the picture into the window
+  const fixed = useAspectStore((state) => state.fixed)
 
   // Open window when isOpen becomes true
   useEffect(() => {
@@ -95,6 +98,7 @@ export function PerformanceWindow() {
 
     const outputId = 'performance'
 
+    let observer: ResizeObserver | null = null
     // Wait for next frame to ensure canvas is mounted
     const timeoutId = setTimeout(() => {
       const canvas = container.querySelector('canvas') as HTMLCanvasElement | null
@@ -103,27 +107,24 @@ export function PerformanceWindow() {
         return
       }
 
-      // Set canvas size to match window
-      canvas.width = childWindow.innerWidth
-      canvas.height = childWindow.innerHeight
+      // The canvas draws at the size of its screen: the whole window, or the letterboxed shape
+      const fitCanvas = (): void => {
+        const screen = canvas.parentElement ?? canvas
+        canvas.width = Math.max(1, Math.round(screen.clientWidth))
+        canvas.height = Math.max(1, Math.round(screen.clientHeight))
+      }
+      fitCanvas()
 
       addOutput({ id: outputId, canvas, window })
       startRenderLoop(outputId)
 
-      // Handle resize
-      const handleResize = (): void => {
-        canvas.width = childWindow.innerWidth
-        canvas.height = childWindow.innerHeight
-      }
-      childWindow.addEventListener('resize', handleResize)
-
-      return () => {
-        childWindow.removeEventListener('resize', handleResize)
-      }
+      observer = new (childWindow as unknown as typeof globalThis).ResizeObserver(fitCanvas)
+      observer.observe(canvas.parentElement ?? canvas)
     }, 0)
 
     return () => {
       clearTimeout(timeoutId)
+      observer?.disconnect()
     }
   }, [addOutput, childWindow, container, startRenderLoop])
 
@@ -132,9 +133,23 @@ export function PerformanceWindow() {
 
   // Render canvas into child window via portal
   return createPortal(
-    <div className="w-screen h-screen relative">
-      <canvas className="size-full block absolute" ref={canvasRef} />
-      <EditorOverlays editors={editors} editorsOrder={editorsOrder} environment="performance" />
+    <div className="w-screen h-screen flex items-center justify-center bg-black overflow-hidden">
+      {/* The screen: the picture and the code over it. Recording crops to it (data-screen). */}
+      <div
+        data-screen
+        className="relative shrink-0"
+        style={
+          fixed
+            ? {
+                width: `min(100vw, calc(100vh * ${fixed.width / fixed.height}))`,
+                aspectRatio: `${fixed.width} / ${fixed.height}`
+              }
+            : { width: '100%', height: '100%' }
+        }
+      >
+        <canvas className="size-full block absolute" ref={canvasRef} />
+        <EditorOverlays editors={editors} editorsOrder={editorsOrder} environment="performance" />
+      </div>
     </div>,
     container
   )

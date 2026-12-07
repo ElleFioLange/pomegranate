@@ -4,6 +4,7 @@ import { MixerParams } from '@renderer/stores/useGraphicsStore'
 import { Compositor } from '@renderer/graphics/Compositor'
 import { UIProps } from '@renderer/sources/types'
 import EditorOverlays from './EditorOverlays'
+import { useAspectStore } from '@renderer/stores/useAspectStore'
 
 const DEFAULT_STAGE = { width: 1920, height: 1080 }
 
@@ -30,17 +31,17 @@ export default function Stage({
   const windowRef = usePerformanceStore((state) => state.windowRef)
   const containerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [stage, setStage] = useState(DEFAULT_STAGE)
+  const [windowSize, setWindowSize] = useState(DEFAULT_STAGE)
   const [container, setContainer] = useState({ width: 0, height: 0 })
 
   // Match the performance window's size when it's open
   useEffect(() => {
     if (!windowRef) {
-      setStage(DEFAULT_STAGE)
+      setWindowSize(DEFAULT_STAGE)
       return
     }
     const handleResize = () =>
-      setStage({ width: windowRef.innerWidth, height: windowRef.innerHeight })
+      setWindowSize({ width: windowRef.innerWidth, height: windowRef.innerHeight })
     handleResize()
     windowRef.addEventListener('resize', handleResize)
     return () => windowRef.removeEventListener('resize', handleResize)
@@ -65,6 +66,11 @@ export default function Stage({
       compositor.removeOutput(outputId)
     }
   }, [compositor, outputId])
+
+  // A shape picked in View > Aspect Ratio letterboxes the picture into the performance window:
+  // the stage is that picture's size there
+  const fixed = useAspectStore((state) => state.fixed)
+  const stage = fixed ? fitShape(windowSize, fixed.width / fixed.height) : windowSize
 
   const scale = Math.min(container.width / stage.width, container.height / stage.height) || 0
   const dpr = window.devicePixelRatio || 1
@@ -93,4 +99,10 @@ export default function Stage({
       </div>
     </div>
   )
+}
+
+/** The largest box of this shape that fits in the window */
+function fitShape(size: { width: number; height: number }, aspect: number) {
+  const width = Math.min(size.width, size.height * aspect)
+  return { width, height: width / aspect }
 }

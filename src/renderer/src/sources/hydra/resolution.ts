@@ -2,7 +2,7 @@ import { useAspectStore } from '@renderer/stores/useAspectStore'
 import { isContextLost } from '@renderer/utils/webgl'
 
 /**
- * Hydra draws at the performance window's shape (View > Sync Aspect Ratios), so a circle stays
+ * Hydra draws at the performance window's shape (View > Aspect Ratio), so a circle stays
  * round on a 4:3 projector or a portrait screen instead of being stretched from 16:9. Every
  * shape gets about as many pixels as 1920×1080, so the GPU does the same work whatever the
  * shape: 16:9 is 1920×1080, 4:3 is about 1662×1246, 9:16 is 1080×1920.

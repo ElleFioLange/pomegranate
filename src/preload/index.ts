@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { FolderKind } from '../types/settings'
+import type { FolderKind, RecordingOptions } from '../types/settings'
 
 /**
  * Preload Script: exposes Pomegranate's IPC API to the renderer via contextBridge.
@@ -31,7 +31,19 @@ const api = {
       const handler = (): void => callback()
       ipcRenderer.on('layout:sync-aspect', handler)
       return () => ipcRenderer.removeListener('layout:sync-aspect', handler)
-    }
+    },
+    /**
+     * View > Aspect Ratio: 'match' (the performance window's shape), a shape like '9:16', or
+     * 'custom' to ask for one
+     */
+    onAspect: (callback: (choice: string) => void): (() => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, choice: string): void =>
+        callback(String(choice))
+      ipcRenderer.on('layout:aspect', handler)
+      return () => ipcRenderer.removeListener('layout:aspect', handler)
+    },
+    /** The shape in use ('16:9'), or null when it matches the performance window, for the menu */
+    aspectChosen: (label: string | null): void => ipcRenderer.send('layout:aspect-chosen', label)
   },
   snippets: {
     /** The snippets file's text (made with the starting snippets the first time) */
@@ -177,6 +189,46 @@ const api = {
       ipcRenderer.on('performance:toggle', handler)
       return () => ipcRenderer.removeListener('performance:toggle', handler)
     }
+  },
+
+  // ============================================================================
+  // Recording API (the Recording menu; see src/main/recording.ts)
+  // ============================================================================
+  recording: {
+    /** Recording > Start Recording */
+    onStart: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('recording:start', handler)
+      return () => ipcRenderer.removeListener('recording:start', handler)
+    },
+    /** Recording > Stop Recording */
+    onStop: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('recording:stop', handler)
+      return () => ipcRenderer.removeListener('recording:stop', handler)
+    },
+    /** The Recording menu's options (saved in the settings) */
+    options: (): Promise<RecordingOptions> => ipcRenderer.invoke('recording:options'),
+    /** An option changed in the Recording menu */
+    onOptions: (callback: (options: RecordingOptions) => void): (() => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, options: RecordingOptions): void =>
+        callback(options)
+      ipcRenderer.on('recording:options', handler)
+      return () => ipcRenderer.removeListener('recording:options', handler)
+    },
+    /** Lets the next getDisplayMedia() capture the performance window */
+    arm: (): Promise<void> => ipcRenderer.invoke('recording:arm'),
+    /** The recorder is set up; what it records goes to a new file of this type */
+    begin: (extension: 'mp4' | 'webm'): Promise<void> =>
+      ipcRenderer.invoke('recording:begin', extension),
+    /** Part of the recording, in order */
+    chunk: (data: ArrayBuffer): void => ipcRenderer.send('recording:chunk', data),
+    /** The recorder has stopped: asks where to save the file. Resolves to its path, or null */
+    finish: (): Promise<{ saved: string | null }> => ipcRenderer.invoke('recording:finish'),
+    /** Says something went wrong without stopping the recording */
+    notice: (message: string): Promise<void> => ipcRenderer.invoke('recording:notice', message),
+    /** Recording couldn't start or broke off; says so and throws the file away */
+    failed: (message: string): Promise<void> => ipcRenderer.invoke('recording:failed', message)
   },
 
   // ============================================================================
