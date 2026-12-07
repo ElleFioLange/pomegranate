@@ -22,7 +22,6 @@ export function restore(instanceId: string, data: unknown): void {
   if (!useStore || !isRecord(data)) return
   // A session opens on the bare program; its poem runs again line by line
   masterBus.clear()
-  useStore.getState().setLiveLine(null)
   useStore.getState().setLineError(null)
   const { setPoiesis, setConfig, setConfigPath, setConfigName } = useStore.getState()
   const poiesis = str(data.poiesis)

@@ -14,7 +14,7 @@ import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
-import { poiesisLines, runKeymap, setLiveLine } from '../../lines'
+import { runKeymap } from '../../lines'
 import { runLine } from '@renderer/sources/poiesis/runLine'
 import PoiesisStatus from './PoiesisStatus'
 
@@ -38,8 +38,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError, liveLine } =
-    instance.useStore()
+  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError } = instance.useStore()
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -94,14 +93,11 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         poiesisTheme,
         EditorView.lineWrapping,
         history(),
-        poiesisLines,
         hydraErrorMarks,
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus
-          ...runKeymap((line, text, removesLine, from) =>
-            runLine(instanceId, line, text, { removesLine, from })
-          ),
+          ...runKeymap((line, text, from) => runLine(instanceId, line, text, { from })),
           ...defaultKeymap
         ]),
         EditorView.updateListener.of((update) => {
@@ -165,15 +161,12 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
     }
   }, [poiesis])
 
-  // The last run's mistake in red, and the line the bus is running
+  // The last run's mistake in red
   useEffect(() => {
     viewRef.current?.dispatch({
       effects: setErrorMark.of(lineError ? { at: lineError.at, message: lineError.message } : null)
     })
   }, [lineError])
-  useEffect(() => {
-    viewRef.current?.dispatch({ effects: setLiveLine.of(liveLine?.line ?? null) })
-  }, [liveLine])
 
   const handleScroll = () => {
     const editor = editorRef.current

@@ -90,8 +90,8 @@ on `main` for it.
   an empty config start from `STARTER_CONFIG`.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
   if it ran, takes it out of the poem (the next line moves up; an empty line just gets a newline),
-  **Shift+Enter** is a plain newline, **Cmd+Enter** runs the line and leaves it in place
-  (Cmd+Shift+Enter and the run button go through `process.ts`, which runs the cursor line too).
+  **Shift+Enter** is a plain newline (Cmd+Shift+Enter and the run button go through
+  `process.ts`, which enters the cursor line the same way, `enterLine`).
   Every line that runs goes into the store's `log` (`logLine`, `LOG_LIMIT`; `liveEntry` is the one
   the bus runs; saved in sessions as its texts, restored with nothing live). `PoemLog` shows the
   last lines top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`),
@@ -109,8 +109,7 @@ on `main` for it.
   `clear()` clears the bus. The code defines each keyword used as
   `__kw.name = (__in, a = default) => __in.chain(a)`. Mistakes (unknown keyword, unclosed
   bracket, more than three layers, or Hydra throwing) keep the bus as it was and set `lineError`,
-  marked in red with `hydraErrorMarks`; the line that's running gets a rose left mark
-  (`liveLine`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
+  marked in red with `hydraErrorMarks`. `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
   error message. Session restore clears the bus. Old configs (ableton/hydra/audio_reactivity keys) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.

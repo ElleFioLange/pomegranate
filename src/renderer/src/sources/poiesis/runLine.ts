@@ -51,8 +51,6 @@ function runtimeColumn(text: string, message: string): number {
 export type LineError = { message: string; at: ErrorAt }
 
 export type RunOptions = {
-  /** The line leaves the poem once it runs (Enter), so no line in the editor is marked live */
-  removesLine?: boolean
   /** Where the line starts in the main editor (window px), for its slide into the log */
   from?: { x: number; y: number }
 }
@@ -65,13 +63,13 @@ export async function runLine(
   instanceId: string,
   line: number,
   text: string,
-  { removesLine = false, from }: RunOptions = {}
+  { from }: RunOptions = {}
 ): Promise<boolean> {
   const source = useSourcesStore.getState().active[instanceId] as
     | ActiveSource<PoiesisState>
     | undefined
   if (!source) return false
-  const { keywords, setLineError, setLiveLine, logLine } = source.useStore.getState()
+  const { keywords, setLineError, logLine } = source.useStore.getState()
   const compiled = compileLine(text, keywords, findLayer)
   const log = (effect: 'run' | 'clear' | 'none') => {
     if (text.trim()) logLine(text.trim(), effect, { line, from })
@@ -84,7 +82,6 @@ export async function runLine(
     case 'clear':
       masterBus.clear()
       setLineError(null)
-      setLiveLine(null)
       log('clear')
       return true
     case 'error':
@@ -98,7 +95,6 @@ export async function runLine(
           inputs.filter((canvas): canvas is HTMLCanvasElement => canvas !== null)
         )
         setLineError(null)
-        setLiveLine(removesLine ? null : line)
         log('run')
         return true
       } catch (error) {
