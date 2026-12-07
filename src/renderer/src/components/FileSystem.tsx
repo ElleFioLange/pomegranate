@@ -55,6 +55,8 @@ type FileBrowserProps = {
   currentPath: string | null
   /** "patch" or "config", for labels */
   noun: string
+  /** The noun's plural, for the heading and the search */
+  nouns: string
   /** What the folder lists, e.g. ".js" */
   extensions: string
   open: (path: string) => Promise<boolean>
@@ -71,7 +73,8 @@ export function PatchBrowser({ instance }: { instance: ActiveSource<HydraState> 
       instanceId={instance.instanceId}
       useFolder={useWorkingDirectoryStore}
       currentPath={currentPath}
-      noun="patches"
+      noun="patch"
+      nouns="patches"
       extensions=".js"
       open={openPatchFile}
       openElsewhere={openPatchFromAnywhere}
@@ -88,7 +91,8 @@ export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisStat
       instanceId={instance.instanceId}
       useFolder={useConfigDirectoryStore}
       currentPath={currentPath}
-      noun="configs"
+      noun="config"
+      nouns="configs"
       extensions=".mjs"
       open={(path) => openConfigFile(instance, path)}
       openElsewhere={() => openConfigFromAnywhere(instance)}
@@ -113,6 +117,7 @@ function FileBrowser({
   useFolder,
   currentPath,
   noun,
+  nouns,
   extensions,
   open,
   openElsewhere: openFromAnywhere,
@@ -302,7 +307,7 @@ function FileBrowser({
         className="pointer-events-auto w-80 max-w-full max-h-full min-h-0 flex flex-col gap-2 font-neon"
       >
         <div className={`flex items-center gap-2 text-xs px-2 py-1 ${STRIP}`}>
-          <span className="font-bold text-sm shrink-0">{noun.toUpperCase()}S</span>
+          <span className="font-bold text-sm shrink-0">{nouns.toUpperCase()}</span>
           <span className="truncate grow text-stone-300" title={directory ?? undefined}>
             {folderName ?? 'No folder open'}
           </span>
@@ -340,7 +345,7 @@ function FileBrowser({
           <button
             className={STRIP}
             onClick={() => void choose()}
-            title={`Change the folder ${noun}s are listed from`}
+            title={`Change the folder ${nouns} are listed from`}
           >
             Open folder
           </button>
@@ -363,7 +368,7 @@ function FileBrowser({
             setPicked(null)
           }}
           onKeyDown={onSearchKey}
-          placeholder={`Search ${noun}`}
+          placeholder={`Search ${nouns}`}
           aria-label="Search files"
           spellCheck={false}
           className={`${STRIP} text-xs px-2 py-1 w-full border border-stone-700 focus:border-highlight outline-none text-stone-100 placeholder:text-stone-500`}
@@ -371,7 +376,7 @@ function FileBrowser({
 
         {directory === null ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
-            Open a folder to list its {extensions} {noun}s.
+            Open a folder to list its {extensions} {nouns}.
           </span>
         ) : files.length === 0 ? (
           <span className={`text-xs text-stone-400 px-2 py-1 w-fit ${STRIP}`}>
