@@ -5,6 +5,8 @@ import Controls from './Controls'
 import Monitors from './Monitors'
 import Mixer from './Mixer'
 import Devices from './Devices'
+import Docs from './Docs'
+import { useDocsStore } from '@renderer/stores/useDocsStore'
 import { useAspectStore } from '@renderer/stores/useAspectStore'
 
 // The editor's header (h-8) sits above its area, which has the performance window's shape
@@ -23,6 +25,7 @@ export default function Layout() {
   const leftPanel = useRef<ImperativePanelHandle>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
   const monitorsPanel = useRef<ImperativePanelHandle>(null)
+  const docsOpen = useDocsStore((state) => state.open)
 
   // Whenever the left side changes size (window resize, sidebar drag) or the performance window's
   // shape is synced, give the editor exactly that shape and the monitors everything under it.
@@ -91,23 +94,31 @@ export default function Layout() {
       <PanelResizeHandle className="w-px bg-stone-700 cursor-col-resize flex items-center justify-center" />
 
       <Panel defaultSize={32} minSize={18} collapsible>
-        <PanelGroup direction="vertical">
-          <Panel defaultSize={50} minSize={25}>
-            <Mixer />
-          </Panel>
+        {/* The docs cover the sidebar; the mixer, controls and devices stay mounted under them */}
+        <div className="relative h-full">
+          <PanelGroup direction="vertical">
+            <Panel defaultSize={50} minSize={25}>
+              <Mixer />
+            </Panel>
 
-          <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+            <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={38} collapsible>
-            <Controls />
-          </Panel>
+            <Panel defaultSize={38} collapsible>
+              <Controls />
+            </Panel>
 
-          <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+            <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-          <Panel defaultSize={12} minSize={12} maxSize={12} collapsedSize={4} collapsible>
-            <Devices />
-          </Panel>
-        </PanelGroup>
+            <Panel defaultSize={12} minSize={12} maxSize={12} collapsedSize={4} collapsible>
+              <Devices />
+            </Panel>
+          </PanelGroup>
+          {docsOpen && (
+            <div className="absolute inset-0 z-20">
+              <Docs />
+            </div>
+          )}
+        </div>
       </Panel>
     </PanelGroup>
   )

@@ -12,6 +12,7 @@ import {
   MixerPreset,
   useMixerPresetsStore
 } from '@renderer/stores/useMixerPresetsStore'
+import { DocsButton } from './Docs'
 import Header from './common/Header'
 import { extraOverlays, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
@@ -351,7 +352,7 @@ export default function Mixer() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="MIXER">
+      <Header title="MIXER" actions={<DocsButton />}>
         <button
           className={`h-5 shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
           onClick={preview.toggle}

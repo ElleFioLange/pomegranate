@@ -484,6 +484,9 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle (beside the MIXER label);
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
+- **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): the **docs** button at the right end of
+  the Mixer header (`DocsButton`, also in the docs' own header, same spot) covers the whole right
+  sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`)
 - **Monitors.tsx** - Focused layer's Monitor (Hydra: its outputs, two across) beside the other Hydra
   layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it). Hovering any other tile shows it in the program monitor under its name
