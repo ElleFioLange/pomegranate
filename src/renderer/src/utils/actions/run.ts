@@ -46,7 +46,7 @@ export default function run() {
 export function runFocused() {
   if (!once('runFocused')) return
   const preview = usePreviewStore.getState()
-  if (preview.active) return preview.cutToLive()
+  if (preview.active) return preview.sendToLive()
   const { active, focused } = useSourcesStore.getState()
   const source = focused ? active[focused] : undefined
   if (!source) return
@@ -71,7 +71,7 @@ export function previewPatch() {
   if (!once('preview')) return
   // In preview mode it fades the live mix to the preview mix instead, over the fade setting
   const preview = usePreviewStore.getState()
-  if (preview.active) return preview.sendToLive()
+  if (preview.active) return preview.cutToLive()
   const { focused } = useSourcesStore.getState()
   const selection = selectedText(focused)
   if (selection) {
