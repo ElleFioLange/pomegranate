@@ -443,21 +443,21 @@ only carry small captions (o0–o7, a layer's name, "program"). All tiles share 
 (`--tile-h`): two rows fit the panel's height and two columns fit each half. The program monitor
 takes the width left over (at least 35%, at most its full height).
 
-The editor area, every monitor tile, the program monitor and the preview picture take the
-performance window's shape: `--aspect` on the root element, from `stores/useAspectStore.ts`
+The graphics behind the editor (the editor itself always fills its panel), every monitor tile, the
+program monitor and the preview picture take the performance window's shape: `--aspect` on the root element, from `stores/useAspectStore.ts`
 (16:9 until synced). View > Aspect Ratio (`aspectMenu()` in main, `layout:aspect` IPC) has radio
 items: **Match Performance Window** (`choose(null)`: reads the performance window's inner size,
 16:9 while it's closed; clicking it again re-syncs), the presets 16:9, 9:16, 4:5 and 3:4, and
 **Custom…** (`components/CustomAspect.tsx`, width and height; `parseAspect`). A picked shape is
 `fixed` in the store: `sync()` leaves it alone, `Layout.tsx` doesn't move or narrow any panel
-(the editor letterboxes into the panels as they are), the performance window letterboxes its
+(the graphics behind the editor letterbox into it as it is), the performance window letterboxes its
 picture (`[data-screen]` box, black around it; `Stage.tsx` scales to that box) and a recording
 crops to it. The renderer reports the shape back (`layout:aspect-chosen`) so the menu ticks it,
 and sessions save it (`aspect`). Window > Toggle Performance Full Screen sends
 `layout:sync-aspect` once the window has entered or left full screen. `Layout.tsx` refits the editor/monitors split
 whenever the left side changes size or the shape is synced, so the editor gets exactly that shape
 and the monitors everything under it; a shape too tall for the left side narrows it (not under
-50%; a later shape that fits widens it back), and past that the editor letterboxes. Every Hydra (layers, their monitor instances, the patch
+50%; a later shape that fits widens it back), and past that the graphics behind the editor letterbox. Every Hydra (layers, their monitor instances, the patch
 preview) draws at that shape too, with about 1920×1080's pixel count (`sources/hydra/resolution.ts`:
 `followAspect` resizes an instance now and on each sync via `setResolution`, so patches' `width` and
 `height` match the screen). The file-hover preview stays 640×360.

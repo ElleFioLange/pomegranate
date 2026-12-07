@@ -128,9 +128,9 @@ export default function Workspace() {
       >
         <AddLayer />
       </Header>
-      {/* The editor area has the performance window's shape (--aspect), letterboxed to fit */}
-      <div className="grow min-h-0 flex items-center justify-center bg-stone-950 [container-type:size]">
-        <div className="relative w-[min(100cqw,calc(100cqh*var(--aspect)))] aspect-(--aspect)">
+      {/* The editor fills the panel; the graphics behind it take the picture's shape (--aspect) */}
+      <div className="grow min-h-0 bg-stone-950">
+        <div className="relative size-full">
           {previewActive ? (
             <PreviewStage />
           ) : focusedSurface === undefined ? (
@@ -141,8 +141,10 @@ export default function Workspace() {
 
               {/* Renderer layers (no interaction) */}
               {focusedSurface && focused && focusedSurface.Renderer ? (
-                <div className="absolute size-full pointer-events-none">
-                  <focusedSurface.Renderer instanceId={focused} />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none [container-type:size]">
+                  <div className="w-[min(100cqw,calc(100cqh*var(--aspect)))] aspect-(--aspect) bg-black">
+                    <focusedSurface.Renderer instanceId={focused} />
+                  </div>
                 </div>
               ) : null}
 
