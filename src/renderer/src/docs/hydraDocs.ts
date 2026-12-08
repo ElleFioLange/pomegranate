@@ -337,6 +337,12 @@ const more: DocEntry[] = [
     example: 'shape([3, 4, 5].fast(2)).out()'
   },
   {
+    name: 'generator(…)',
+    group: 'Changing values',
+    text: "Any argument can be a chain, which sets it pixel by pixel. A number argument takes the chain's brightness (the length of its rgb), and a vec2 or vec3 takes its first channels.",
+    example: 'shape(4, noise(2)).out()'
+  },
+  {
     name: 'time',
     group: 'Changing values',
     text: 'Seconds since the layer started, scaled by speed.'

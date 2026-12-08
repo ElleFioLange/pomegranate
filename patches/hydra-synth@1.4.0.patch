@@ -1,0 +1,38 @@
+diff --git a/src/generate-glsl.js b/src/generate-glsl.js
+index d29fd6273d014a4b609045c9df32da3d1f4ec5a3..e231b122cd6866cbbe5782bbd2406b9bc69e0b54 100644
+--- a/src/generate-glsl.js
++++ b/src/generate-glsl.js
+@@ -77,10 +77,11 @@ function generateGlsl (transforms, shaderParams) {
+ 
+ function generateInputs(inputs, shaderParams) {
+   let generator = (c,uv) => ''
+-  var prev = generator
+   inputs.forEach((input,i) => {
+     if (input.value.transforms) {
+-      prev = generator
++      // each input keeps its own `prev`: a shared one made two generator
++      // inputs call themselves forever (Maximum call stack size exceeded)
++      const prev = generator
+       generator = (c, uv) => {
+         let ci =  generateInputName(c, i)
+         let uvi = generateInputName(`${uv}_${c}`, i)
+@@ -100,8 +101,17 @@ function shaderString (c, uv, method, inputs) {
+       return input.name
+     } else if (input.value && input.value.transforms) {
+       // this by definition needs to be a generator
+-      // use the variable created for generator inputs in `generateInputs`
+-      return generateInputName(c, i)
++      // use the variable created for generator inputs in `generateInputs`,
++      // converted from vec4 to the type this argument takes, so a generator
++      // can go in any argument position
++      const ref = generateInputName(c, i)
++      switch (input.type) {
++        case 'float': return `length(${ref}.xyz)`
++        case 'int': return `int(length(${ref}))`
++        case 'vec2': return `${ref}.xy`
++        case 'vec3': return `${ref}.xyz`
++        default: return ref
++      }
+     }
+     return input.value
+   }).reduce((p, c) => `${p}, ${c}`, '')

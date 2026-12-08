@@ -72,6 +72,9 @@
       "electron",
       "esbuild",
       "node-syphon"
-    ]
+    ],
+    "patchedDependencies": {
+      "hydra-synth@1.4.0": "patches/hydra-synth@1.4.0.patch"
+    }
   }
 }

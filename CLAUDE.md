@@ -24,7 +24,11 @@ on `main` for it.
 ### Sources (`src/renderer/src/sources/`)
 
 - **hydra** (`sources/hydra/`) - Hydra graphics synthesis, one canvas per layer; any number of
-  instances. Patches are evaluated into a synth via
+  instances. hydra-synth is patched with pnpm (`patches/hydra-synth@1.4.0.patch`, listed under
+  `pnpm.patchedDependencies`): a generator can go in any argument (a float takes
+  `length(rgb)`, an int `int(length)`, a vec2/vec3 its first channels), and a transform with two
+  generator arguments no longer recurses forever. To change it: `pnpm patch hydra-synth@1.4.0`,
+  edit, `pnpm patch-commit <dir>`; bumping hydra-synth means redoing the patch. Patches are evaluated into a synth via
   `evalPatch` (`process.ts`) inside a `with (synth)` block so live properties like `time` stay
   live. The focused layer's output monitor is always on. It is a synced monitor: a second `autoLoop: false` Hydra instance
   (owned by `ui/Monitor.tsx`) that renders the same patch, driven by a rAF loop that copies the
