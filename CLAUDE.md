@@ -122,10 +122,11 @@ on `main` for it.
   its declaration's line (`setCheckError`, which doesn't make the config invalid).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`, which is `resources/configs/default.mjs` (a `?raw`
-  import). That folder is the example configs (`configExamplesFolder` in `src/main/examples.ts`),
-  shipped and unpacked like the example patches: the config browser's **examples** button shows
-  it, and with no config folder picked (or while the working folder is the example patches) it
-  lists it. `saveConfig` asks where for a read-only example, as `savePatch` does.
+  import), shipped and unpacked like the example patches (`configExamplesFolder` in
+  `src/main/examples.ts`). The config browser has a **default** button in place of **examples**
+  that opens it (`openDefault`, `EXAMPLES.defaultConfig`); with no config folder picked while the
+  working folder is the example patches, it lists no folder. `saveConfig` asks where for a
+  read-only shipped config, as `savePatch` does.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
   if it ran, takes it out of the poem (the next line moves up; an empty line just gets a newline),
   **Shift+Enter** is a plain newline (Cmd+Shift+Enter and the run button go through
@@ -641,8 +642,8 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   on window focus. With no folder picked (a built app opened from the Finder, or `pnpm dev`) it
   lists the example patches, `resources/examples` (`src/main/examples.ts`; unpacked from the asar
   when built, read-only there, so `savePatch` asks where; writable in dev). The **examples** button
-  beside refresh (`toggleExamples`) shows them (the config browser's shows the example configs,
-  `resources/configs`, never the patches) and goes back to your folder without saving theirs
+  beside refresh (`toggleExamples`; the config browser has **default** there instead) shows them
+  and goes back to your folder without saving theirs
   as picked (`saveFolder` skips it; sessions store null for it). The file server looks there last,
   so examples load their own images by name. Picking a file opens it in the focused layer (`utils/actions/openPatch.ts`) and
   hides the browser. Every new empty layer (`addLayer`, so also Layer 1 at launch) opens the

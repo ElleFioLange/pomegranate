@@ -179,12 +179,13 @@ const api = {
   },
 
   /**
-   * The example patches (resources/examples) and configs (resources/configs) that ship with
-   * Pomegranate; writable only in dev
+   * The example patches (resources/examples) and the configs (resources/configs, with the default
+   * config) that ship with Pomegranate; writable only in dev
    */
   examples: ipcRenderer.sendSync('examples:folder') as {
     folder: string
     configs: string
+    defaultConfig: string
     writable: boolean
   },
 

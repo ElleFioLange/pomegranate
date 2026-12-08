@@ -15,8 +15,8 @@ export function examplesFolder(): string {
 }
 
 /**
- * The example Poiesis configs that ship with Pomegranate: `resources/configs` in the repo, with
- * default.mjs, the config a new Poiesis layer starts with. The config browser's examples.
+ * The Poiesis configs that ship with Pomegranate: `resources/configs` in the repo, with
+ * default.mjs, the config a new Poiesis layer starts with (the config browser's default button).
  */
 export function configExamplesFolder(): string {
   return join(app.getAppPath(), 'resources', 'configs').replace(

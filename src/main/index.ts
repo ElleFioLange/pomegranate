@@ -732,11 +732,13 @@ function setupIPCHandlers(): void {
     kind === 'configs' ? configFolder() : workingFolder()
   )
 
-  // The example patches' and configs' folders, and whether saving into them is allowed (only in dev)
+  // The example patches' folder, the shipped configs' folder and the default config in it, and
+  // whether saving into them is allowed (only in dev)
   ipcMain.on('examples:folder', (event) => {
     event.returnValue = {
       folder: examplesFolder(),
       configs: configExamplesFolder(),
+      defaultConfig: join(configExamplesFolder(), 'default.mjs'),
       writable: examplesWritable()
     }
   })
@@ -995,16 +997,14 @@ async function isDirectory(path: string): Promise<boolean> {
 }
 
 /**
- * The saved config folder, or the working directory until one is picked, or, while that's the
- * example patches, the example configs
+ * The saved config folder, or the working directory until one is picked (none while that's the
+ * example patches, which hold no configs)
  */
 async function configFolder(): Promise<string | null> {
   const saved = settingsManager.get().configDirectory
   if (saved && (await isDirectory(saved))) return saved
   const working = await workingFolder()
-  if (working && working !== examplesFolder()) return working
-  const examples = configExamplesFolder()
-  return (await isDirectory(examples)) ? examples : working
+  return working === examplesFolder() ? null : working
 }
 
 async function saveFolder(kind: FolderKind, directory: string): Promise<void> {

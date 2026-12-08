@@ -3,7 +3,7 @@ import { BROWSER_SEARCH_ID } from '@renderer/utils/editorFocus'
 import {
   useConfigDirectoryStore,
   useWorkingDirectoryStore,
-  examplesFor
+  EXAMPLES
 } from '@renderer/stores/useWorkingDirectoryStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -63,6 +63,11 @@ type FileBrowserProps = {
   openElsewhere: () => Promise<boolean>
   /** Hover a file to run it in a card (Hydra patches) */
   hoverPreview: boolean
+  /**
+   * Opens the default file that ships with Pomegranate, from a **default** button in place of
+   * **examples** (Poiesis configs)
+   */
+  openDefault?: () => Promise<boolean>
 }
 
 /** The file browser over the focused Hydra patch: its .js patches */
@@ -97,6 +102,7 @@ export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisStat
       open={(path) => openConfigFile(instance, path)}
       openElsewhere={() => openConfigFromAnywhere(instance)}
       hoverPreview={false}
+      openDefault={() => openConfigFile(instance, EXAMPLES.defaultConfig)}
     />
   )
 }
@@ -121,11 +127,11 @@ function FileBrowser({
   extensions,
   open,
   openElsewhere: openFromAnywhere,
-  hoverPreview
+  hoverPreview,
+  openDefault
 }: FileBrowserProps) {
-  const { kind, directory, files, truncated, extraFiles, choose, refresh, toggleExamples } =
-    useFolder()
-  const examples = directory === examplesFor(kind)
+  const { directory, files, truncated, extraFiles, choose, refresh, toggleExamples } = useFolder()
+  const examples = directory === EXAMPLES.folder
   const setOpen = useBrowserStore((state) => state.setOpen)
 
   useEffect(() => {
@@ -207,6 +213,10 @@ function FileBrowser({
 
   const openElsewhere = async () => {
     if (await openFromAnywhere()) setOpen(false)
+  }
+
+  const openDefaultFile = async () => {
+    if (openDefault && (await openDefault())) setOpen(false)
   }
 
   // What the search leaves, in list order: working-folder files, then files from other folders
@@ -317,14 +327,25 @@ function FileBrowser({
               ↻
             </button>
           )}
-          {/* The examples that ship with Pomegranate; shown until you pick a folder of your own */}
-          <button
-            className={`shrink-0 h-5 px-1 text-[10px] ${examples ? 'bg-highlight border-highlight' : ''}`}
-            onClick={() => void toggleExamples()}
-            title={examples ? 'Back to your own folder' : `Show the example ${nouns}`}
-          >
-            examples
-          </button>
+          {openDefault ? (
+            // The default config that ships with Pomegranate
+            <button
+              className="shrink-0 h-5 px-1 text-[10px]"
+              onClick={() => void openDefaultFile()}
+              title={`Open the default ${noun}`}
+            >
+              default
+            </button>
+          ) : (
+            // The examples that ship with Pomegranate; shown until you pick a folder of your own
+            <button
+              className={`shrink-0 h-5 px-1 text-[10px] ${examples ? 'bg-highlight border-highlight' : ''}`}
+              onClick={() => void toggleExamples()}
+              title={examples ? 'Back to your own folder' : `Show the example ${nouns}`}
+            >
+              examples
+            </button>
+          )}
           <button
             className="shrink-0 border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight px-1"
             onClick={() => setOpen(false)}

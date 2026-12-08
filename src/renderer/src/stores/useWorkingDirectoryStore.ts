@@ -4,14 +4,10 @@ import type { FolderKind } from '../../../types/settings'
 export type WorkingFile = { name: string; path: string; relativePath: string }
 
 /**
- * The example patches and configs that ship with Pomegranate (resources/examples and
+ * The example patches and the configs that ship with Pomegranate (resources/examples and
  * resources/configs in the repo)
  */
 export const EXAMPLES = window.api.examples
-
-/** The examples a kind of folder shows: the example patches, or the example configs */
-export const examplesFor = (kind: FolderKind): string =>
-  kind === 'configs' ? EXAMPLES.configs : EXAMPLES.folder
 
 /** Whether a folder is one of the examples' */
 export const isExamples = (directory: string | null): boolean =>
@@ -29,8 +25,6 @@ export function isInside(path: string, directory: string | null): boolean {
 }
 
 export interface WorkingDirectoryState {
-  /** Patches or configs */
-  kind: FolderKind
   directory: string | null
   files: WorkingFile[]
   /** More files exist than the browser lists */
@@ -59,7 +53,6 @@ export interface WorkingDirectoryState {
 /** A folder the file browser lists: the patch folder or the Poiesis config folder */
 const createDirectoryStore = (kind: FolderKind) =>
   create<WorkingDirectoryState>((set, get) => ({
-    kind,
     directory: null,
     files: [],
     truncated: false,
@@ -97,9 +90,8 @@ const createDirectoryStore = (kind: FolderKind) =>
     },
 
     toggleExamples: async () => {
-      const examples = examplesFor(kind)
-      if (get().directory !== examples) {
-        set({ directory: examples })
+      if (get().directory !== EXAMPLES.folder) {
+        set({ directory: EXAMPLES.folder })
         await get().refresh()
         return
       }
