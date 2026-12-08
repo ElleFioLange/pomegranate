@@ -159,16 +159,18 @@ function LayerGroup({
           title={`${name} ${editorLabel} overlay`}
           params={editor}
           update={(updates) => updateParams(id, 'editors', updates)}
-          keys={keyed ? SHORTCUTS.toggleCode : undefined}
+          keys={keyed ? (graphics ? SHORTCUTS.toggleCode : SHORTCUTS.toggleGraphics) : undefined}
         />
       )}
-      {extras.map(({ channel, id: extraId, params }) => (
+      {extras.map(({ channel, id: extraId, params }, index) => (
         <ChannelControl
           key={extraId}
           label={channel}
           title={`${name} ${channel} overlay`}
           params={params}
           update={(updates) => updateParams(extraId, 'editors', updates)}
+          // Without graphics (Poiesis), Cmd+G is the text and Cmd+E the config (toggleTarget)
+          keys={keyed && !graphics && index === 0 ? SHORTCUTS.toggleCode : undefined}
         />
       ))}
     </div>
