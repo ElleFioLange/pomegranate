@@ -38,9 +38,9 @@ function useEighth(): number {
 function boxOpacity(box: number, eighth: number): number {
   const beat = Math.floor(eighth / 2)
   const and = eighth % 2 === 1
-  if (and && beat === 3) return box === 0 ? 0.5 : 1
+  if (and && beat === 3) return 0
   if (box <= beat) return 1
-  return and && box === beat + 1 ? 0.5 : 0
+  return and && box === beat + 1 ? 0.1 : 0
 }
 
 /** The tempo, shown as it runs; type a tempo and press Enter (or leave the box) to set it */
