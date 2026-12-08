@@ -16,7 +16,7 @@ import {
   checkConfig,
   scheduleConfigCheck
 } from '@renderer/sources/poiesis/configCheck'
-import { search, searchKeymap } from '@codemirror/search'
+import { gotoLineKey, gotoLineTheme } from '@renderer/sources/hydra/gotoLine'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -121,8 +121,8 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         hydraErrorMarks,
         highlightActiveLine(),
         javascript(),
-        search(),
         configTheme,
+        gotoLineTheme,
         syntaxHighlighting(hydraHighlightStyle),
         builtInWords,
         hydraAutocompleteWith(BUILT_IN_COMPLETIONS),
@@ -134,11 +134,12 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         vscodeOptionKeys,
         keymap.of([
           surfaceKey,
+          // Go to line (Ctrl+G on the Mac, Alt+G elsewhere), as in the Hydra editor
+          gotoLineKey,
           ...cursorKeymap,
           ...undoKeymap,
           ...defaultKeymap,
           ...foldKeymap,
-          ...searchKeymap,
           indentWithTab
         ]),
         EditorView.updateListener.of((update) => {
