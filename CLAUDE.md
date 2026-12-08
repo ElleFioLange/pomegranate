@@ -145,6 +145,16 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   error message. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
+  The poem looks as on the release page (`ui/highlight.ts`, `poemLook`, and `PoemLine` in the
+  overlays and the log): the words that run as keywords (`keywordSpans` in `lib/compile.ts`, a
+  forgiving twin of `findCalls` that never throws, plus the calls inside brackets that aren't
+  Hydra) in pomegranate red (`--color-highlight`), numbers plain, and a blinking red block caret
+  (1.1 s, `BLINK_MS`) on the letter after the cursor or after the line's end. The editor hides
+  the native caret; the overlays draw the caret where the store's `cursor` is (the editor's
+  selection head while it has the focus, else null).
+  A line fades in on the bus over the store's `fade` seconds (`DEFAULT_FADE` 2, slider under
+  POIESIS up to `MAX_FADE`, saved in sessions): `runLine` calls `masterBus.show` with the
+  compiled `picture`; a rerun (session, Run All) and `fade` 0 cut at once.
   Text style (`textStyle` in `store.ts`: `font` (any family, picked with `FontSelect`),
   `fontSize`, `align`,
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
@@ -364,7 +374,12 @@ runs a chain (`run(code, inputs)`, code reading the program as `src(s0)`, e.g.
 the first output to draw in a frame mixes the layers into `masterBus.mix`, ticks the bus's Hydra
 (`autoLoop: false`, s0 = the mix) and every live output draws the bus's canvas. `clear()` goes back
 to drawing the layers straight to each output, and the bus's Hydra isn't made until the first run.
-A failing `run` throws and keeps the chain it had. Layers, monitors and the preview compositor
+A failing `run` throws and keeps the chain it had. `show(picture, inputs, seconds)` fades:
+it runs `(old).blend(new, () => __busFade())`, where `__busFade` (a window global) eases 0 to 1
+over the fade, then `settle` (from `tick`) runs the new picture alone; a show mid-fade starts from
+the blend frozen where it was, `null` fades to the bare program and then clears, and if the old
+picture no longer runs it cuts at once. A picture is an expression that brings its keywords with
+it (`compilePoem`'s `picture`), so two configs can fade. Layers, monitors and the preview compositor
 never go through it, and editor overlays are drawn on top, so it only changes the program's graphics.
 
 ## Performance Window

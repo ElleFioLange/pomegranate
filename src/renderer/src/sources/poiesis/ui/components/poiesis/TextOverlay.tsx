@@ -4,6 +4,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
 import PoemLog from './PoemLog'
+import PoemLine from './PoemLine'
 import { plainText } from '@renderer/sources/poiesis/lib/tags'
 import { useShownText } from '@renderer/stores/previewText'
 import { inParent, Point } from '../../logPlace'
@@ -20,7 +21,13 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
 
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, scrollPercentage, textStyle: liveStyle } = instance.useStore()
+  const {
+    poiesis,
+    scrollPercentage,
+    textStyle: liveStyle,
+    cursor,
+    keywords: { names }
+  } = instance.useStore()
   // The preview stage draws the preview mix's text style (see previewText.ts)
   const textStyle = useShownText(instanceId, liveStyle, environment)
 
@@ -52,6 +59,10 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
 
   // Tags are for the editor; here only the words show
   const lines = plainText(poiesis).split('\n')
+  // The editor's cursor, as a line and a column of the plain text
+  const before = cursor === null ? null : plainText(poiesis.slice(0, cursor)).split('\n')
+  const caretLine = before ? before.length - 1 : -1
+  const caretColumn = before ? before[before.length - 1].length : null
 
   return (
     <div
@@ -73,7 +84,7 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
         <span className={textStyle.background ? 'bg-stone-800/25 box-decoration-clone' : undefined}>
           {lines.map((line, i) => (
             <span key={i} data-line={i + 1}>
-              {line}
+              <PoemLine text={line} names={names} caret={i === caretLine ? caretColumn : null} />
               {i < lines.length - 1 ? '\n' : null}
             </span>
           ))}

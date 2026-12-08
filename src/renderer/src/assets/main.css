@@ -124,3 +124,10 @@
     animation: select-ripple 600ms steps(4, end) 350ms forwards;
   }
 }
+
+/* The Poiesis caret's blink in the overlays (PoemLine; the editor's is in its CodeMirror theme) */
+@keyframes poiesis-blink {
+  50% {
+    background-color: transparent;
+  }
+}

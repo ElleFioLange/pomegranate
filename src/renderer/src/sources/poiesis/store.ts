@@ -38,6 +38,11 @@ export const DEFAULT_TEXT_STYLE: TextStyle = {
   background: true
 }
 
+/** Seconds a line's change takes to fade in, at first */
+export const DEFAULT_FADE = 2
+/** The longest fade the controls offer, seconds */
+export const MAX_FADE = 10
+
 export interface PoiesisState extends SourceState {
   // Poiesis
   poiesis: string
@@ -47,8 +52,14 @@ export interface PoiesisState extends SourceState {
   setPoiesis: (input: string) => void
   setTriggerAnimationFlag: (triggerAnimationFlag: boolean) => void
   setScrollPercentage: (scrollPercentage: number) => void
+  /** Where the main editor's cursor is in `poiesis` (its head), for the overlays' caret */
+  cursor: number | null
+  setCursor: (cursor: number | null) => void
 
   // Running lines (see runLine.ts)
+  /** Seconds a line's change takes to fade in on the master bus (0: at once) */
+  fade: number
+  setFade: (fade: number) => void
   /** The last line run's mistake, for the editor to mark in red */
   lineError: LineError | null
   setLineError: (lineError: LineError | null) => void
@@ -112,8 +123,12 @@ export const createPoiesisStore = (instanceId: string) => {
     setTriggerAnimationFlag: (triggerAnimationFlag) => set({ triggerAnimationFlag }),
 
     setScrollPercentage: (scrollPercentage) => set({ scrollPercentage }),
+    cursor: null,
+    setCursor: (cursor) => set({ cursor }),
 
     // Running lines
+    fade: DEFAULT_FADE,
+    setFade: (fade) => set({ fade }),
     lineError: null,
     setLineError: (lineError) => set({ lineError }),
 

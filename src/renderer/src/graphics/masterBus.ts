@@ -26,12 +26,29 @@ type BusHydra = Hydra & {
   tick: (dt: number) => void
 }
 
+/** The bare program, as a picture the bus can fade from or to */
+const BARE = 'src(s0)'
+
+/** Eases a fade's progress (0 to 1) in and out */
+const ease = (p: number) => p * p * (3 - 2 * p)
+
+/** A fade from one picture to another, read by the running code through `__busFade()` */
+type Fade = { from: string; to: string | null; start: number; seconds: number; generation: number }
+
 class MasterBus {
   /** The program as the layers mix it, before the bus */
   readonly mix: HTMLCanvasElement = document.createElement('canvas')
   private hydra: BusHydra | null = null
   /** The chain the bus runs now, as Hydra code; null when clear */
   private code: string | null = null
+  /**
+   * What the bus shows once any fade is over: a Hydra expression for the picture (see `show`),
+   * or null for the bare program
+   */
+  private picture: string | null = null
+  private fade: Fade | null = null
+  /** Counts runs, so a fade that ends after a newer run leaves it alone */
+  private generation = 0
   private listeners = new Set<() => void>()
 
   constructor() {
@@ -69,7 +86,17 @@ class MasterBus {
     registerHydra(hydra)
     hydra.s[0].init({ src: this.mix, dynamic: true })
     this.hydra = hydra
+    // The running code reads how far the current fade has got
+    ;(window as unknown as { __busFade: () => number }).__busFade = () => this.fadeAmount()
     return hydra
+  }
+
+  /** How far the current fade has got, eased, from 0 (the old picture) to 1 (the new one) */
+  private fadeAmount(): number {
+    const fade = this.fade
+    if (!fade) return 1
+    const p = Math.min(1, Math.max(0, (performance.now() - fade.start) / (fade.seconds * 1000)))
+    return ease(p)
   }
 
   /** Whether a chain is running, so the program goes through the bus */
@@ -102,18 +129,87 @@ class MasterBus {
       if (input) hydra.s[i].init({ src: input, dynamic: true })
     }
     this.code = code
+    // Whatever runs now is what shows; show() records its picture and fade after this
+    this.picture = null
+    this.fade = null
     this.emit()
   }
 
-  /** Back to the bare program */
+  /** Back to the bare program, at once */
   clear(): void {
+    this.generation++
+    this.fade = null
+    this.picture = null
     this.code = null
     this.emit()
+  }
+
+  /**
+   * Fades the bus to `picture` over `seconds`: a Hydra expression for a chain reading the
+   * program as `src(s0)` (it can be an expression that declares things first, like
+   * `(() => { const k = …; return src(s0).kaleid(k) })()`), or null for the bare program. The
+   * old picture and the new one run side by side, blended by an eased amount, and once the fade
+   * is over the new one runs alone. A new fade while one is going starts from the picture as it
+   * is at that moment. `inputs` are as for `run`. Throws, and keeps what it had, if the new
+   * picture fails to run.
+   */
+  async show(
+    picture: string | null,
+    inputs: (HTMLCanvasElement | null)[] = [],
+    seconds = 0
+  ): Promise<void> {
+    const generation = ++this.generation
+    // Where the picture is now, frozen mid-fade
+    const now = this.fade
+      ? `(${this.fade.from}).blend(${this.fade.to ?? BARE}, ${this.fadeAmount()})`
+      : (this.picture ?? (this.code ? null : BARE))
+    if (seconds <= 0 || now === null || now === (picture ?? BARE)) {
+      await this.showAtOnce(picture, inputs)
+      return
+    }
+    const code = `(${now}).blend(${picture ?? BARE}, () => __busFade()).out(o0)`
+    try {
+      await this.run(code, inputs)
+    } catch {
+      // The old picture may not run any more (the config changed): no fade then
+      await this.showAtOnce(picture, inputs)
+      return
+    }
+    this.picture = picture
+    this.fade = { from: now, to: picture, start: performance.now(), seconds, generation }
+  }
+
+  private async showAtOnce(picture: string | null, inputs: (HTMLCanvasElement | null)[]) {
+    if (picture === null) {
+      this.clear()
+      return
+    }
+    await this.run(`${picture}.out(o0)`, inputs)
+    this.fade = null
+    this.picture = picture
+  }
+
+  /** Once a fade is over, the new picture runs alone */
+  private settle(): void {
+    const fade = this.fade
+    if (!fade || this.fadeAmount() < 1) return
+    this.fade = null
+    if (fade.to === null) {
+      this.clear()
+      return
+    }
+    void evalPatch(this.hydra!.synth, `${fade.to}.out(o0)`)
+      .then(() => {
+        if (this.generation === fade.generation) this.code = `${fade.to}.out(o0)`
+      })
+      .catch((e) => console.warn('Master bus could not settle its fade:', e))
   }
 
   /** Called by the compositor once a frame, after it has drawn the mix */
   tick(dt: number): void {
     if (!this.code || !this.hydra) return
+    this.settle()
+    if (!this.code) return
     try {
       this.hydra.tick(dt)
     } catch (e) {

@@ -17,6 +17,7 @@ import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
 import { runKeymap } from '../../lines'
 import { keywordTagging } from '../../tagging'
+import { poemLook } from '../../highlight'
 import { runLine } from '@renderer/sources/poiesis/runLine'
 import PoiesisStatus from './PoiesisStatus'
 
@@ -40,7 +41,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { poiesis, setPoiesis, setScrollPercentage, textStyle, lineError } = instance.useStore()
+  const { poiesis, setPoiesis, setCursor, setScrollPercentage, textStyle, lineError } =
+    instance.useStore()
 
   useEffect(() => {
     if (!editorRef.current) return
@@ -58,7 +60,6 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         overflow: 'auto'
       },
       '.cm-content': {
-        caretColor: '#fafaf9',
         // Font, alignment and background come from the text style (variables set below)
         fontFamily: 'var(--poiesis-font)',
         color: '#fafaf9',
@@ -73,9 +74,6 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         textAlign: 'var(--poiesis-align)',
         width: 'fit-content',
         backgroundColor: 'var(--poiesis-background)'
-      },
-      '.cm-cursor': {
-        borderLeftColor: '#fafaf9'
       },
       '.cm-selectionBackground': {
         backgroundColor: '#b5163e80 !important' // highlight/50
@@ -98,6 +96,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         hydraErrorMarks,
         // ( after a word lists the keywords to tag it with; tags show above their words
         keywordTagging(() => instance.useStore.getState().keywords.names),
+        // Keywords in red and a blinking red block for the cursor, as on the release page
+        poemLook(() => instance.useStore.getState().keywords.names),
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus
@@ -109,6 +109,10 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
           if (update.docChanged) {
             const newValue = update.state.doc.toString()
             setPoiesis(newValue)
+          }
+          // The overlays draw the caret where the cursor is while this has the focus
+          if (update.docChanged || update.selectionSet || update.focusChanged) {
+            setCursor(update.view.hasFocus ? update.state.selection.main.head : null)
           }
         }),
         EditorView.domEventHandlers({
@@ -135,6 +139,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
 
     // Cleanup
     return () => {
+      instance.useStore.getState().setCursor(null)
       if (editorRegistry.get() === view) editorRegistry.set(null)
       unregisterHome()
       view.destroy()

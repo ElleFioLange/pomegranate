@@ -233,9 +233,14 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Typing ( after a word lists every keyword, closest first. Type to search, the keys or the arrows move, Enter or Tab tags the word, Escape closes. The tag shows above the word in the editor only; backspacing into it takes it off.'
   },
   {
+    name: 'Fade',
+    group: 'Poiesis',
+    text: "A line's change fades in on the program instead of cutting in. The fade slider under POIESIS sets how long, from 0 (at once) to 10 seconds."
+  },
+  {
     name: 'clear()',
     group: 'Poiesis',
-    text: 'Empties the log and starts the chain over from the bare program.'
+    text: 'Empties the log and fades back to the bare program.'
   },
   {
     name: 'Keyword arguments',

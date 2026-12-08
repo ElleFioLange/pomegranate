@@ -5,6 +5,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { LogEntry, PoiesisState, TextStyle } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
 import { inParent, LOG_SCALE, Point } from '../../logPlace'
+import PoemLine from './PoemLine'
 
 /**
  * The log of lines that ran, in the top right corner of the Poiesis editor and its overlays
@@ -33,7 +34,11 @@ type Slide = { n: number; text: string; from: Point }
 
 export default function PoemLog({ instanceId, poemSize, startOf, textStyle: given }: PoemLogProps) {
   const instance = useSourcesStore().getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { log, textStyle: own } = instance.useStore()
+  const {
+    log,
+    textStyle: own,
+    keywords: { names }
+  } = instance.useStore()
   const textStyle = given ?? own
   const logRef = useRef<HTMLDivElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
@@ -107,7 +112,7 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
             className={`shrink-0 whitespace-pre px-[0.25em] ${band ?? ''}`}
             style={{ opacity: slide?.n === entry.n ? 0 : 1 }}
           >
-            {plainText(entry.text)}
+            <PoemLine text={plainText(entry.text)} names={names} />
           </span>
         ))}
       </div>
@@ -126,7 +131,7 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
             transformOrigin: '0 0'
           }}
         >
-          {plainText(slide.text)}
+          <PoemLine text={plainText(slide.text)} names={names} />
         </div>
       )}
     </>

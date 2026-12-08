@@ -1,6 +1,6 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource, UIProps } from '@renderer/sources/types'
-import { DEFAULT_TEXT_STYLE, PoiesisState, TextAlign, TextStyle } from '../store'
+import { DEFAULT_TEXT_STYLE, MAX_FADE, PoiesisState, TextAlign, TextStyle } from '../store'
 import FontSelect from '@renderer/components/common/FontSelect'
 import { usePreviewStore } from '@renderer/stores/usePreviewStore'
 
@@ -10,7 +10,7 @@ const ALIGNMENTS: TextAlign[] = ['left', 'center', 'right']
 export default function Controls({ instanceId }: UIProps) {
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { textStyle: liveStyle, setTextStyle: setLiveStyle } = instance.useStore()
+  const { textStyle: liveStyle, setTextStyle: setLiveStyle, fade, setFade } = instance.useStore()
   // In preview mode the text style is the preview mix's, until it's sent to live
   const previewing = usePreviewStore((state) => state.active)
   const previewed = usePreviewStore((state) =>
@@ -77,6 +77,22 @@ export default function Controls({ instanceId }: UIProps) {
           </button>
         </div>
       </div>
+      {/* How long a line's change takes to come in on the program (the live bus, not the text) */}
+      <label
+        className="grid grid-cols-[72px_auto_48px] gap-2 items-center"
+        title="How long a line's change takes to fade in"
+      >
+        <span>fade</span>
+        <input
+          type="range"
+          value={fade}
+          onChange={({ target: { value } }) => setFade(parseFloat(value))}
+          step={0.1}
+          min={0}
+          max={MAX_FADE}
+        />
+        <span className="text-right text-stone-400">{fade.toFixed(1)}s</span>
+      </label>
     </div>
   )
 }

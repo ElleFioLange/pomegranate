@@ -129,6 +129,80 @@ export function findCalls(line: string): Call[] {
   return calls
 }
 
+/**
+ * The keyword a call inside a keyword's brackets runs as, or null when it's Hydra or JavaScript
+ * (osc(10), Math.sin): a keyword's name, or the keyword closest to a name nothing else has.
+ */
+function keywordInside(name: string, names: string[]): string | null {
+  if (names.includes(name)) return name
+  if (HYDRA_NAMES.has(name) || name.startsWith('__') || name in globalThis) return null
+  return matchKeyword(name, [...names, CLEAR])
+}
+
+/** Where a word that runs as a keyword is on a line, to colour it */
+export type KeywordSpan = { from: number; to: number }
+
+/**
+ * The words on a line that run as keywords (or clear), for the editor and the overlays to colour:
+ * every call outside brackets, and the calls inside them that aren't Hydra or JavaScript. A
+ * tagged word's span is the word, not its tag. Forgiving, as it colours a line being typed: a
+ * bracket that never closes runs to the end of the line, and nothing throws.
+ */
+export function keywordSpans(line: string, names: string[]): KeywordSpan[] {
+  const spans: KeywordSpan[] = []
+  const pattern = new RegExp(`(?<![\\w$])(${NAME})(?:${TAG_OPEN}(${NAME})${TAG_CLOSE})?\\(`, 'g')
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(line))) {
+    const from = match.index
+    spans.push({ from, to: from + match[1].length })
+    const open = from + match[0].length - 1
+    let close = closing(line, open)
+    if (close === -1) close = line.length
+    spans.push(...spansInside(line, open + 1, close, names))
+    pattern.lastIndex = close + 1
+  }
+  return spans
+}
+
+/** keywordSpans for the Hydra code inside a keyword's brackets, line[start, end) */
+function spansInside(line: string, start: number, end: number, names: string[]): KeywordSpan[] {
+  const inner = tagsToCode(line.slice(start, end))
+  if (!inner.trim()) return []
+  const spans: KeywordSpan[] = []
+  const offset = start - WRAP.length
+  const code = `${WRAP}${inner})`
+  // A tagged word keeps its own length (tagsToCode put its keyword in its place)
+  const word = (from: number, to: number): KeywordSpan => {
+    const tagged = new RegExp(`^${NAME}${TAG_OPEN}`).exec(line.slice(from))
+    return { from, to: tagged ? from + tagged[0].length - 1 : to }
+  }
+  javascriptLanguage.parser.parse(code).iterate({
+    enter: (node) => {
+      if (node.name !== 'CallExpression') return
+      const callee = node.node.firstChild
+      if (!callee || node.from < WRAP.length) return
+      if (callee.name === 'VariableName') {
+        const name = code.slice(callee.from, callee.to)
+        if (name === CLEAR || keywordInside(name, names))
+          spans.push(word(offset + callee.from, offset + callee.to))
+      } else if (callee.name === 'MemberExpression') {
+        const property = callee.lastChild
+        const object = callee.firstChild
+        if (property?.name !== 'PropertyName' || !object) return
+        const name = code.slice(property.from, property.to)
+        const runs =
+          name === CLEAR ||
+          names.includes(name) ||
+          (object.name === 'CallExpression' &&
+            !HYDRA_METHODS.has(name) &&
+            keywordInside(name, names))
+        if (runs) spans.push(word(offset + property.from, offset + property.to))
+      }
+    }
+  })
+  return spans
+}
+
 class Compiler {
   /** Layer keys, in source order (s1, s2, s3) */
   readonly layers: string[] = []
@@ -146,9 +220,7 @@ class Compiler {
    * (osc(10), Math.sin): a keyword's name, or the keyword closest to a name nothing else has.
    */
   keywordInside(name: string): string | null {
-    if (this.isKeyword(name)) return name
-    if (HYDRA_NAMES.has(name) || name.startsWith('__') || name in globalThis) return null
-    return matchKeyword(name, [...this.keywords.names, CLEAR])
+    return keywordInside(name, this.keywords.names)
   }
 
   private layer(name: string): string | null {
@@ -303,7 +375,9 @@ export function lineKind(line: string, names: string[]): LineKind {
 /** The poem compiled; on a mistake, `line` is the index of the line it's on */
 export type PoemCompiled =
   | { kind: 'empty' } // no keywords anywhere: the bus shows the bare program
-  | { kind: 'run'; code: string; layers: string[] } // layers: s1, s2… in order
+  // layers: s1, s2… in order. `picture` is the chain as one expression, keywords and all, for
+  // the bus to fade to (masterBus.show); `code` runs it straight to o0
+  | { kind: 'run'; code: string; picture: string; layers: string[] }
   | { kind: 'error'; line: number; error: PoemError }
 
 /**
@@ -333,7 +407,8 @@ export function compilePoem(
     }
     if (chain === PROGRAM) return { kind: 'empty' }
     const code = `${keywords.code}\n${chain}.out(o0)`
-    return { kind: 'run', code, layers: compiler.layers }
+    const picture = `(() => {\n${keywords.code}\nreturn ${chain}\n})()`
+    return { kind: 'run', code, picture, layers: compiler.layers }
   } catch (e) {
     const line = Math.max(0, Math.min(index, lines.length - 1))
     if (e instanceof Fail)

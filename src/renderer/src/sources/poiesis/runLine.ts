@@ -9,7 +9,8 @@ import type { PoiesisState } from './store'
 /**
  * Runs a line of the poem. Every line that runs goes into the log in the top right corner, and
  * the master bus runs the whole log as one chain: each line's keywords chain onto the ones before
- * (see lib/compile.ts), so a stanza builds up a line at a time. A line with no keywords leaves
+ * (see lib/compile.ts), so a stanza builds up a line at a time. The bus fades from the old chain
+ * to the new one over the layer's `fade` seconds. A line with no keywords leaves
  * the chain as it was. clear() empties the log; on a line with poetry too, that line starts it
  * again. On a mistake the bus keeps what it was running, nothing is logged, and the store's
  * lineError says where, for the editor to mark in red.
@@ -66,18 +67,19 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  */
 async function runChain(
   lines: string[],
-  keywords: PoiesisState['keywords']
+  keywords: PoiesisState['keywords'],
+  fade = 0
 ): Promise<{ line: number; message: string; column: number } | null> {
   const compiled = compilePoem(lines, keywords, findLayer)
   switch (compiled.kind) {
     case 'empty':
-      masterBus.clear()
+      await masterBus.show(null, [], fade)
       return null
     case 'error':
       return { line: compiled.line, message: compiled.error.message, column: compiled.error.from }
     case 'run':
       try {
-        await masterBus.run(compiled.code, compiled.layers.map(layerCanvas))
+        await masterBus.show(compiled.picture, compiled.layers.map(layerCanvas), fade)
         return null
       } catch (error) {
         const message = errorText(error)
@@ -101,7 +103,7 @@ export async function runLine(
     | ActiveSource<PoiesisState>
     | undefined
   if (!source) return false
-  const { keywords, log, setLineError, logLine, clearLog } = source.useStore.getState()
+  const { keywords, log, setLineError, logLine, clearLog, fade } = source.useStore.getState()
   const fail = (message: string, column: number) => {
     setLineError({ message, at: { line, column } })
     return false
@@ -114,7 +116,8 @@ export async function runLine(
     return fail(errorText(error), 0)
   }
   const before = kind.clears ? [] : log.map((entry) => entry.text)
-  const mistake = await runChain([...before, text], keywords)
+  // The change fades in over the layer's fade time
+  const mistake = await runChain([...before, text], keywords, fade)
   if (mistake) {
     // A mistake in an older line of the log (say the config changed): this line can't chain on
     const message =
