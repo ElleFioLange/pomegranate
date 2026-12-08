@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The palette and type of art.ellelm.com and dev.ellelm.com, with the pomegranate's own colours
+   (taken from the app icon) standing in for their green and sky accents */
+@layer base {
+  html {
+    --baby-powder: 251 249 244; /* #fbf9f4 */
+    --raisin-black: 32 34 46; /* #20222e */
+    --pomegranate: 237 118 56; /* the petals */
+    --rind: 184 70 28; /* darker, for text on baby powder */
+    --pith: 246 228 210; /* the seeds */
+    --husk: 74 44 40;
+    --celadon: 100 180 105;
+    --amaranth: 221 44 76;
+
+    --fg: var(--raisin-black);
+    --bg: var(--baby-powder);
+
+    --green: var(--celadon);
+    --red: var(--amaranth);
+
+    --accent-fg: var(--rind);
+    --accent-bg: var(--pith);
+
+    scrollbar-color: rgb(var(--fg)) #00000000;
+
+    @apply bg-bg text-fg box-border p-0 m-0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html {
+      --fg: var(--baby-powder);
+      --bg: var(--raisin-black);
+      --accent-fg: var(--pomegranate);
+      --accent-bg: var(--husk);
+    }
+  }
+
+  html,
+  body {
+    @apply h-dvh w-full bg-bg;
+  }
+
+  h1 {
+    @apply text-5xl max-sm:text-4xl;
+  }
+
+  h2 {
+    @apply text-2xl;
+  }
+
+  p {
+    @apply font-cormorant;
+  }
+
+  a {
+    @apply cursor-pointer underline;
+  }
+
+  button {
+    @apply select-none;
+
+    &:disabled {
+      @apply cursor-default;
+    }
+  }
+
+  img {
+    @apply object-contain;
+  }
+
+  ul {
+    @apply font-cormorant list-disc ml-4;
+  }
+
+  ol {
+    @apply font-cormorant list-decimal ml-4;
+  }
+
+  code,
+  kbd,
+  pre {
+    @apply font-mono text-[0.85em];
+  }
+
+  pre {
+    @apply bg-fg/5 rounded-md px-3 py-2 overflow-x-auto select-text;
+  }
+
+  kbd {
+    @apply border border-fg/30 border-b-2 rounded px-1 whitespace-nowrap;
+  }
+}
+
+@layer components {
+  .gallery-container {
+    @apply relative cursor-pointer flex justify-center items-center w-full min-h-max max-sm:h-dvh;
+
+    & > img,
+    video {
+      @apply opacity-10 max-h-dvh;
+    }
+
+    & > div {
+      @apply flex flex-col p-4 overflow-auto absolute w-full h-full bg-bg/90 transition-opacity duration-700;
+
+      & > p {
+        @apply mt-2;
+      }
+    }
+  }
+}
+
+@layer utilities {
+  .invert-theme {
+    @apply bg-fg text-bg;
+  }
+
+  .transform-3d {
+    transform-style: preserve-3d;
+  }
+}
