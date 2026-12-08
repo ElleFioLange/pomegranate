@@ -4,6 +4,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
 import { undoKeymap } from '@renderer/utils/editHistory'
+import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '@renderer/sources/hydra/editorKeys'
 import { javascript } from '@codemirror/lang-javascript'
 import { foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
@@ -177,8 +178,13 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         syntaxHighlighting(highlightStyle),
         EditorView.lineWrapping,
         history(),
+        // The same VS Code keys as the Hydra editor (keybindings.json), ahead of CodeMirror's
+        // defaults, so on a Mac its Emacs-style Ctrl keys (Ctrl+K deleting a line) give way
+        multipleCursors,
+        vscodeOptionKeys,
         keymap.of([
           surfaceKey,
+          ...cursorKeymap,
           ...undoKeymap,
           ...defaultKeymap,
           ...foldKeymap,

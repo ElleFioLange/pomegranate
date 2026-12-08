@@ -145,6 +145,10 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   error message. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
+  Both Poiesis editors use the Hydra editor's VS Code keys (`cursorKeymap` and
+  `vscodeOptionKeys` from `sources/hydra/editorKeys.ts`, ahead of CodeMirror's defaults, so
+  keybindings.json's Ctrl+J/K/L/I move rather than Emacs's Ctrl+K deleting); the config editor
+  also has `multipleCursors`.
   The poem looks as on the release page (`ui/highlight.ts`, `poemLook`, and `PoemLine` in the
   overlays and the log): the words that run as keywords (`keywordSpans` in `lib/compile.ts`, a
   forgiving twin of `findCalls` that never throws, plus the calls inside brackets that aren't
