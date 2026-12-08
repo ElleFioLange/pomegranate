@@ -584,8 +584,8 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
 - **BeatClock.tsx** - The beat clock panel between the Mixer and Controls (`Layout.tsx` keeps it
   `BEAT_CLOCK_HEIGHT` px tall by turning that into a share of the sidebar's measured height): tap,
   downbeat, the tempo box (Enter or blur sets, Escape leaves it, arrows ±1, Shift ±0.1) and four
-  boxes that fill as the bar counts by eighths (`boxOpacity`: beat 2 is XXOO, its "and" XXxO, the
-  "and" of four xXXX). The clock is `graphics/beatClock.ts` (`useBeatClock`, `beats()`): it adds up
+  boxes that fill as the bar counts by eighths (`boxOpacity`: beat 2 is XXOO, its "and" faintly
+  lights the third box at 0.1, and the "and" of four turns them all off). The clock is `graphics/beatClock.ts` (`useBeatClock`, `beats()`): it adds up
   beats from an anchor (`beatsAt` at `since`), so `setBpm` re-anchors with no jump, `tap` (Cmd+T,
   Actions menu → `clock:tap`) averages the last 8 taps (a 2 s gap starts over) and puts the count on
   the nearest whole beat, and `downbeat` (Cmd+D, `clock:downbeat`) sets the count to 0.

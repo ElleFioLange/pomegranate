@@ -271,7 +271,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Beat clock',
     group: 'Beat clock',
-    text: "The clock panel between the mixer and the controls. Its four boxes fill up as the bar counts: beat 2 lights the first two, the eighth after it half lights the third, and the eighth before beat one dims the first box to half. Hydra's arrays step on its beats, and bpm reads its tempo."
+    text: "The clock panel between the mixer and the controls. Its four boxes fill up as the bar counts: beat 2 lights the first two, the eighth after it faintly lights the third, and the eighth before beat one turns them all off. Hydra's arrays step on its beats, and bpm reads its tempo."
   },
   {
     name: 'Tap tempo',
