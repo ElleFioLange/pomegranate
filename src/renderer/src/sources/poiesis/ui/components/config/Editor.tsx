@@ -40,7 +40,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { config, setConfig, configName, error: configError, errorAt } = instance.useStore()
+  const { config, setConfig, error: configError, errorAt } = instance.useStore()
 
   // Stone color theme for CodeMirror
   const configTheme = EditorView.theme({
@@ -195,9 +195,6 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
 
   return (
     <div className="size-full flex flex-col">
-      <div className="flex items-around py-2 border-b border-stone-800 bg-stone-900 shrink-0 w-full">
-        <span className="grow px-4">{configName}</span>
-      </div>
       {/* Error Display */}
       {configError && (
         <div className="px-4 py-2 bg-red-900/20 border-b border-red-800 text-red-200 text-sm shrink-0">
