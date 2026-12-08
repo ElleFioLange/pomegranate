@@ -31,13 +31,16 @@ function useEighth(): number {
 }
 
 /**
- * How lit box `box` (0 to 3) is on an eighth: full on its own beat, half on the "and" before it
- * (the "and" of four lights all four by half, ahead of beat one), otherwise off.
+ * How lit box `box` (0 to 3) is on an eighth. The boxes fill up as the bar counts: on a beat, its
+ * box and the ones before it are full (beat 2 is XXOO); on its "and", the next box is half lit
+ * (XXxO). On the "and" of four, beat one's box goes to half ahead of the new bar (xXXX).
  */
 function boxOpacity(box: number, eighth: number): number {
-  if (eighth % 2 === 0) return eighth / 2 === box ? 1 : 0
-  if (eighth === 7) return 0.5
-  return (eighth + 1) / 2 === box ? 0.5 : 0
+  const beat = Math.floor(eighth / 2)
+  const and = eighth % 2 === 1
+  if (and && beat === 3) return box === 0 ? 0.5 : 1
+  if (box <= beat) return 1
+  return and && box === beat + 1 ? 0.5 : 0
 }
 
 /** The tempo, shown as it runs; type a tempo and press Enter (or leave the box) to set it */
