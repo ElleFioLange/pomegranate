@@ -299,6 +299,13 @@ const api = {
       ipcRenderer.on('poiesis:surface', handler)
       return () => ipcRenderer.removeListener('poiesis:surface', handler)
     },
+    /** Edit > Undo and Edit > Redo (Cmd+Z, Cmd+Shift+Z): see utils/editHistory.ts */
+    onEditHistory: (callback: (which: 'undo' | 'redo') => void): (() => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, which: 'undo' | 'redo'): void =>
+        callback(which)
+      ipcRenderer.on('edit:history', handler)
+      return () => ipcRenderer.removeListener('edit:history', handler)
+    },
     /** Cmd+D: the built-in docs over the right sidebar */
     onToggleDocs: (callback: () => void): (() => void) => {
       const handler = (): void => callback()

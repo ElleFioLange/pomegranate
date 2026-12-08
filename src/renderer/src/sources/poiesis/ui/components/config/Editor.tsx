@@ -3,6 +3,7 @@ import { registerHomeEditor } from '@renderer/stores/editorRegistry'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
+import { undoKeymap } from '@renderer/utils/editHistory'
 import { javascript } from '@codemirror/lang-javascript'
 import { foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
 import { search, searchKeymap } from '@codemirror/search'
@@ -176,7 +177,14 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         syntaxHighlighting(highlightStyle),
         EditorView.lineWrapping,
         history(),
-        keymap.of([surfaceKey, ...defaultKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
+        keymap.of([
+          surfaceKey,
+          ...undoKeymap,
+          ...defaultKeymap,
+          ...foldKeymap,
+          ...searchKeymap,
+          indentWithTab
+        ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             const newValue = update.state.doc.toString()

@@ -32,6 +32,7 @@ import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 import { parseAspect, useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
+import { runEditHistory } from './utils/editHistory'
 import { installRecording } from './recording/recorder'
 
 function App(): React.JSX.Element {
@@ -104,6 +105,7 @@ function App(): React.JSX.Element {
     })
 
     const unsubToggleDocs = window.api.actions.onToggleDocs(() => useDocsStore.getState().toggle())
+    const unsubEditHistory = window.api.actions.onEditHistory(runEditHistory)
     const unsubTogglePreview = window.api.actions.onTogglePreview(() =>
       usePreviewStore.getState().toggle()
     )
@@ -197,6 +199,7 @@ function App(): React.JSX.Element {
       unsubSession()
       unsubSavePatch()
       unsubToggleDocs()
+      unsubEditHistory()
       unsubTogglePreview()
       unsubTogglePoiesis()
       unsubFullPreview()

@@ -5,6 +5,7 @@ import type { LogEntry } from '../../../store'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history } from '@codemirror/commands'
+import { undoKeymap } from '@renderer/utils/editHistory'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '../../../store'
@@ -101,6 +102,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
           surfaceKey,
           // Enter runs the line on the master bus
           ...runKeymap((line, text, from) => runLine(instanceId, line, text, { from })),
+          ...undoKeymap,
           ...defaultKeymap
         ]),
         EditorView.updateListener.of((update) => {

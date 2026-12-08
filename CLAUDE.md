@@ -262,8 +262,16 @@ Move to New Layer (Cmd/Ctrl+Shift+N, Actions menu; `utils/actions/moveToLayer.ts
 focused patch's selection, or the cursor's line, into a new Hydra layer and runs it there. Code
 with no `.out()` gets one, and code that only draws to o1–o7 gets `render()` of the first, since a
 layer shows o0. The original patch keeps focus and isn't re-run, and Cmd+Z there puts the text
-back like any edit (Edit menu undo reaches CodeMirror's history through the browser's own undo, so
-in an editor nobody has typed in yet it does nothing; that's the old undo TODO in `ui/Workspace.tsx`).
+back like any edit.
+Undo and redo (`utils/editHistory.ts`): every code editor binds `undoKeymap` (Cmd+Z undo,
+Cmd+Shift+Z and Cmd+Y redo; Ctrl off the Mac) straight to CodeMirror's history, and Edit > Undo
+and Edit > Redo are custom menu items (not the undo/redo roles, whose redo never reached
+CodeMirror) that send `edit:history` to the main window, where `runEditHistory` undoes in the
+focused editor or, in a text box, with the browser's own undo. The keys reach the menu only when
+no editor takes them. `main/index.ts`'s `watchWindowShortcuts` replaces electron-toolkit's (which
+in a build also ate Ctrl+Shift+I on the Mac, the Hydra editor's select-up): F12 toggles the
+DevTools in development; a build ignores Cmd+R, Cmd+Shift+R and the DevTools key (Cmd+Option+I,
+Ctrl+Shift+I off the Mac); Cmd+- and Cmd+Shift+= never zoom.
 Arguments can be left empty, as in `osc(, , 0.5)`, and each takes its default
 (`sources/hydra/emptyArgs.ts`). `fillEmptyArgs` puts `undefined` in each empty slot of a call
 before a patch is run, checked or formatted (formatting uses a stand-in and takes it out again, so

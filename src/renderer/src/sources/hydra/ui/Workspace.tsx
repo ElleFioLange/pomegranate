@@ -3,6 +3,7 @@ import { fontStack } from '@renderer/utils/fonts'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
+import { undoKeymap } from '@renderer/utils/editHistory'
 import Panel from '@renderer/components/common/Panel'
 import { javascript } from '@codemirror/lang-javascript'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
@@ -252,6 +253,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
             ...runKeymap,
             ...(isPerformance ? [] : foldKeymap),
             ...cursorKeymap,
+            ...undoKeymap,
             ...defaultKeymap,
             indentWithTab
           ]),

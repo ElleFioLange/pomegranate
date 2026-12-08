@@ -1,7 +1,7 @@
 import { app, shell, BrowserWindow, ipcMain, Menu, dialog, FileFilter } from 'electron'
 import { join, relative, sep } from 'path'
 import { homedir } from 'os'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { electronApp, is } from '@electron-toolkit/utils'
 // import icon from '../../resources/icon.png?asset'
 import { promises as fs } from 'fs'
 import { getSettingsManager } from './settings/manager'
@@ -21,6 +21,43 @@ const recordingWindows = { main: () => mainWindowRef, performance: () => perform
 // full preview instead, or ask to save unsaved patches). `quitting` is set by Cmd+Q / app.quit().
 let closeAllowed = false
 let quitting = false
+
+/** Edit > Undo / Redo: the main window's editors through IPC, any other window's own undo */
+function editHistory(window: Electron.BaseWindow | undefined, which: 'undo' | 'redo'): void {
+  const target = window instanceof BrowserWindow ? window : mainWindowRef
+  if (!target || target.isDestroyed()) return
+  if (target === mainWindowRef) target.webContents.send('edit:history', which)
+  else target.webContents[which]()
+}
+
+/**
+ * F12 opens the DevTools in development; in a build, the reload, DevTools and zoom keys do
+ * nothing. Like electron-toolkit's watchWindowShortcuts, which this replaces because it caught
+ * Ctrl+Shift+I on the Mac too, where the Hydra editor selects upwards with it
+ * (keybindings.json).
+ */
+function watchWindowShortcuts(window: BrowserWindow): void {
+  const isMac = process.platform === 'darwin'
+  const { webContents } = window
+  webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    const mod = isMac ? input.meta : input.control
+    if (is.dev) {
+      if (input.code === 'F12') {
+        if (webContents.isDevToolsOpened()) webContents.closeDevTools()
+        else webContents.openDevTools({ mode: 'undocked' })
+      }
+    } else {
+      // Cmd+R and Cmd+Shift+R (Ctrl off the Mac)
+      if (input.code === 'KeyR' && mod) event.preventDefault()
+      // The DevTools key: Cmd+Option+I on the Mac, Ctrl+Shift+I elsewhere
+      if (input.code === 'KeyI' && (isMac ? input.meta && input.alt : input.control && input.shift))
+        event.preventDefault()
+    }
+    if (input.code === 'Minus' && mod) event.preventDefault()
+    if (input.code === 'Equal' && input.shift && mod) event.preventDefault()
+  })
+}
 
 function createMenu(): void {
   const isMac = process.platform === 'darwin'
@@ -114,8 +151,18 @@ function createMenu(): void {
     {
       label: 'Edit',
       submenu: [
-        { role: 'undo' as const },
-        { role: 'redo' as const },
+        // The editors keep their own history, which the built-in undo and redo roles never
+        // reached (Redo did nothing at all), so these go to the renderer: utils/editHistory.ts
+        {
+          label: 'Undo',
+          accelerator: 'CmdOrCtrl+Z',
+          click: (_item, window) => editHistory(window, 'undo')
+        },
+        {
+          label: 'Redo',
+          accelerator: isMac ? 'Shift+Cmd+Z' : 'Ctrl+Y',
+          click: (_item, window) => editHistory(window, 'redo')
+        },
         { type: 'separator' as const },
         { role: 'cut' as const },
         { role: 'copy' as const },
@@ -442,12 +489,7 @@ app.whenReady().then(async () => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
+  app.on('browser-window-created', (_, window) => watchWindowShortcuts(window))
 
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
