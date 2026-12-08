@@ -26,15 +26,21 @@ export async function unsavedPatches(): Promise<ActiveSource<HydraState>[]> {
 let busy = false
 
 /**
- * The window's close button or Cmd+Q (`app:close-requested`). The close button leaves the full
- * preview when it's showing. Otherwise unsaved patches get Save / Don't Save / Cancel; saving goes
+ * The window's close button, Cmd+Q or Reload (`app:close-requested`). The close button leaves the
+ * full preview when it's showing. Otherwise unsaved patches get Save / Don't Save / Cancel; saving goes
  * through each layer in turn (a patch with no file asks where, with its layer showing), and
  * cancelling any save keeps the app open.
  */
-export async function requestClose({ quitting }: { quitting: boolean }): Promise<void> {
+export async function requestClose({
+  quitting,
+  reloading = false
+}: {
+  quitting: boolean
+  reloading?: boolean
+}): Promise<void> {
   if (busy) return
   const performance = usePerformanceStore.getState()
-  if (!quitting && performance.fullPreview) {
+  if (!quitting && !reloading && performance.fullPreview) {
     performance.setFullPreview(false)
     return
   }
@@ -42,7 +48,10 @@ export async function requestClose({ quitting }: { quitting: boolean }): Promise
   try {
     const unsaved = await unsavedPatches()
     if (unsaved.length) {
-      const answer = await window.api.appClose.askSave(unsaved.map((layer) => layer.name))
+      const answer = await window.api.appClose.askSave(
+        unsaved.map((layer) => layer.name),
+        reloading
+      )
       if (answer === 'cancel') return
       if (answer === 'save') {
         for (const layer of unsaved) {
@@ -53,7 +62,8 @@ export async function requestClose({ quitting }: { quitting: boolean }): Promise
         }
       }
     }
-    window.api.appClose.close(quitting)
+    if (reloading) window.api.appClose.reload()
+    else window.api.appClose.close(quitting)
   } finally {
     busy = false
   }

@@ -59,6 +59,14 @@ function watchWindowShortcuts(window: BrowserWindow): void {
   })
 }
 
+/**
+ * Reload, from the app menu or View > Reload: the renderer gets the same request as closing, so
+ * unsaved patches get Save / Don't Save / Cancel first, then it answers with `app:reload`.
+ */
+function askToReload(): void {
+  mainWindowRef?.webContents.send('app:close-requested', { quitting: false, reloading: true })
+}
+
 function createMenu(): void {
   const isMac = process.platform === 'darwin'
 
@@ -70,6 +78,9 @@ function createMenu(): void {
             label: app.name,
             submenu: [
               { role: 'about' as const },
+              { type: 'separator' as const },
+              // Asks to save unsaved patches first, like closing does
+              { label: `Reload ${app.name}`, click: () => askToReload() },
               { type: 'separator' as const },
               { role: 'services' as const },
               { type: 'separator' as const },
@@ -191,7 +202,7 @@ function createMenu(): void {
     {
       label: 'View',
       submenu: [
-        { role: 'reload' as const },
+        { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => askToReload() },
         { role: 'forceReload' as const },
         { role: 'toggleDevTools' as const },
         { type: 'separator' as const },
@@ -744,7 +755,7 @@ function setupIPCHandlers(): void {
   // ============================================================================
   // Closing the app (see the main window's 'close' handler)
   // ============================================================================
-  ipcMain.handle('app:ask-save', async (_, names: string[]) => {
+  ipcMain.handle('app:ask-save', async (_, names: string[], reloading?: boolean) => {
     if (!mainWindowRef) return 'cancel'
     const one = names.length === 1
     const { response } = await dialog.showMessageBox(mainWindowRef, {
@@ -753,13 +764,20 @@ function setupIPCHandlers(): void {
       defaultId: 0,
       cancelId: 2,
       message: one
-        ? `Save changes to ${names[0]} before closing?`
-        : `Save changes to ${names.length} patches before closing?`,
+        ? `Save changes to ${names[0]} before ${reloading ? 'reloading' : 'closing'}?`
+        : `Save changes to ${names.length} patches before ${reloading ? 'reloading' : 'closing'}?`,
       detail: one
         ? "Your changes will be lost if you don't save them."
         : `${names.join(', ')}\n\nYour changes will be lost if you don't save them.`
     })
     return (['save', 'discard', 'cancel'] as const)[response]
+  })
+
+  // The performance window belongs to the page that opened it, so it closes before a reload
+  ipcMain.on('app:reload', () => {
+    const performance = performanceWindowRef
+    if (performance && !performance.isDestroyed()) performance.close()
+    mainWindowRef?.webContents.reload()
   })
 
   ipcMain.on('app:close', (_, quit: boolean) => {

@@ -640,6 +640,11 @@ file. One dialog (`app:ask-save`) offers Save (All) / Don't Save / Cancel; Save 
 cancelled save keeps the app open. A crashed renderer closes without asking. The close button
 (not Cmd+Q) while the full preview (Cmd+Shift+O) shows only leaves the preview.
 
+Reload (Pomegranate menu on the Mac, View > Reload everywhere) sends the same request with
+`reloading: true`: the same prompt (worded "before reloading"), then `app:reload`, which closes the
+performance window (the reloaded page can't reach it) and reloads the main window. Force Reload
+still reloads without asking.
+
 The app was renamed from Lily to Pomegranate (`productName` in `package.json`), so its userData
 folder is `Pomegranate` and settings (only `workingDirectory` and `configDirectory`, no UI or IPC; the main process reads them) live in `pomegranate-settings.json`; nothing is carried over
 from the old `lily` folder. The repo folder and `.lily-shots/` keep the old name.
