@@ -151,6 +151,9 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   (and `clear()`) in the keyword red on the poem's band, at most half the height. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
+  Cmd+B (`markOrSelect` in `sources/hydra/editorKeys.ts`, first in `cursorKeymap`, so in all
+  three editors) sets a mark (a red bar, `markField`, added to the editor on first use) and, pressed
+  again, selects from the mark to the cursor.
   Both Poiesis editors use the Hydra editor's VS Code keys (`cursorKeymap` and
   `vscodeOptionKeys` from `sources/hydra/editorKeys.ts`, ahead of CodeMirror's defaults, so
   keybindings.json's Ctrl+J/K/L/I move rather than Emacs's Ctrl+K deleting); the config editor

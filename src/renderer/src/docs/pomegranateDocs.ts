@@ -101,6 +101,12 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     keys: ['Mod+Alt+Up', 'Mod+Alt+Down'],
     text: 'Adds a cursor above or below. Alt+click adds one where you click, Alt+Shift+drag makes a column, and Escape goes back to one.'
   },
+  {
+    name: 'Selection mark',
+    group: 'Editor',
+    keys: ['Mod+B'],
+    text: 'Sets a mark at the cursor (a thin red bar). Press it again to select from the mark to the cursor. Works in the Hydra and Poiesis editors.'
+  },
   // Files and sessions
   {
     name: 'File browser',
