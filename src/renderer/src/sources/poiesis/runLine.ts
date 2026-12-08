@@ -10,9 +10,9 @@ import type { PoiesisState } from './store'
  * Runs a line of the poem. Every line that runs goes into the log in the top right corner, and
  * the master bus runs the whole log as one chain: each line's keywords chain onto the ones before
  * (see lib/compile.ts), so a stanza builds up a line at a time. The bus fades from the old chain
- * to the new one over the layer's `fade` seconds. A line with no keywords leaves
- * the chain as it was. clear() empties the log; on a line with poetry too, that line starts it
- * again. On a mistake the bus keeps what it was running, nothing is logged, and the store's
+ * to the new one over the layer's `fade` seconds. A line with no keywords leaves the chain as it
+ * was. clear() starts the chain over from its line (the log keeps the lines before it, but they no
+ * longer run). On a mistake the bus keeps what it was running, nothing is logged, and the store's
  * lineError says where, for the editor to mark in red.
  */
 
@@ -49,6 +49,21 @@ function runtimeColumn(text: string, message: string): number {
   } catch {
     return 0
   }
+}
+
+/**
+ * The lines of the log the bus's chain is made of: from the last one with clear() in it (the log
+ * keeps the lines before it, to show, but they no longer run).
+ */
+function chainLines(texts: string[], names: string[]): string[] {
+  for (let i = texts.length - 1; i >= 0; i--) {
+    try {
+      if (lineKind(texts[i], names).clears) return texts.slice(i)
+    } catch {
+      // A line that can't be read can't have cleared
+    }
+  }
+  return texts
 }
 
 /** A mistake running the poem; `at` is null when it isn't on a line of the poem (the log's) */
@@ -103,7 +118,7 @@ export async function runLine(
     | ActiveSource<PoiesisState>
     | undefined
   if (!source) return false
-  const { keywords, log, setLineError, logLine, clearLog, fade } = source.useStore.getState()
+  const { keywords, log, setLineError, logLine, fade } = source.useStore.getState()
   const fail = (message: string, column: number) => {
     setLineError({ message, at: { line, column } })
     return false
@@ -115,7 +130,12 @@ export async function runLine(
   } catch (error) {
     return fail(errorText(error), 0)
   }
-  const before = kind.clears ? [] : log.map((entry) => entry.text)
+  const before = kind.clears
+    ? []
+    : chainLines(
+        log.map((entry) => entry.text),
+        keywords.names
+      )
   // The change fades in over the layer's fade time
   const mistake = await runChain([...before, text], keywords, fade)
   if (mistake) {
@@ -127,8 +147,8 @@ export async function runLine(
     return fail(message, mistake.line < before.length ? 0 : mistake.column)
   }
   setLineError(null)
-  if (kind.onlyClear) clearLog()
-  else if (text.trim()) logLine(text.trim(), { line, from }, kind.clears)
+  // clear() lines go into the log too: the lines before stay in it, but leave the chain
+  if (text.trim()) logLine(text.trim(), { line, from })
   return true
 }
 
@@ -142,7 +162,10 @@ export async function rerunLog(instanceId: string): Promise<string | null> {
     | undefined
   if (!source) return null
   const { keywords, log } = source.useStore.getState()
-  const lines = log.map((entry) => entry.text)
+  const lines = chainLines(
+    log.map((entry) => entry.text),
+    keywords.names
+  )
   const mistake = await runChain(lines, keywords)
   if (!mistake) return null
   masterBus.clear()

@@ -27,8 +27,8 @@ import { NAME, TAG_CLOSE, TAG_OPEN, tagsToCode } from './tags'
  * as the keyword above the word.
  *
  * Lines don't replace each other: every line in the log chains on from the one before, so a
- * stanza builds up line by line (compilePoem). clear() empties the log and starts over from the
- * bare program.
+ * stanza builds up line by line (compilePoem). clear() starts over from the bare program (the log
+ * keeps its earlier lines, but they drop out of the chain).
  */
 
 /** Hydra has four sources: s0 is the program, so a line can bring in three layers */
@@ -354,9 +354,9 @@ class Compiler {
 export type LineKind = {
   /** It has keywords (or clear()) */
   calls: boolean
-  /** It has clear(): the log starts over from it */
+  /** It has clear(): the chain starts over from it */
   clears: boolean
-  /** It's only clear() calls, with no poetry: the log empties */
+  /** It's only clear() calls, with no poetry: the bus clears */
   onlyClear: boolean
 }
 

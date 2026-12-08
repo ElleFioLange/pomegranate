@@ -136,7 +136,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'Mixer channels',
     group: 'Mixer',
     keys: [SHORTCUTS.toggleGraphics, SHORTCUTS.toggleCode],
-    text: "Each layer has a graphics channel and a code channel, each with an on switch, alpha and blend mode. Drag a row's ⠿ grip to reorder. The keys switch the focused layer's graphics or code on and off."
+    text: "Each layer has a graphics channel and a code channel, each with an on switch, alpha and blend mode. Drag a row's ⠿ grip to reorder. The keys switch the focused layer's graphics or code on and off; on the Poiesis layer, its text or its config."
   },
   {
     name: 'Presets',
@@ -240,7 +240,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'clear()',
     group: 'Poiesis',
-    text: 'Empties the log and fades back to the bare program.'
+    text: 'Fades back to the bare program. Earlier lines stay in the log, but only lines after the clear() build the picture.'
   },
   {
     name: 'Keyword arguments',

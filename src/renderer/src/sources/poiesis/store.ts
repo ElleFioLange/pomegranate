@@ -66,11 +66,11 @@ export interface PoiesisState extends SourceState {
 
   // Text style
   /**
-   * Lines that ran, oldest first. They are the master bus's chain: every line's keywords chain
-   * onto the program in order, and clear() empties the log.
+   * Lines that ran, oldest first. From the last line with clear() on, they are the master bus's
+   * chain: every line's keywords chain onto the program in order (the lines before it only show).
    */
   log: LogEntry[]
-  /** The next entry's n; only counts up, so a line after clear() still slides in */
+  /** The next entry's n; only counts up, so every new line slides in */
   logCount: number
   /** Adds a line that ran to the log, after emptying it if `fresh` (its line had clear()) */
   logLine: (text: string, where?: Pick<LogEntry, 'line' | 'from'>, fresh?: boolean) => void
