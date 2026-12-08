@@ -89,16 +89,37 @@ on `main` for it.
   imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is a
   JavaScript module (`.mjs`, so configs don't list among the `.js` patches; the config editor is a
   JS editor): every exported function is a keyword, `export function drift(amount = 0.1) { return
-self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
-  keyword's arguments with their defaults. `self` is the picture it works on (the program output
-  as the keywords before it left it), made afresh each time it's read; `program` is the bare
-  program; `clear`, `program`, `self` and `__` names are built in. `readKeywords` checks it with
-  the lezer JS parser (no imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or
-  `synth`: the poem has one output), drops the `export`s, rewrites `self` to `__self()` and
-  `program` to `src(s0)`, and wraps it as `const __kw = (() => { … })()`, which shadows the
-  outputs and wraps each export to take its input (a function making the incoming chain, since
-  Hydra chains are mutable) and check that it returns a chain. Non-exported functions are
-  helpers, and keywords call each other directly (on the same `self`).
+  program.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
+  keyword's arguments with their defaults. `program` is the picture it works on (the program
+  output as the keywords before it left it), made afresh each time it's read (`self` was its old
+  name and is now an error saying so); the bare program is `src(s0)`. `progress` is how far the
+  keyword's line has come in, 0 to 1 over the fade (1 on earlier lines and once in), read in a
+  function like Hydra's time (`() => amount * progress`). `clear`, `program`, `progress`, `self`,
+  `fontsignal` and `__` names are built in. `readKeywords` checks it with the lezer JS parser (no
+  imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or `synth`: the poem has one
+  output), drops the `export`s, rewrites `program` to `__input()` and `progress` to
+  `__progress()`, and wraps the whole config in `__make(__input, __progress)`, run afresh for each
+  keyword call (so a function reading progress later reads its own call's), inside `const __kw =
+  (() => { … })()`, which shadows the outputs; each keyword is `__kw.name(input, progress,
+  ...args)` (input a function making the incoming chain, since Hydra chains are mutable) and
+  checks that it returns a chain. `Keywords.progress` lists the keywords whose own declaration
+  reads progress. Non-exported functions are helpers, and keywords call each other directly (on
+  the same `program` and `progress`).
+  A line coming in over a fade passes its keywords `() => __busProgress(token)`
+  (`compilePoem`'s `fading`, `masterBus.progressToken`), every other line `() => 1`; when every
+  keyword the new line calls is in `Keywords.progress`, `compilePoem` says `blend: false` and
+  `masterBus.show` runs the new chain at once, letting progress bring it in (and runs it again
+  once the time is up, so a progress read outside a function reads 1); otherwise it blends as
+  well.
+  The config editor (`ui/components/config/Editor.tsx`) has the Hydra editor's colours
+  (`hydraHighlightStyle`, `sources/hydra/highlight.ts`), folding, error marks and autocomplete
+  (`hydraAutocompleteWith`, with `program` and `progress` first), and Format Patch (Cmd+F)
+  formats it while the config shows (`formatFocused` → `formatView`). `program` and `progress`
+  have colours of their own, orange and fuchsia, bold (`builtInWords` in `configCheck.ts`). A
+  config that doesn't read is marked where `ConfigError.at` says (the store's `errorAt`); one
+  that reads is checked once typing pauses (`scheduleConfigCheck`): each keyword runs once on a
+  stand-in picture in the Hydra checker (`checkPatch`), and the first that won't run is marked on
+  its declaration's line (`setCheckError`, which doesn't make the config invalid).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
@@ -136,7 +157,10 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   `activateOnTyping: false`); typing filters, Ctrl+N/P (`EDITOR_CTRL`) move, Enter/Tab pick
   (replacing any tag already there), Escape closes. The tag is hidden by a replace decoration
   (atomic, so the cursor steps over it and Backspace takes it off) and shown above the word with
-  a `::before` on `cm-poiesis-tagged`. `clear()` is built in and
+  a `::before` on `cm-poiesis-tagged`. `fontsignal()` is a secret built-in (`SECRET` in `lib/compile.ts`, never listed, offered or
+  loosened to; only the exact word or a tag): entering a line with it opens a save dialog for
+  `resources/zine.pdf` (`zine:save` IPC, `resourceFile` in `main/examples.ts`; drop the PDF there)
+  and leaves the chain as it was; rerunning the log never opens it. `clear()` is built in and
   can't be a config keyword: it starts the chain over from the bare program (`lineKind`) but
   doesn't empty the log (the line is logged, and earlier lines stay shown). A line of only
   `clear()` leaves the bus clear; a line with poetry too starts the new chain, keeping only the
@@ -148,6 +172,9 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   (and `clear()`) in the keyword red on the poem's band, at most half the height. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
+  Cmd+B (`markOrSelect` in `sources/hydra/editorKeys.ts`, first in `cursorKeymap`, so in all
+  three editors) sets a mark (a red bar, `markField`, added to the editor on first use) and, pressed
+  again, selects from the mark to the cursor.
   Both Poiesis editors use the Hydra editor's VS Code keys (`cursorKeymap` and
   `vscodeOptionKeys` from `sources/hydra/editorKeys.ts`, ahead of CodeMirror's defaults, so
   keybindings.json's Ctrl+J/K/L/I move rather than Emacs's Ctrl+K deleting); the config editor
@@ -397,6 +424,8 @@ The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.
 - Cmd/Ctrl+Shift+F toggles it full screen (main process tracks the child `BrowserWindow` as
   `performanceWindowRef` via `did-create-window` and calls `setFullScreen`)
 - Renders compositor canvas (graphics sources)
+- Closing it removes its compositor output (`removeOutput` stops the output's loop), so reopening
+  starts a fresh loop on the new canvas; `addOutput` with an id already there also stops the old loop
 - Overlays editor sources with CSS `mixBlendMode` via `components/EditorOverlays.tsx` (iterates
   `editorsOrder`; shared with the preview stage)
 - Shares Zustand stores with main window (same renderer process)

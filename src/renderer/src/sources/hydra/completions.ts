@@ -104,8 +104,19 @@ const AUDIO: Completion[] = [
 
 const SKIP = new Set(['String', 'TemplateString', 'LineComment', 'BlockComment'])
 
-/** Hydra's functions, chained methods and globals, with each function's arguments and defaults */
-function hydraCompletions(context: CompletionContext): CompletionResult | null {
+/**
+ * Hydra's functions, chained methods and globals, with each function's arguments and defaults;
+ * `extra` adds globals of the editor's own (the Poiesis config's program and progress)
+ */
+const hydraCompletionsWith = (extra: Completion[]) => {
+  const globals = extra.length ? [...extra, ...GLOBAL_LIST] : GLOBAL_LIST
+  return (context: CompletionContext): CompletionResult | null => hydraCompletions(context, globals)
+}
+
+function hydraCompletions(
+  context: CompletionContext,
+  globals: Completion[] = GLOBAL_LIST
+): CompletionResult | null {
   if (pickingSnippets(context.state)) return null
   const node = syntaxTree(context.state).resolveInner(context.pos, -1)
   if (SKIP.has(node.name)) return null
@@ -115,7 +126,7 @@ function hydraCompletions(context: CompletionContext): CompletionResult | null {
   const member = /([\w$]+)?\s*\.\s*$/.exec(before)
   if (!member && word.from === word.to && !context.explicit) return null
 
-  let options = GLOBAL_LIST
+  let options = globals
   if (member) {
     const object = member[1] ?? ''
     if (/^s[0-3]$/.test(object)) options = SOURCE_METHODS
@@ -132,18 +143,23 @@ function hydraCompletions(context: CompletionContext): CompletionResult | null {
  * Poiesis) move through it, as do the arrow keys; Enter or Tab picks, Escape closes.
  * Ctrl+Space opens it anywhere. Ctrl+M puts in a snippet, or lists them (snippets.ts).
  */
-export const hydraAutocomplete: Extension = [
-  autocompletion({ override: [snippetCompletions, hydraCompletions], icons: false }),
-  snippetPicking,
-  // Ahead of the editor's own Ctrl+N and Ctrl+P (which do nothing) and Tab (indent); each
-  // falls through when the list isn't open
-  Prec.highest(
-    keymap.of([
-      { key: `${EDITOR_CTRL}-n`, run: moveCompletionSelection(true) },
-      { key: `${EDITOR_CTRL}-p`, run: moveCompletionSelection(false) },
-      { key: 'Tab', run: acceptCompletion },
-      // Snippets, on Ctrl+M on every computer (see snippets.ts)
-      { key: 'Ctrl-m', run: expandOrPickSnippet }
-    ])
-  )
-]
+export const hydraAutocomplete: Extension = hydraAutocompleteWith([])
+
+/** hydraAutocomplete, with globals of the editor's own listed first */
+export function hydraAutocompleteWith(extra: Completion[]): Extension {
+  return [
+    autocompletion({ override: [snippetCompletions, hydraCompletionsWith(extra)], icons: false }),
+    snippetPicking,
+    // Ahead of the editor's own Ctrl+N and Ctrl+P (which do nothing) and Tab (indent); each
+    // falls through when the list isn't open
+    Prec.highest(
+      keymap.of([
+        { key: `${EDITOR_CTRL}-n`, run: moveCompletionSelection(true) },
+        { key: `${EDITOR_CTRL}-p`, run: moveCompletionSelection(false) },
+        { key: 'Tab', run: acceptCompletion },
+        // Snippets, on Ctrl+M on every computer (see snippets.ts)
+        { key: 'Ctrl-m', run: expandOrPickSnippet }
+      ])
+    )
+  ]
+}

@@ -6,14 +6,28 @@ import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
 import { undoKeymap } from '@renderer/utils/editHistory'
 import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '@renderer/sources/hydra/editorKeys'
 import { javascript } from '@codemirror/lang-javascript'
-import { foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle } from '@codemirror/language'
+import { syntaxHighlighting } from '@codemirror/language'
+import { hydraHighlightStyle } from '@renderer/sources/hydra/highlight'
+import { foldKeymap, hydraFolding } from '@renderer/sources/hydra/folding'
+import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
+import { hydraAutocompleteWith } from '@renderer/sources/hydra/completions'
+import {
+  builtInWords,
+  checkConfig,
+  scheduleConfigCheck
+} from '@renderer/sources/poiesis/configCheck'
 import { search, searchKeymap } from '@codemirror/search'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
-import { tags } from '@lezer/highlight'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import Navigation from './Navigation'
 import { PoiesisState } from '@renderer/sources/poiesis/store'
+
+/** The config's built-in words, first in the autocomplete list */
+const BUILT_IN_COMPLETIONS = [
+  { label: 'program', type: 'variable', detail: 'the picture the keyword works on' },
+  { label: 'progress', type: 'variable', detail: '0 to 1 as the line fades in' }
+]
 
 interface ConfigEditorProps {
   instanceId: string
@@ -26,7 +40,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const { config, setConfig, configName, error: configError } = instance.useStore()
+  const { config, setConfig, configName, error: configError, errorAt } = instance.useStore()
 
   // Stone color theme for CodeMirror
   const configTheme = EditorView.theme({
@@ -55,48 +69,8 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
     },
     '.cm-foldGutter': {
       padding: '0 4px'
-    },
-    '.cm-foldPlaceholder': {
-      backgroundColor: '#44403c', // stone-700
-      border: 'none',
-      color: '#a8a29e'
-    },
-    // '.cm-cursor': {
-    //   borderLeftColor: '#f5f5f4'
-    // },
-    // YAML syntax highlighting
-    '.cm-property': {
-      color: '#d6d3d1' // stone-300 - YAML keys
-    },
-    '.cm-string': {
-      color: '#a8a29e' // stone-400 - string values
-    },
-    '.cm-number': {
-      color: '#78716c' // stone-500 - numbers
-    },
-    '.cm-bool, .cm-null': {
-      color: '#78716c' // stone-500 - booleans and null
-    },
-    '.cm-punctuation': {
-      color: '#57534e' // stone-600 - brackets, colons, commas
-    },
-    '.cm-comment': {
-      color: '#78716c', // stone-500 - comments
-      fontStyle: 'italic'
     }
   })
-
-  const highlightStyle = HighlightStyle.define([
-    { tag: tags.string, color: '#6ee7b7' }, // emerald  300
-    { tag: tags.number, color: '#c4b5fd' }, // violet 300
-    { tag: tags.bool, color: '#fb7185' }, // rose 400
-    { tag: tags.null, color: '#c4b5fd' }, // violet 300
-    { tag: tags.brace, color: '#fcd34d' }, // amber 300
-    { tag: tags.punctuation, color: '#38bdf8' }, // sky 400
-    { tag: tags.keyword, color: '#fb7185' }, // rose 400: export, function, return
-    { tag: tags.definition(tags.function(tags.variableName)), color: '#fcd34d' }, // amber 300: a keyword's name
-    { tag: tags.comment, color: '#78716c', fontStyle: 'italic' } // stone 500
-  ])
 
   // Scroll to a specific key in the editor
   const scrollToKey = useCallback((key: string) => {
@@ -140,13 +114,18 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
     const startState = EditorState.create({
       doc: config,
       extensions: [
+        // The Hydra editor's look and help: colours, folding, error marks and autocomplete,
+        // with program and progress in colours of their own and listed first
         lineNumbers(),
+        hydraFolding,
+        hydraErrorMarks,
         highlightActiveLine(),
-        foldGutter(),
         javascript(),
         search(),
         configTheme,
-        syntaxHighlighting(highlightStyle),
+        syntaxHighlighting(hydraHighlightStyle),
+        builtInWords,
+        hydraAutocompleteWith(BUILT_IN_COMPLETIONS),
         EditorView.lineWrapping,
         history(),
         // The same VS Code keys as the Hydra editor (keybindings.json), ahead of CodeMirror's
@@ -166,6 +145,8 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
           if (update.docChanged) {
             const newValue = update.state.doc.toString()
             setConfig(newValue)
+            // Run the keywords once typing pauses, to mark one that won't run
+            scheduleConfigCheck(instanceId)
           }
         })
       ]
@@ -179,6 +160,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
 
     viewRef.current = view
     const unregisterHome = environment === 'main' ? registerHomeEditor(instanceId, view) : undefined
+    if (environment === 'main') void checkConfig(instanceId)
 
     // Cleanup
     return () => {
@@ -201,6 +183,15 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
       })
     }
   }, [config])
+
+  // The mistake's red mark, like the Hydra editor's
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: setErrorMark.of(
+        configError && errorAt ? { at: errorAt, message: configError } : null
+      )
+    })
+  }, [configError, errorAt])
 
   return (
     <div className="size-full flex flex-col">

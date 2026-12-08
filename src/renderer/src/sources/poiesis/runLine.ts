@@ -85,7 +85,9 @@ async function runChain(
   keywords: PoiesisState['keywords'],
   fade = 0
 ): Promise<{ line: number; message: string; column: number } | null> {
-  const compiled = compilePoem(lines, keywords, findLayer)
+  // The last line comes in over the fade: its keywords read their progress from the bus
+  const fading = fade > 0 ? { token: masterBus.progressToken } : null
+  const compiled = compilePoem(lines, keywords, findLayer, fading)
   switch (compiled.kind) {
     case 'empty':
       await masterBus.show(null, [], fade)
@@ -94,7 +96,12 @@ async function runChain(
       return { line: compiled.line, message: compiled.error.message, column: compiled.error.from }
     case 'run':
       try {
-        await masterBus.show(compiled.picture, compiled.layers.map(layerCanvas), fade)
+        await masterBus.show(
+          compiled.picture,
+          compiled.layers.map(layerCanvas),
+          fade,
+          compiled.blend
+        )
         return null
       } catch (error) {
         const message = errorText(error)
@@ -149,6 +156,8 @@ export async function runLine(
   setLineError(null)
   // clear() lines go into the log too: the lines before stay in it, but leave the chain
   if (text.trim()) logLine(text.trim(), { line, from })
+  // The secret fontsignal(): save the zine (only as the line is entered, never on a rerun)
+  if (kind.secret) void saveZine(source)
   return true
 }
 
@@ -170,4 +179,11 @@ export async function rerunLog(instanceId: string): Promise<string | null> {
   if (!mistake) return null
   masterBus.clear()
   return `the log's line "${lines[mistake.line]}": ${mistake.message}. clear() starts over`
+}
+
+/** fontsignal(): the zine's save dialog; a missing zine shows as the line's mistake */
+async function saveZine(source: ActiveSource<PoiesisState>): Promise<void> {
+  const result = await window.api.zine.save()
+  if (!result.success && result.error)
+    source.useStore.getState().setLineError({ message: result.error, at: null })
 }

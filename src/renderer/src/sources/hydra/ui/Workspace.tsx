@@ -6,8 +6,8 @@ import { defaultKeymap, history, indentWithTab } from '@codemirror/commands'
 import { undoKeymap } from '@renderer/utils/editHistory'
 import Panel from '@renderer/components/common/Panel'
 import { javascript } from '@codemirror/lang-javascript'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { tags } from '@lezer/highlight'
+import { syntaxHighlighting } from '@codemirror/language'
+import { hydraHighlightStyle } from '../highlight'
 import { gotoLine } from '@codemirror/search'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -219,20 +219,6 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
         }
       })
 
-      const highlightStyle = HighlightStyle.define([
-        { tag: tags.keyword, color: '#fb7185' }, // rose-400
-        { tag: tags.string, color: '#6ee7b7' }, // emerald-300
-        { tag: tags.number, color: '#c4b5fd' }, // violet-300
-        { tag: tags.bool, color: '#fb7185' }, // rose-400
-        { tag: tags.null, color: '#c4b5fd' }, // violet-300
-        { tag: tags.operator, color: '#38bdf8' }, // sky-400
-        { tag: tags.punctuation, color: '#fcd34d' }, // amber-300
-        { tag: tags.function(tags.variableName), color: '#22d3ee' }, // cyan-400
-        { tag: tags.function(tags.propertyName), color: '#a3e635' }, // lime-400
-        { tag: tags.variableName, color: '#d6d3d1' }, // stone-300
-        { tag: tags.comment, color: '#d6d3d1', fontStyle: 'italic' } // stone-300
-      ])
-
       // Create editor state
       const startState = EditorState.create({
         doc: '',
@@ -243,7 +229,7 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           javascript(),
           hydraTheme,
           fontSizeCompartment.current.of(textTheme(fontSize, font)),
-          syntaxHighlighting(highlightStyle),
+          syntaxHighlighting(hydraHighlightStyle),
           EditorView.lineWrapping,
           history(),
           multipleCursors,

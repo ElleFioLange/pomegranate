@@ -45,6 +45,13 @@ type Call = { name: string; tag?: string; from: number; open: number; close: num
 /** The built-in keyword that starts the chain over */
 const CLEAR = 'clear'
 
+/**
+ * The secret built-in keyword: whatever the config, a line with fontsignal() (exactly, or a word
+ * tagged with it) opens a save dialog for the zine (runLine.ts). It leaves the chain as it was,
+ * isn't listed or offered anywhere, and no other word loosens to it.
+ */
+export const SECRET = 'fontsignal'
+
 const GLSL = glslFunctions() as { name: string; type: string }[]
 
 /** Hydra's functions, which a call inside a keyword's brackets is before it's a keyword */
@@ -99,14 +106,14 @@ function closing(line: string, open: number): number {
  */
 export function keywordFor(call: Call, names: string[]): string {
   if (call.tag) {
-    if (call.tag === CLEAR || names.includes(call.tag)) return call.tag
+    if (call.tag === CLEAR || call.tag === SECRET || names.includes(call.tag)) return call.tag
     throw new Fail(
       `${call.name} is tagged ${call.tag}, which isn't a keyword in the config`,
       call.from,
       call.open
     )
   }
-  if (call.name === CLEAR) return CLEAR
+  if (call.name === CLEAR || call.name === SECRET) return call.name
   const keyword = matchKeyword(call.name, [...names, CLEAR])
   if (keyword === CLEAR && !names.length && call.name !== CLEAR)
     throw new Fail(`the config has no keywords for ${call.name} to be`, call.from, call.open)
@@ -206,10 +213,20 @@ function spansInside(line: string, start: number, end: number, names: string[]):
 class Compiler {
   /** Layer keys, in source order (s1, s2, s3) */
   readonly layers: string[] = []
+  /** What the line being compiled passes its keywords as progress (a function, as code) */
+  progress = '() => 1'
+  /** The keywords the line being compiled calls */
+  called: string[] = []
   constructor(
     private keywords: Keywords,
     private lookup: LayerLookup
   ) {}
+
+  /** A keyword call on `input` (code), with `args` (code, starting with a comma, or '') */
+  call(keyword: string, input: string, args: string): string {
+    this.called.push(keyword)
+    return `__kw.${keyword}(() => ${input}, ${this.progress}${args})`
+  }
 
   isKeyword(name: string): boolean {
     return this.keywords.names.includes(name)
@@ -268,7 +285,7 @@ class Compiler {
             if (name === CLEAR) return PROGRAM
             const keyword = this.keywordInside(name)
             if (keyword === CLEAR) return PROGRAM
-            if (keyword) return `__kw.${keyword}(() => ${PROGRAM}${argText()})`
+            if (keyword) return this.call(keyword, PROGRAM, argText())
           }
           if (callee.name === 'MemberExpression') {
             const property = callee.lastChild
@@ -283,7 +300,7 @@ class Compiler {
                   ? this.keywordInside(name)
                   : null
               if (keyword === CLEAR) return PROGRAM
-              if (keyword) return `__kw.${keyword}(() => ${emit(object)}${argText()})`
+              if (keyword) return this.call(keyword, emit(object), argText())
             }
           }
           return generic(node)
@@ -358,6 +375,8 @@ export type LineKind = {
   clears: boolean
   /** It's only clear() calls, with no poetry: the bus clears */
   onlyClear: boolean
+  /** It has fontsignal(): saving it opens the zine's save dialog */
+  secret: boolean
 }
 
 /** Reads what a line does to the log; throws a PoemError-shaped Fail on an unclosed bracket */
@@ -369,15 +388,24 @@ export function lineKind(line: string, names: string[]): LineKind {
   for (const call of [...calls].reverse()) {
     if (isClear(call)) rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
   }
-  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim() }
+  const secret = calls.some((call) => keywordFor(call, names) === SECRET)
+  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim(), secret }
 }
+
+/**
+ * The last line is coming in over a fade: its keywords read progress through the bus's
+ * `__busProgress(token)` (masterBus.progressToken), and every other line's keywords read 1
+ */
+export type Fading = { token: number }
 
 /** The poem compiled; on a mistake, `line` is the index of the line it's on */
 export type PoemCompiled =
   | { kind: 'empty' } // no keywords anywhere: the bus shows the bare program
   // layers: s1, s2… in order. `picture` is the chain as one expression, keywords and all, for
   // the bus to fade to (masterBus.show); `code` runs it straight to o0
-  | { kind: 'run'; code: string; picture: string; layers: string[] }
+  // blend: whether the change should blend in (false when every keyword the new line calls
+  // reads progress, so it comes in by progress alone)
+  | { kind: 'run'; code: string; picture: string; layers: string[]; blend: boolean }
   | { kind: 'error'; line: number; error: PoemError }
 
 /**
@@ -388,27 +416,39 @@ export type PoemCompiled =
 export function compilePoem(
   lines: string[],
   keywords: Keywords,
-  lookup: LayerLookup
+  lookup: LayerLookup,
+  fading: Fading | null = null
 ): PoemCompiled {
   const compiler = new Compiler(keywords, lookup)
   let chain = PROGRAM
   let index = 0
+  let blend = true
   try {
     for (; index < lines.length; index++) {
       const line = lines[index]
+      const fresh = fading !== null && index === lines.length - 1
+      compiler.progress = fresh ? `() => __busProgress(${fading.token})` : '() => 1'
+      compiler.called = []
       for (const call of findCalls(line)) {
         const keyword = keywordFor(call, keywords.names)
         if (keyword === CLEAR) {
           chain = PROGRAM
           continue
         }
-        chain = `__kw.${keyword}(() => ${chain}${compiler.args(line, call)})`
+        // fontsignal() does its thing as the line runs (runLine.ts), not in the picture
+        if (keyword === SECRET) continue
+        chain = compiler.call(keyword, chain, compiler.args(line, call))
       }
+      if (fresh)
+        blend = !(
+          compiler.called.length > 0 &&
+          compiler.called.every((name) => keywords.progress.includes(name))
+        )
     }
     if (chain === PROGRAM) return { kind: 'empty' }
     const code = `${keywords.code}\n${chain}.out(o0)`
     const picture = `(() => {\n${keywords.code}\nreturn ${chain}\n})()`
-    return { kind: 'run', code, picture, layers: compiler.layers }
+    return { kind: 'run', code, picture, layers: compiler.layers, blend }
   } catch (e) {
     const line = Math.max(0, Math.min(index, lines.length - 1))
     if (e instanceof Fail)

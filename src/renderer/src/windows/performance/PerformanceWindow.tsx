@@ -14,7 +14,7 @@ import { useAspectStore } from '@renderer/stores/useAspectStore'
  */
 export function PerformanceWindow() {
   const { isOpen, closeWindow, setWindowRef } = usePerformanceStore()
-  const { editors, editorsOrder, addOutput, startRenderLoop } = useGraphicsStore()
+  const { editors, editorsOrder, addOutput, removeOutput, startRenderLoop } = useGraphicsStore()
   const [childWindow, setChildWindow] = useState<Window | null>(null)
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -100,6 +100,7 @@ export function PerformanceWindow() {
     const outputId = 'performance'
 
     let observer: ResizeObserver | null = null
+    let added = false
     // Wait for next frame to ensure canvas is mounted
     const timeoutId = setTimeout(() => {
       const canvas = container.querySelector('canvas') as HTMLCanvasElement | null
@@ -117,17 +118,20 @@ export function PerformanceWindow() {
       fitCanvas()
 
       addOutput({ id: outputId, canvas, window })
+      added = true
       startRenderLoop(outputId)
 
       observer = new (childWindow as unknown as typeof globalThis).ResizeObserver(fitCanvas)
       observer.observe(canvas.parentElement ?? canvas)
     }, 0)
 
+    // Closed: stop drawing its canvas, so reopening starts a fresh loop on the new one
     return () => {
       clearTimeout(timeoutId)
       observer?.disconnect()
+      if (added) removeOutput(outputId)
     }
-  }, [addOutput, childWindow, container, startRenderLoop])
+  }, [addOutput, removeOutput, childWindow, container, startRenderLoop])
 
   // Don't render if not open or container not ready
   if (!isOpen || !container) return null

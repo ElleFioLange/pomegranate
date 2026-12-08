@@ -69,10 +69,14 @@ export class Compositor {
     const { id, canvas } = output
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('Unable to get rendering context for provided output')
+    // A new canvas for an id already here (the performance window reopened): stop the old one's
+    // loop, or startRenderLoop would see it running and never draw the new canvas
+    if (this.outputs.has(id)) this.stopRenderLoop(id)
     this.outputs.set(id, { ...output, ctx, animationFrameId: null })
   }
 
   removeOutput(id: string): void {
+    if (this.outputs.has(id)) this.stopRenderLoop(id)
     this.outputs.delete(id)
   }
 

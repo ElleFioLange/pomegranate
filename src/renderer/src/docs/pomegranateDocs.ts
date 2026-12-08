@@ -101,6 +101,12 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     keys: ['Mod+Alt+Up', 'Mod+Alt+Down'],
     text: 'Adds a cursor above or below. Alt+click adds one where you click, Alt+Shift+drag makes a column, and Escape goes back to one.'
   },
+  {
+    name: 'Selection mark',
+    group: 'Editor',
+    keys: ['Mod+B'],
+    text: 'Sets a mark at the cursor (a thin red bar). Press it again to select from the mark to the cursor. Works in the Hydra and Poiesis editors.'
+  },
   // Files and sessions
   {
     name: 'File browser',
@@ -233,6 +239,13 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Typing ( after a word lists every keyword, closest first. Type to search, the keys or the arrows move, Enter or Tab tags the word, Escape closes. The tag shows above the word in the editor only; backspacing into it takes it off.'
   },
   {
+    name: 'progress',
+    group: 'Poiesis',
+    text: 'In a keyword, progress goes from 0 to 1 as its line fades in. Read it in a function and the keyword eases itself in. When every keyword on a line reads it, the line comes in by progress alone; otherwise the picture blends in too.',
+    example:
+      'export function spin(speed = 0.1) {\n  return program.rotate(0, () => speed * progress)\n}'
+  },
+  {
     name: 'Fade',
     group: 'Poiesis',
     text: "A line's change fades in on the program instead of cutting in. The fade slider under POIESIS sets how long, from 0 (at once) to 10 seconds."
@@ -251,8 +264,8 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Config keywords',
     group: 'Poiesis',
-    text: 'Every exported function in the config is a keyword. self is the picture so far and program the bare program.',
-    example: 'export function drift(amount = 0.1) {\n  return self.modulate(noise(3), amount)\n}'
+    text: 'Every exported function in the config is a keyword. program is the picture so far; src(s0) is the bare program.',
+    example: 'export function drift(amount = 0.1) {\n  return program.modulate(noise(3), amount)\n}'
   },
   // Docs
   {

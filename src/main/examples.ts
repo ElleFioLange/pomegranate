@@ -16,3 +16,11 @@ export function examplesFolder(): string {
 
 /** Whether saving into the examples writes the repo's copy (dev) rather than the app's own */
 export const examplesWritable = (): boolean => !app.isPackaged
+
+/** A file in the app's resources folder (unpacked from the asar in a built app) */
+export function resourceFile(name: string): string {
+  return join(app.getAppPath(), 'resources', name).replace(
+    `app.asar${sep}`,
+    `app.asar.unpacked${sep}`
+  )
+}

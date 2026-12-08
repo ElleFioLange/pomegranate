@@ -9,7 +9,7 @@ import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 import { recordingMenu, setupRecording } from './recording'
-import { examplesFolder, examplesWritable } from './examples'
+import { examplesFolder, examplesWritable, resourceFile } from './examples'
 
 // Initialize settings manager
 const settingsManager = getSettingsManager()
@@ -657,6 +657,34 @@ function setupIPCHandlers(): void {
       return {
         success: false,
         error: err instanceof Error ? err.message : 'Failed to save session'
+      }
+    }
+  })
+
+  // Poiesis's secret fontsignal(): save a copy of the zine that ships in resources/
+  ipcMain.handle('zine:save', async () => {
+    const source = resourceFile('zine.pdf')
+    try {
+      await fs.access(source)
+    } catch {
+      return { success: false, error: "zine.pdf isn't in the resources folder" }
+    }
+    try {
+      const result = await dialog.showSaveDialog(mainWindowRef!, {
+        title: 'Save zine.pdf',
+        defaultPath: join(app.getPath('downloads'), 'zine.pdf'),
+        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+      })
+      if (result.canceled || !result.filePath) return { success: false, error: null }
+      const path = result.filePath.toLowerCase().endsWith('.pdf')
+        ? result.filePath
+        : `${result.filePath}.pdf`
+      await fs.copyFile(source, path)
+      return { success: true, path }
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Failed to save zine.pdf'
       }
     }
   })
