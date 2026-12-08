@@ -81,7 +81,7 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
         }}
       >
         {/* The background follows each line of text, not the whole box */}
-        <span className={textStyle.background ? 'bg-stone-800/25 box-decoration-clone' : undefined}>
+        <span className={textStyle.background ? 'bg-stone-800 box-decoration-clone' : undefined}>
           {lines.map((line, i) => (
             <span key={i} data-line={i + 1}>
               <PoemLine text={line} names={names} caret={i === caretLine ? caretColumn : null} />

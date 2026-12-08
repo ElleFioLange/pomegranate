@@ -207,7 +207,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
             '--poiesis-font': fontStack(textStyle.font),
             '--poiesis-align': textStyle.align,
             '--poiesis-items': ITEMS[textStyle.align],
-            '--poiesis-background': textStyle.background ? '#29252440' : 'transparent' // stone-800/25
+            '--poiesis-background': textStyle.background ? '#292524' : 'transparent' // stone-800/50
           } as React.CSSProperties
         }
       >

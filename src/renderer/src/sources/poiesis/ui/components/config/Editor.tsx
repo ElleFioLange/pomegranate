@@ -25,43 +25,14 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
   const viewRef = useRef<EditorView | null>(null)
   const { getInstance } = useSourcesStore()
   const instance = getInstance(instanceId) as ActiveSource<PoiesisState>
-  const {
-    config,
-    setConfig,
-    saveConfig,
-    openConfig,
-    saveConfigAs,
-    newConfig,
-    // TODO add tooltip that shows path on hover
-    configPath,
-    configName,
-    isValid: configIsValid,
-    error: configError
-  } = instance.useStore()
-
-  const handleSave = useCallback(async () => {
-    if (configPath !== null) await saveConfig()
-    else await saveConfigAs()
-  }, [configPath, saveConfig, saveConfigAs])
-
-  const handleOpen = useCallback(async () => {
-    await openConfig()
-  }, [openConfig])
-
-  const handleSaveAs = useCallback(async () => {
-    await saveConfigAs()
-  }, [saveConfigAs])
-
-  const handleNew = useCallback(() => {
-    newConfig()
-  }, [newConfig])
+  const { config, setConfig, configName, error: configError } = instance.useStore()
 
   // Stone color theme for CodeMirror
   const configTheme = EditorView.theme({
     '&': {
       height: '100%',
       fontSize: '14px',
-      backgroundColor: '#29252480' // stone-800/50
+      backgroundColor: '#292524f0' // stone-800/50
     },
     '.cm-content': {
       caretColor: '#fafaf9',
@@ -229,16 +200,6 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
     <div className="size-full flex flex-col">
       <div className="flex items-around py-2 border-b border-stone-800 bg-stone-900 shrink-0 w-full">
         <span className="grow px-4">{configName}</span>
-        <div className="flex gap-2 overflow-x-auto shrink no-scrollbar pr-4">
-          <button onClick={handleNew}>New</button>
-          <button onClick={handleOpen}>Open</button>
-          <button onClick={handleSave} disabled={!configIsValid}>
-            Save
-          </button>
-          <button onClick={handleSaveAs} disabled={!configIsValid}>
-            Save As
-          </button>
-        </div>
       </div>
       {/* Error Display */}
       {configError && (
