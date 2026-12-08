@@ -25,9 +25,28 @@ type BeatClockState = {
   beatsAt: number
   since: number
   taps: number[]
+  /** Auto beat matching: the tempo and the beat follow the microphone (graphics/beatFollow.ts) */
+  auto: boolean
+  /** While auto is on: whether it has found a steady beat to follow yet */
+  locked: boolean
+  setAuto: (auto: boolean) => void
   setBpm: (bpm: number) => void
+  /** Moves the beat count by a little (auto beat matching keeping the beat on the music's) */
+  nudge: (beats: number) => void
   tap: () => void
+  /** A tap from the person (Cmd+T or the tap button): takes over from auto beat matching */
+  tapByHand: () => void
   downbeat: () => void
+}
+
+const AUTO_KEY = 'pomegranate.autoBeat'
+
+function storedAuto(): boolean {
+  try {
+    return localStorage.getItem(AUTO_KEY) === 'on'
+  } catch {
+    return false
+  }
 }
 
 export function clampBpm(bpm: number): number {
@@ -43,6 +62,17 @@ export const useBeatClock = create<BeatClockState>((set, get) => ({
   beatsAt: 0,
   since: performance.now(),
   taps: [],
+  auto: storedAuto(),
+  locked: false,
+
+  setAuto: (auto) => {
+    set({ auto, locked: false })
+    try {
+      localStorage.setItem(AUTO_KEY, auto ? 'on' : 'off')
+    } catch {
+      // Not kept; it still holds for this run
+    }
+  },
 
   setBpm: (value) => {
     if (!Number.isFinite(value)) return
@@ -68,6 +98,16 @@ export const useBeatClock = create<BeatClockState>((set, get) => ({
     const gap = (recent[recent.length - 1] - recent[0]) / (recent.length - 1)
     const bpm = clampBpm(Math.round((60000 / gap) * 10) / 10)
     set({ taps: recent, bpm, beatsAt: Math.round(countAt(state, now)), since: now })
+  },
+
+  nudge: (by) => {
+    const now = performance.now()
+    set({ beatsAt: countAt(get(), now) + by, since: now })
+  },
+
+  tapByHand: () => {
+    if (get().auto) get().setAuto(false)
+    get().tap()
   },
 
   // The beat count back to zero: beat one of the bar, and every array's first step

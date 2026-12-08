@@ -590,6 +590,15 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   patches Hydra's shared Output `tick` to hand arrays `bpm = beats × 60 / time`, which makes their
   `time × bpm / 60` step the clock's beat count, and makes `synth.bpm` an accessor on the clock.
   Sessions keep the tempo (`bpm` in the .pom file).
+  The **auto** button (`auto`/`locked` in the clock, kept in localStorage) turns on auto beat
+  matching, `graphics/beatFollow.ts` (`installBeatFollow` in App): the Devices microphone
+  (`openAudioDevice`) into an AudioWorklet (from a Blob) that sends an onset strength per 512 samples
+  (rise in log energy, mostly under 150 Hz). Every 500 ms `findBeat` reads the last 8 s:
+  autocorrelation for the rough beat length (60 to 200 bpm, leaning toward 120), then a comb over
+  lengths ±4% and offsets for the exact tempo and where the last beat fell. Two readings in a row
+  within 1.5% lock it: the first lock (or a >4% change) sets the tempo, later ones ease 30% in, and
+  `nudge` moves the count onto the beat. Beat only, not bar. A tap (`tapByHand`) or typed tempo
+  turns auto off. Tested with a synthetic kick/hat stream: locks in about 8 s, beats within 3%.
 - **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): **Cmd+Shift+D** (Window menu → `docs:toggle`
   IPC) or the **docs** button at the right end of the Mixer header (`DocsButton`, also in the docs' own header, same spot) covers the whole right
   sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`). Two

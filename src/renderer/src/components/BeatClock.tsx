@@ -51,7 +51,11 @@ function TempoInput() {
   const [draft, setDraft] = useState<string | null>(null)
 
   const commit = (): void => {
-    if (draft !== null && draft.trim() !== '') setBpm(Number(draft))
+    if (draft !== null && draft.trim() !== '' && Number(draft) !== bpm) {
+      // A tempo typed in takes over from auto beat matching
+      useBeatClock.getState().setAuto(false)
+      setBpm(Number(draft))
+    }
     setDraft(null)
   }
 
@@ -83,6 +87,7 @@ function TempoInput() {
             event.preventDefault()
             const step = (event.shiftKey ? 0.1 : 1) * (event.key === 'ArrowUp' ? 1 : -1)
             const next = Math.round((Number(draft ?? bpm) + step) * 10) / 10
+            useBeatClock.getState().setAuto(false)
             setBpm(next)
             setDraft(formatBpm(useBeatClock.getState().bpm))
           }
@@ -98,7 +103,9 @@ function TempoInput() {
  * that count the bar. Between the mixer and the controls.
  */
 export default function BeatClock() {
-  const { tap, downbeat } = useBeatClock.getState()
+  const { tapByHand, downbeat, setAuto } = useBeatClock.getState()
+  const auto = useBeatClock((state) => state.auto)
+  const locked = useBeatClock((state) => state.locked)
   const eighth = useEighth()
 
   return (
@@ -107,8 +114,8 @@ export default function BeatClock() {
       <div className="flex-1 flex items-center gap-2 px-4 text-xs font-neon overflow-hidden">
         <button
           className="text-xs shrink-0"
-          onClick={tap}
-          {...hint('Tap tempo', SHORTCUTS.tapTempo)}
+          onClick={tapByHand}
+          {...hint('Tap tempo (turns auto off)', SHORTCUTS.tapTempo)}
         >
           tap
         </button>
@@ -120,6 +127,20 @@ export default function BeatClock() {
           downbeat
         </button>
         <TempoInput />
+        <button
+          className={`text-xs shrink-0 ${auto ? (locked ? 'bg-highlight border-highlight' : 'border-highlight text-highlight') : ''}`}
+          onClick={() => setAuto(!auto)}
+          aria-pressed={auto}
+          {...hint(
+            auto
+              ? locked
+                ? 'Auto beat matching is following the microphone. Click to stop'
+                : 'Auto beat matching is listening for a beat. Click to stop'
+              : "Auto beat matching: follow the microphone's tempo and beat"
+          )}
+        >
+          auto
+        </button>
         <div
           className="ml-auto flex gap-1 shrink-0"
           role="img"

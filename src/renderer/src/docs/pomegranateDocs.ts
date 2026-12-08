@@ -280,6 +280,11 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Tap on the beat: from the second tap on, the tempo follows the last eight taps and the beat lands on your tap. A pause of two seconds starts a new tempo.'
   },
   {
+    name: 'Auto beat matching',
+    group: 'Beat clock',
+    text: "The auto button: the tempo and the beat follow the microphone picked in Devices. It's outlined while it listens and filled once it has the beat, usually after a few seconds. It matches the beat, not the bar, so press the downbeat key on beat one. Tapping or typing a tempo turns it off."
+  },
+  {
     name: 'Downbeat',
     group: 'Beat clock',
     keys: [SHORTCUTS.downbeat],
