@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react'
 import PoemLog from './PoemLog'
-import { inParent } from '../../logPlace'
+import KeywordList from './KeywordList'
+import { inParent, LOG_SCALE } from '../../logPlace'
 import type { LogEntry } from '../../../store'
 import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
@@ -216,6 +217,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         }
       >
         <PoiesisStatus instanceId={instanceId} />
+        <KeywordList instanceId={instanceId} size={MAIN_SIZE * LOG_SCALE} />
         <PoemLog instanceId={instanceId} poemSize={MAIN_SIZE} startOf={startInEditor} />
         <div
           ref={editorRef}

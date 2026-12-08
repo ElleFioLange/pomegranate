@@ -144,7 +144,8 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
-  error message. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
+  error message. Under it, top left of the editor only, `KeywordList` lists the config's keywords
+  (and `clear()`) in the keyword red on the poem's band, at most half the height. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
   Both Poiesis editors use the Hydra editor's VS Code keys (`cursorKeymap` and
