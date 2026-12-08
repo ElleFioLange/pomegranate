@@ -5,13 +5,13 @@ import { useBrowserStore } from './useBrowserStore'
 import { MixerParams, useGraphicsStore } from './useGraphicsStore'
 import { MixSnapshot, MixerPreset, mergeOrder, useMixerPresetsStore } from './useMixerPresetsStore'
 import {
-  EXAMPLES,
+  isExamples,
   useConfigDirectoryStore,
   useWorkingDirectoryStore
 } from './useWorkingDirectoryStore'
 
 const ownFolder = (directory: string | null): string | null =>
-  directory === EXAMPLES.folder ? null : directory
+  isExamples(directory) ? null : directory
 import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
 import { aspectLabel, parseAspect, useAspectStore } from './useAspectStore'

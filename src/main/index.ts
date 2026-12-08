@@ -9,7 +9,7 @@ import { fileServerUrl, importPaths, startFileServer } from './fileServer'
 import { openSnippetsFile, readSnippets, watchSnippets, writeSnippets } from './snippets'
 import type { FolderKind } from '../types/settings'
 import { recordingMenu, setupRecording } from './recording'
-import { examplesFolder, examplesWritable, resourceFile } from './examples'
+import { configExamplesFolder, examplesFolder, examplesWritable, resourceFile } from './examples'
 
 // Initialize settings manager
 const settingsManager = getSettingsManager()
@@ -732,9 +732,13 @@ function setupIPCHandlers(): void {
     kind === 'configs' ? configFolder() : workingFolder()
   )
 
-  // The example patches' folder, and whether saving into it is allowed (only in dev)
+  // The example patches' and configs' folders, and whether saving into them is allowed (only in dev)
   ipcMain.on('examples:folder', (event) => {
-    event.returnValue = { folder: examplesFolder(), writable: examplesWritable() }
+    event.returnValue = {
+      folder: examplesFolder(),
+      configs: configExamplesFolder(),
+      writable: examplesWritable()
+    }
   })
 
   // File server: its address, and the files imported into it
@@ -990,16 +994,22 @@ async function isDirectory(path: string): Promise<boolean> {
   }
 }
 
-/** The saved config folder, or the working directory until one is picked */
+/**
+ * The saved config folder, or the working directory until one is picked, or, while that's the
+ * example patches, the example configs
+ */
 async function configFolder(): Promise<string | null> {
   const saved = settingsManager.get().configDirectory
   if (saved && (await isDirectory(saved))) return saved
-  return workingFolder()
+  const working = await workingFolder()
+  if (working && working !== examplesFolder()) return working
+  const examples = configExamplesFolder()
+  return (await isDirectory(examples)) ? examples : working
 }
 
 async function saveFolder(kind: FolderKind, directory: string): Promise<void> {
   // Looking at the examples isn't picking a folder
-  if (directory === examplesFolder()) return
+  if (directory === examplesFolder() || directory === configExamplesFolder()) return
   const key = kind === 'configs' ? 'configDirectory' : 'workingDirectory'
   await settingsManager.set({ ...settingsManager.get(), [key]: directory })
 }

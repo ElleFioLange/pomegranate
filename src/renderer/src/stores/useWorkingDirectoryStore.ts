@@ -3,12 +3,23 @@ import type { FolderKind } from '../../../types/settings'
 
 export type WorkingFile = { name: string; path: string; relativePath: string }
 
-/** The example patches that ship with Pomegranate (resources/examples in the repo) */
+/**
+ * The example patches and configs that ship with Pomegranate (resources/examples and
+ * resources/configs in the repo)
+ */
 export const EXAMPLES = window.api.examples
+
+/** The examples a kind of folder shows: the example patches, or the example configs */
+export const examplesFor = (kind: FolderKind): string =>
+  kind === 'configs' ? EXAMPLES.configs : EXAMPLES.folder
+
+/** Whether a folder is one of the examples' */
+export const isExamples = (directory: string | null): boolean =>
+  directory === EXAMPLES.folder || directory === EXAMPLES.configs
 
 /** Whether a file is one of the examples and can't be saved in place (a built app's own copy) */
 export const isReadOnlyExample = (path: string): boolean =>
-  !EXAMPLES.writable && isInside(path, EXAMPLES.folder)
+  !EXAMPLES.writable && (isInside(path, EXAMPLES.folder) || isInside(path, EXAMPLES.configs))
 
 /** Whether a file sits inside a folder (at any depth) */
 export function isInside(path: string, directory: string | null): boolean {
@@ -18,6 +29,8 @@ export function isInside(path: string, directory: string | null): boolean {
 }
 
 export interface WorkingDirectoryState {
+  /** Patches or configs */
+  kind: FolderKind
   directory: string | null
   files: WorkingFile[]
   /** More files exist than the browser lists */
@@ -34,8 +47,8 @@ export interface WorkingDirectoryState {
   /** Re-reads the current folder's files */
   refresh: () => Promise<void>
   /**
-   * Shows the example patches, or goes back to your own folder from them. Looking at the examples
-   * doesn't pick their folder: your own stays saved.
+   * Shows the example patches (or configs), or goes back to your own folder from them. Looking at
+   * the examples doesn't pick their folder: your own stays saved.
    */
   toggleExamples: () => Promise<void>
   /** Lists a file opened from elsewhere, unless it's already in the working directory */
@@ -46,6 +59,7 @@ export interface WorkingDirectoryState {
 /** A folder the file browser lists: the patch folder or the Poiesis config folder */
 const createDirectoryStore = (kind: FolderKind) =>
   create<WorkingDirectoryState>((set, get) => ({
+    kind,
     directory: null,
     files: [],
     truncated: false,
@@ -83,13 +97,14 @@ const createDirectoryStore = (kind: FolderKind) =>
     },
 
     toggleExamples: async () => {
-      if (get().directory !== EXAMPLES.folder) {
-        set({ directory: EXAMPLES.folder })
+      const examples = examplesFor(kind)
+      if (get().directory !== examples) {
+        set({ directory: examples })
         await get().refresh()
         return
       }
       const own = await window.api.workingDirectory.get(kind)
-      if (!own || own === EXAMPLES.folder) return
+      if (!own || isExamples(own)) return
       set({ directory: own })
       await get().refresh()
     },

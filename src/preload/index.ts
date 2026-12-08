@@ -178,8 +178,15 @@ const api = {
       ipcRenderer.invoke('zine:save')
   },
 
-  /** The example patches that ship with Pomegranate (resources/examples); writable only in dev */
-  examples: ipcRenderer.sendSync('examples:folder') as { folder: string; writable: boolean },
+  /**
+   * The example patches (resources/examples) and configs (resources/configs) that ship with
+   * Pomegranate; writable only in dev
+   */
+  examples: ipcRenderer.sendSync('examples:folder') as {
+    folder: string
+    configs: string
+    writable: boolean
+  },
 
   // ============================================================================
   // File server: linked files and folders, and the working folder, served to patches by name

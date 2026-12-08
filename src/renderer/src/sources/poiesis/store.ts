@@ -8,7 +8,10 @@ import type { ErrorAt } from '@renderer/sources/hydra/errorLocation'
 import type { LineError } from './runLine'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
-import { useConfigDirectoryStore } from '@renderer/stores/useWorkingDirectoryStore'
+import {
+  isReadOnlyExample,
+  useConfigDirectoryStore
+} from '@renderer/stores/useWorkingDirectoryStore'
 
 export type TextAlign = 'left' | 'center' | 'right'
 
@@ -192,7 +195,8 @@ export const createPoiesisStore = (instanceId: string) => {
         set({ error: 'Fix the config before saving it' })
         return
       }
-      if (state.configPath === null) {
+      // A built app's own example configs can't be saved in place
+      if (state.configPath === null || isReadOnlyExample(state.configPath)) {
         return get().saveConfigAs()
       }
       try {

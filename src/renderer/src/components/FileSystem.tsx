@@ -3,7 +3,7 @@ import { BROWSER_SEARCH_ID } from '@renderer/utils/editorFocus'
 import {
   useConfigDirectoryStore,
   useWorkingDirectoryStore,
-  EXAMPLES
+  examplesFor
 } from '@renderer/stores/useWorkingDirectoryStore'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -123,8 +123,9 @@ function FileBrowser({
   openElsewhere: openFromAnywhere,
   hoverPreview
 }: FileBrowserProps) {
-  const { directory, files, truncated, extraFiles, choose, refresh, toggleExamples } = useFolder()
-  const examples = directory === EXAMPLES.folder
+  const { kind, directory, files, truncated, extraFiles, choose, refresh, toggleExamples } =
+    useFolder()
+  const examples = directory === examplesFor(kind)
   const setOpen = useBrowserStore((state) => state.setOpen)
 
   useEffect(() => {
@@ -320,7 +321,7 @@ function FileBrowser({
           <button
             className={`shrink-0 h-5 px-1 text-[10px] ${examples ? 'bg-highlight border-highlight' : ''}`}
             onClick={() => void toggleExamples()}
-            title={examples ? 'Back to your own folder' : 'Show the example patches'}
+            title={examples ? 'Back to your own folder' : `Show the example ${nouns}`}
           >
             examples
           </button>
