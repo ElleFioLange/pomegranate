@@ -1,7 +1,10 @@
 import { javascriptLanguage } from '@codemirror/lang-javascript'
 import type { SyntaxNode } from '@lezer/common'
 import { fillEmptyArgs } from '@renderer/sources/hydra/emptyArgs'
+import glslFunctions from 'hydra-synth/src/glsl/glsl-functions.js'
 import type { Keywords } from './keywords'
+import { matchKeyword } from './fuzzy'
+import { NAME, TAG_CLOSE, TAG_OPEN, tagsToCode } from './tags'
 
 /**
  * Turns a line of poetry into the master bus's Hydra code.
@@ -18,6 +21,11 @@ import type { Keywords } from './keywords'
  * brings in that layer as it plays: veil(tides), or veil("Layer 1") for a name with spaces.
  * The poem has one output, so .out() can't be written on a line.
  *
+ * A keyword can be written loosely: drifts(), drifting() and drfit() are all drift (lib/fuzzy.ts),
+ * and any word with a bracket after it runs as the keyword closest to it. A word can also be
+ * tagged with the keyword it stands for, river⟨drift⟩(0.3) (lib/tags.ts), which the editor shows
+ * as the keyword above the word.
+ *
  * Lines don't replace each other: every line in the log chains on from the one before, so a
  * stanza builds up line by line (compilePoem). clear() empties the log and starts over from the
  * bare program.
@@ -31,7 +39,26 @@ export type PoemError = { message: string; from: number; to: number }
 /** Finds an open layer by the name the poem gives it; returns a key for it, or null */
 export type LayerLookup = (name: string) => string | null
 
-type Call = { name: string; from: number; open: number; close: number }
+/** A keyword call: `name` is the word as written, `tag` the keyword it's tagged with */
+type Call = { name: string; tag?: string; from: number; open: number; close: number }
+
+/** The built-in keyword that starts the chain over */
+const CLEAR = 'clear'
+
+const GLSL = glslFunctions() as { name: string; type: string }[]
+
+/** Hydra's functions, which a call inside a keyword's brackets is before it's a keyword */
+const HYDRA_NAMES = new Set(
+  GLSL.filter((f) => f.type === 'src')
+    .map((f) => f.name)
+    .concat(['src', 'solid', 'render', 'hush', 'speed', 'bpm', 'time'])
+)
+
+/** Hydra's chained methods (rotate, kaleid…), which a method on a chain is before it's a keyword */
+const HYDRA_METHODS = new Set(GLSL.map((f) => f.name).concat(['out']))
+
+/** What a keyword call's arguments are wrapped in to parse them as one list */
+const WRAP = '__('
 
 const PROGRAM = 'src(s0)'
 
@@ -66,17 +93,37 @@ function closing(line: string, open: number): number {
   return -1
 }
 
+/**
+ * The keyword a call runs as: its tag, else the word if it's a keyword or clear, else the closest
+ * keyword (or clear). Throws if there's none to run.
+ */
+export function keywordFor(call: Call, names: string[]): string {
+  if (call.tag) {
+    if (call.tag === CLEAR || names.includes(call.tag)) return call.tag
+    throw new Fail(
+      `${call.name} is tagged ${call.tag}, which isn't a keyword in the config`,
+      call.from,
+      call.open
+    )
+  }
+  if (call.name === CLEAR) return CLEAR
+  const keyword = matchKeyword(call.name, [...names, CLEAR])
+  if (keyword === CLEAR && !names.length && call.name !== CLEAR)
+    throw new Fail(`the config has no keywords for ${call.name} to be`, call.from, call.open)
+  return keyword ?? CLEAR
+}
+
 /** The keyword calls on a line, in order; the text between them is poetry */
 export function findCalls(line: string): Call[] {
   const calls: Call[] = []
-  const pattern = /(?<![\w$])([A-Za-z_$][\w$]*)\(/g
+  const pattern = new RegExp(`(?<![\\w$])(${NAME})(?:${TAG_OPEN}(${NAME})${TAG_CLOSE})?\\(`, 'g')
   let match: RegExpExecArray | null
   while ((match = pattern.exec(line))) {
     const from = match.index
-    const open = from + match[1].length
+    const open = from + match[0].length - 1
     const close = closing(line, open)
     if (close === -1) throw new Fail(`${match[1]}( never closes`, from, line.length)
-    calls.push({ name: match[1], from, open, close })
+    calls.push({ name: match[1], tag: match[2], from, open, close })
     pattern.lastIndex = close + 1
   }
   return calls
@@ -92,6 +139,16 @@ class Compiler {
 
   isKeyword(name: string): boolean {
     return this.keywords.names.includes(name)
+  }
+
+  /**
+   * The keyword a call inside a keyword's brackets runs as, or null when it's Hydra or JavaScript
+   * (osc(10), Math.sin): a keyword's name, or the keyword closest to a name nothing else has.
+   */
+  keywordInside(name: string): string | null {
+    if (this.isKeyword(name)) return name
+    if (HYDRA_NAMES.has(name) || name.startsWith('__') || name in globalThis) return null
+    return matchKeyword(name, [...this.keywords.names, CLEAR])
   }
 
   private layer(name: string): string | null {
@@ -136,18 +193,25 @@ class Compiler {
           }
           if (callee.name === 'VariableName') {
             const name = code.slice(callee.from, callee.to)
-            if (name === 'clear') return PROGRAM
-            if (this.isKeyword(name)) {
-              return `__kw.${name}(() => ${PROGRAM}${argText()})`
-            }
+            if (name === CLEAR) return PROGRAM
+            const keyword = this.keywordInside(name)
+            if (keyword === CLEAR) return PROGRAM
+            if (keyword) return `__kw.${keyword}(() => ${PROGRAM}${argText()})`
           }
           if (callee.name === 'MemberExpression') {
             const property = callee.lastChild
             const object = callee.firstChild
             const name = property ? code.slice(property.from, property.to) : ''
             if (property?.name === 'PropertyName' && object) {
-              if (name === 'clear') return PROGRAM
-              if (this.isKeyword(name)) return `__kw.${name}(() => ${emit(object)}${argText()})`
+              if (name === CLEAR) return PROGRAM
+              // On a Hydra chain (osc(10).spinning()) a method Hydra hasn't is a keyword, loosely
+              const keyword = this.isKeyword(name)
+                ? name
+                : object.name === 'CallExpression' && !HYDRA_METHODS.has(name)
+                  ? this.keywordInside(name)
+                  : null
+              if (keyword === CLEAR) return PROGRAM
+              if (keyword) return `__kw.${keyword}(() => ${emit(object)}${argText()})`
             }
           }
           return generic(node)
@@ -204,12 +268,12 @@ class Compiler {
 
   /** A keyword call's arguments, rewritten, as ", a, b" (empty arguments take their default) */
   args(line: string, call: Call): string {
-    const inner = line.slice(call.open + 1, call.close)
+    const inner = tagsToCode(line.slice(call.open + 1, call.close))
     if (!inner.trim()) return ''
     // Inside a call, so the arguments parse as one list; empty ones become undefined
-    const wrapped = `f(${fillEmptyArgs(inner).code})`
-    const rewritten = this.rewrite(wrapped, call.open - 1)
-    const args = rewritten.slice(2, -1).trim()
+    const wrapped = `${WRAP}${fillEmptyArgs(inner).code})`
+    const rewritten = this.rewrite(wrapped, call.open + 1 - WRAP.length)
+    const args = rewritten.slice(WRAP.length, -1).trim()
     return args ? `, ${args}` : ''
   }
 }
@@ -225,12 +289,13 @@ export type LineKind = {
 }
 
 /** Reads what a line does to the log; throws a PoemError-shaped Fail on an unclosed bracket */
-export function lineKind(line: string): LineKind {
+export function lineKind(line: string, names: string[]): LineKind {
   const calls = findCalls(line)
-  const clears = calls.some((call) => call.name === 'clear')
+  const isClear = (call: Call) => keywordFor(call, names) === CLEAR
+  const clears = calls.some(isClear)
   let rest = line
   for (const call of [...calls].reverse()) {
-    if (call.name === 'clear') rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
+    if (isClear(call)) rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
   }
   return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim() }
 }
@@ -258,14 +323,12 @@ export function compilePoem(
     for (; index < lines.length; index++) {
       const line = lines[index]
       for (const call of findCalls(line)) {
-        if (call.name === 'clear') {
+        const keyword = keywordFor(call, keywords.names)
+        if (keyword === CLEAR) {
           chain = PROGRAM
           continue
         }
-        if (!compiler.isKeyword(call.name)) {
-          throw new Fail(`${call.name} isn't a keyword in the config`, call.from, call.open)
-        }
-        chain = `__kw.${call.name}(() => ${chain}${compiler.args(line, call)})`
+        chain = `__kw.${keyword}(() => ${chain}${compiler.args(line, call)})`
       }
     }
     if (chain === PROGRAM) return { kind: 'empty' }

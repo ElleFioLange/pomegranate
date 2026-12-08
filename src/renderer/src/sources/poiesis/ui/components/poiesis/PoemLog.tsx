@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { plainText } from '@renderer/sources/poiesis/lib/tags'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { LogEntry, PoiesisState, TextStyle } from '@renderer/sources/poiesis/store'
@@ -106,7 +107,7 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
             className={`shrink-0 whitespace-pre px-[0.25em] ${band ?? ''}`}
             style={{ opacity: slide?.n === entry.n ? 0 : 1 }}
           >
-            {entry.text}
+            {plainText(entry.text)}
           </span>
         ))}
       </div>
@@ -125,7 +126,7 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
             transformOrigin: '0 0'
           }}
         >
-          {slide.text}
+          {plainText(slide.text)}
         </div>
       )}
     </>

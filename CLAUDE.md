@@ -121,10 +121,24 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   (`veil(drift())`) or on what they're chained to (`veil(osc(10).spin())`), `program` is the
   incoming picture, and an open Hydra layer's name (`veil(tides)`, `veil("Layer 1")`) brings in
   that layer's canvas as s1–s3 (`MAX_LAYERS`, across the whole log). A keyword call compiles to
-  `__kw.name(() => input, args)`. `clear()` is built in and
+  `__kw.name(() => input, args)`. Keywords match loosely (`lib/fuzzy.ts`, `matchKeyword`, very
+  forgiving: stems, typos, prefixes, letters in order, and otherwise just the closest, with no
+  threshold), so any `word(` runs as its closest keyword (or `clear`); `drifts(`, `spinning(` and
+  `river(` all run. Inside brackets, a bare call loosens the same way unless it's a Hydra name,
+  a global or a `__` name, and a method on a call loosens unless it's a Hydra method
+  (`HYDRA_NAMES`, `HYDRA_METHODS`). A word can carry a tag, `river⟨drift⟩(` in the text
+  (`lib/tags.ts`), which runs as exactly that keyword (`keywordFor`; a tag that isn't a keyword
+  is an error); `tagsToCode` turns a tagged word into its keyword padded to the same length so
+  error marks still line up, and `plainText` drops the tags wherever the poem is shown (log,
+  overlay). In the editor (`ui/tagging.ts`, `keywordTagging`) typing `(` after a word opens a
+  CodeMirror autocomplete list of every keyword ranked by `rankKeywords` (only `(` opens it,
+  `activateOnTyping: false`); typing filters, Ctrl+N/P (`EDITOR_CTRL`) move, Enter/Tab pick
+  (replacing any tag already there), Escape closes. The tag is hidden by a replace decoration
+  (atomic, so the cursor steps over it and Backspace takes it off) and shown above the word with
+  a `::before` on `cm-poiesis-tagged`. `clear()` is built in and
   can't be a config keyword: it empties the log and starts the chain over from the bare program
   (`lineKind`). A line of only `clear()` leaves the log empty and the bus clear; a line with
-  poetry too starts the new log, keeping only the keywords after its `clear()`. Mistakes (unknown keyword, unclosed
+  poetry too starts the new log, keeping only the keywords after its `clear()`. Mistakes (a tag that isn't a keyword, a config with no keywords, unclosed
   bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the

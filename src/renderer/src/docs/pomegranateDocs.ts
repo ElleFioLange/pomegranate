@@ -221,6 +221,18 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     example: 'the tide drift(0.2) comes in'
   },
   {
+    name: 'Loose keywords',
+    group: 'Poiesis',
+    text: 'Any word with a bracket after it runs as the closest keyword, so drifts(), drifting() and even river() can all be drift. The same goes for words inside the brackets.',
+    example: 'the tide drifts(0.2) and turning(0.1)'
+  },
+  {
+    name: 'Tagging a word',
+    group: 'Poiesis',
+    keys: ['(', `${EDITOR_CTRL}+N`, `${EDITOR_CTRL}+P`],
+    text: 'Typing ( after a word lists every keyword, closest first. Type to search, the keys or the arrows move, Enter or Tab tags the word, Escape closes. The tag shows above the word in the editor only; backspacing into it takes it off.'
+  },
+  {
     name: 'clear()',
     group: 'Poiesis',
     text: 'Empties the log and starts the chain over from the bare program.'

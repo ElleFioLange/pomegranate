@@ -191,6 +191,9 @@ export const STARTER_CONFIG = `// Poiesis keywords. Write them in a line of poet
 //
 // In a keyword's brackets, commas separate arguments, which can be numbers, Hydra code or
 // keywords: veil(osc(10), 0.2), veil(drift(), 0.3).
+//
+// A word doesn't have to be a keyword exactly: drifts(), drifting() and river() all run as the
+// closest one. Typing ( after a word lists the keywords to tag it with.
 
 export function drift(amount = 0.1) {
   return self.modulate(noise(3), amount)

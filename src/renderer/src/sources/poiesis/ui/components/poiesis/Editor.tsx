@@ -15,6 +15,7 @@ import { useBrowserStore } from '@renderer/stores/useBrowserStore'
 import { surfaceKey } from '@renderer/sources/poiesis/surface'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
 import { runKeymap } from '../../lines'
+import { keywordTagging } from '../../tagging'
 import { runLine } from '@renderer/sources/poiesis/runLine'
 import PoiesisStatus from './PoiesisStatus'
 
@@ -94,6 +95,8 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         EditorView.lineWrapping,
         history(),
         hydraErrorMarks,
+        // ( after a word lists the keywords to tag it with; tags show above their words
+        keywordTagging(() => instance.useStore.getState().keywords.names),
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus

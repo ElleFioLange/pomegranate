@@ -4,6 +4,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
 import PoemLog from './PoemLog'
+import { plainText } from '@renderer/sources/poiesis/lib/tags'
 import { useShownText } from '@renderer/stores/previewText'
 import { inParent, Point } from '../../logPlace'
 
@@ -49,7 +50,8 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
     []
   )
 
-  const lines = poiesis.split('\n')
+  // Tags are for the editor; here only the words show
+  const lines = plainText(poiesis).split('\n')
 
   return (
     <div

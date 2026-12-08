@@ -109,7 +109,7 @@ export async function runLine(
 
   let kind: ReturnType<typeof lineKind>
   try {
-    kind = lineKind(text)
+    kind = lineKind(text, keywords.names)
   } catch (error) {
     return fail(errorText(error), 0)
   }
