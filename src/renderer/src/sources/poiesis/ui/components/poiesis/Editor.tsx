@@ -6,6 +6,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { defaultKeymap, history } from '@codemirror/commands'
 import { undoKeymap } from '@renderer/utils/editHistory'
+import { cursorKeymap, vscodeOptionKeys } from '@renderer/sources/hydra/editorKeys'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '../../../store'
@@ -98,10 +99,13 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         keywordTagging(() => instance.useStore.getState().keywords.names),
         // Keywords in red and a blinking red block for the cursor, as on the release page
         poemLook(() => instance.useStore.getState().keywords.names),
+        // The Hydra editor's VS Code keys (keybindings.json) ahead of CodeMirror's defaults
+        vscodeOptionKeys,
         keymap.of([
           surfaceKey,
           // Enter runs the line on the master bus
           ...runKeymap((line, text, from) => runLine(instanceId, line, text, { from })),
+          ...cursorKeymap,
           ...undoKeymap,
           ...defaultKeymap
         ]),
