@@ -31,6 +31,8 @@ export type Keywords = {
   names: string[]
   /** The keywords whose own code reads `progress` */
   progress: string[]
+  /** Each keyword's declaration as written in the config (export and all), to show on hover */
+  sources: Record<string, string>
   /** The config as the master bus runs it: defines `__kw`, each keyword taking its input first */
   code: string
 }
@@ -84,6 +86,7 @@ function exportedNames(declaration: SyntaxNode, code: string): SyntaxNode[] {
 export function readKeywords(code: string): Keywords {
   const tree = javascriptLanguage.parser.parse(code)
   const names: string[] = []
+  const sources: Record<string, string> = {}
   /** Each keyword's declaration, to see which read progress */
   const declared: { names: string[]; from: number; to: number }[] = []
   /** Where the config reads progress */
@@ -121,6 +124,7 @@ export function readKeywords(code: string): Keywords {
               throw new ConfigError(`${keyword} is exported twice`, code, name.from)
             names.push(keyword)
             these.push(keyword)
+            sources[keyword] = code.slice(node.from, node.to)
           }
           // Keep the declaration, drop the export
           edits.push([keyword.from, declaration.from, ''])
@@ -183,6 +187,7 @@ export function readKeywords(code: string): Keywords {
   return {
     names,
     progress,
+    sources,
     code: [
       'const __kw = (() => {',
       // The config, run afresh for each keyword call: program is the picture that call works on

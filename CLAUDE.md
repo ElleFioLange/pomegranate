@@ -169,7 +169,9 @@ on `main` for it.
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
   error message. Under it, top left of the editor only, `KeywordList` lists the config's keywords
-  (and `clear()`) in the keyword red on the poem's band, at most half the height. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
+  (and `clear()`) in the keyword red on the poem's band, at most half the height. Hovering one shows
+  its declaration (`keywords.sources`, the export as written) in a window right of the list, coloured
+  with `hydraHighlightStyle` through `highlightCode`; clear() shows a note that it's built in. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
   main/preload.
   Cmd+B (`markOrSelect` in `sources/hydra/editorKeys.ts`, first in `cursorKeymap`, so in all
