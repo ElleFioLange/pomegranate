@@ -7,6 +7,7 @@ import { evalPatch } from './process'
 import { isContextLost } from '@renderer/utils/webgl'
 import { MAX_OUTPUTS, registerHydra } from './outputs'
 import { currentResolution, followAspect } from './resolution'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 type HydraInstance = HydraState['hydra']
 
@@ -70,6 +71,7 @@ export function ensurePatchPreview(): void {
     autoLoop: false
   })
   registerHydra(hydra)
+  followBeatClock(hydra)
   followAspect(hydra)
   usePatchPreviewStore.setState({ hydra, canvas })
 

@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ImperativePanelHandle, Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 import Workspace from './Workspace'
 import Controls from './Controls'
 import Monitors from './Monitors'
 import Mixer from './Mixer'
 import Devices from './Devices'
+import BeatClock, { BEAT_CLOCK_HEIGHT } from './BeatClock'
 import Docs from './Docs'
 import { useDocsStore } from '@renderer/stores/useDocsStore'
 import { useAspectStore } from '@renderer/stores/useAspectStore'
@@ -17,15 +18,31 @@ const EDITOR_MAX = 80
 // The left side never takes less than this share of the window's width
 const LEFT_MIN = 50
 
-// Left: the editor on top, monitors below. Right: a full-height sidebar with the
-// mixer on top, the focused layer's controls below it and the devices at the bottom. Controls
-// gets enough height by default for the patch and Poiesis controls to fit without scrolling.
+// Left: the editor on top, monitors below. Right: a full-height sidebar with the mixer on top,
+// then the beat clock, the focused layer's controls and the devices at the bottom. Controls gets
+// enough height by default for the patch and Poiesis controls to fit without scrolling.
 export default function Layout() {
   const leftRef = useRef<HTMLDivElement>(null)
   const leftPanel = useRef<ImperativePanelHandle>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
   const monitorsPanel = useRef<ImperativePanelHandle>(null)
   const docsOpen = useDocsStore((state) => state.open)
+  // The beat clock keeps the same height in pixels however tall the sidebar is, so its share of
+  // the sidebar follows the sidebar's height
+  const sidebarRef = useRef<HTMLDivElement>(null)
+  const [sidebarHeight, setSidebarHeight] = useState(() => window.innerHeight)
+  const clockSize = Math.min(20, (BEAT_CLOCK_HEIGHT / Math.max(1, sidebarHeight)) * 100)
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current
+    if (!sidebar) return
+    const observer = new ResizeObserver(() => {
+      const { height } = sidebar.getBoundingClientRect()
+      if (height > 0) setSidebarHeight(height)
+    })
+    observer.observe(sidebar)
+    return () => observer.disconnect()
+  }, [])
 
   // Whenever the left side changes size (window resize, sidebar drag) or the performance window's
   // shape is synced, give the editor exactly that shape and the monitors everything under it.
@@ -95,13 +112,22 @@ export default function Layout() {
 
       <Panel defaultSize={32} minSize={18} collapsible>
         {/* The docs cover the sidebar; the mixer, controls and devices stay mounted under them */}
-        <div className="relative h-full">
+        <div ref={sidebarRef} className="relative h-full">
           <PanelGroup direction="vertical">
-            <Panel defaultSize={50} minSize={25}>
+            <Panel defaultSize={50 - clockSize} minSize={25}>
               <Mixer />
             </Panel>
 
             <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+
+            <Panel defaultSize={clockSize} minSize={clockSize} maxSize={clockSize}>
+              <BeatClock />
+            </Panel>
+
+            <PanelResizeHandle
+              disabled
+              className="h-px bg-stone-700 flex items-center justify-center"
+            />
 
             <Panel defaultSize={38} collapsible>
               <Controls />

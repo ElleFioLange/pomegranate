@@ -57,7 +57,7 @@ on `main` for it.
   by `vscodeKeys.ts` (JSONC; paste a whole VS Code file in, unknown commands are ignored, keys
   Pomegranate uses are skipped, `-command` turns a key off). It maps cursor, word, line, page and
   document movement with their Select variants, smart select expand/shrink, move/copy lines,
-  insert cursor above/below, add next match (no key: Cmd+D is the docs), upper/lower case, and `editor.action.insertSnippet`
+  insert cursor above/below, add next match (no key: Cmd+D is the downbeat), upper/lower case, and `editor.action.insertSnippet`
   with a `snippet` arg.
   Option-only keys are matched by physical key, since macOS types a character for them.
   Multiple cursors: Alt+click, Alt+Shift+drag for a column, Cmd+Alt+Up/Down, Escape for one.
@@ -281,7 +281,9 @@ Lifecycle: `loadSources()` returns the definitions, `App.tsx` registers them wit
 instance with a UUID `instanceId` and calls `init`, Run Patch (Cmd/Ctrl+Shift+Enter, or the header's
 run button) calls `process` on the focused instance, Run All Layers (Cmd/Ctrl+Alt+Enter) calls it on
 every active instance, and closing a layer calls `cleanup` and removes its compositor source.
-Ctrl+G in the Hydra editor opens CodeMirror's go-to-line box (`gotoLine`, themed in `hydraTheme`).
+Ctrl+G (Alt+G off the Mac) in the Hydra editor and the Poiesis config editor opens CodeMirror's
+go-to-line box (`sources/hydra/gotoLine.ts`: `gotoLineKey` and `gotoLineTheme`). The config editor
+has no find and replace, so Cmd+F only formats.
 Blocks fold (`sources/hydra/folding.ts`): the JavaScript grammar's { } / object / array folds, plus a
 `foldService` that folds a line over the lines indented under it (a chain's `.rotate()…`, or a call's
 arguments, taking a closing bracket back at its level so it reads `osc(…)`). A gutter marker (with a
@@ -573,7 +575,20 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle (beside the MIXER label);
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
-- **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): **Cmd+D** (Window menu → `docs:toggle`
+- **BeatClock.tsx** - The beat clock panel between the Mixer and Controls (`Layout.tsx` keeps it
+  `BEAT_CLOCK_HEIGHT` px tall by turning that into a share of the sidebar's measured height): tap,
+  downbeat, the tempo box (Enter or blur sets, Escape leaves it, arrows ±1, Shift ±0.1) and four
+  boxes counting the bar by eighths (full on a beat, half on the "and" before it, all four half on
+  the "and" of four). The clock is `graphics/beatClock.ts` (`useBeatClock`, `beats()`): it adds up
+  beats from an anchor (`beatsAt` at `since`), so `setBpm` re-anchors with no jump, `tap` (Cmd+T,
+  Actions menu → `clock:tap`) averages the last 8 taps (a 2 s gap starts over) and puts the count on
+  the nearest whole beat, and `downbeat` (Cmd+D, `clock:downbeat`) sets the count to 0.
+  `followBeatClock(hydra, setsTempo)` runs on every Hydra made (layers with `setsTempo`, so a
+  patch's `bpm = 128` sets the tempo; monitors, previews, checks and the master bus without): it
+  patches Hydra's shared Output `tick` to hand arrays `bpm = beats × 60 / time`, which makes their
+  `time × bpm / 60` step the clock's beat count, and makes `synth.bpm` an accessor on the clock.
+  Sessions keep the tempo (`bpm` in the .pom file).
+- **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): **Cmd+Shift+D** (Window menu → `docs:toggle`
   IPC) or the **docs** button at the right end of the Mixer header (`DocsButton`, also in the docs' own header, same spot) covers the whole right
   sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`). Two
   sections, **hydra** (`docs/hydraDocs.ts`: Hydra's function list from `glsl-functions.js` for

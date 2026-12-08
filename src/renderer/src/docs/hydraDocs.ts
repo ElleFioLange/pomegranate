@@ -355,7 +355,7 @@ const more: DocEntry[] = [
   {
     name: 'bpm',
     group: 'Changing values',
-    text: 'Beats per minute for arrays (30 to start).',
+    text: "The beat clock's tempo. Arrays step on the clock's beats, so a change never makes them jump. Setting it sets the clock.",
     example: 'bpm = 120'
   },
   {

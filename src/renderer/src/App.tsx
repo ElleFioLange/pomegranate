@@ -13,6 +13,7 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
 import { useDocsStore } from './stores/useDocsStore'
+import { useBeatClock } from './graphics/beatClock'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
 import { moveSelectionToLayer } from './utils/actions/moveToLayer'
@@ -106,6 +107,8 @@ function App(): React.JSX.Element {
     })
 
     const unsubToggleDocs = window.api.actions.onToggleDocs(() => useDocsStore.getState().toggle())
+    const unsubTapTempo = window.api.actions.onTapTempo(() => useBeatClock.getState().tap())
+    const unsubDownbeat = window.api.actions.onDownbeat(() => useBeatClock.getState().downbeat())
     const unsubEditHistory = window.api.actions.onEditHistory(runEditHistory)
     const unsubTogglePreview = window.api.actions.onTogglePreview(() =>
       usePreviewStore.getState().toggle()
@@ -202,6 +205,8 @@ function App(): React.JSX.Element {
       unsubSession()
       unsubSavePatch()
       unsubToggleDocs()
+      unsubTapTempo()
+      unsubDownbeat()
       unsubEditHistory()
       unsubTogglePreview()
       unsubTogglePoiesis()

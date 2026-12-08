@@ -6,6 +6,7 @@ import { resolveSourceUrls } from '@renderer/utils/fileUrl'
 import { guardUniforms } from './uniformGuard'
 import { registerHydra } from './outputs'
 import { currentResolution, followAspect } from './resolution'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 export default function init(instanceId: string) {
   const useHydraStore = createHydraStore(instanceId)
@@ -30,6 +31,8 @@ export default function init(instanceId: string) {
     autoLoop: true
   })
   registerHydra(hydra)
+  // Its arrays step on the beat clock, and its patch's `bpm = ...` sets the tempo
+  followBeatClock(hydra, true)
   followAspect(hydra)
   // s0.initImage('reds.svg') and the like load from Pomegranate's file server
   resolveSourceUrls(hydra as unknown as { s: object[] })

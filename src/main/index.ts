@@ -283,7 +283,7 @@ function createMenu(): void {
         },
         {
           label: 'Toggle Docs',
-          accelerator: 'CmdOrCtrl+D',
+          accelerator: 'CmdOrCtrl+Shift+D',
           click: () => {
             mainWindowRef?.webContents.send('docs:toggle')
           }
@@ -362,6 +362,18 @@ function createMenu(): void {
           click: () => {
             mainWindowRef?.webContents.send('mixer:toggle', 'editors')
           }
+        },
+        { type: 'separator' },
+        // The beat clock (renderer graphics/beatClock.ts)
+        {
+          label: 'Tap Tempo',
+          accelerator: 'CmdOrCtrl+T',
+          click: () => mainWindowRef?.webContents.send('clock:tap')
+        },
+        {
+          label: 'Reset Downbeat',
+          accelerator: 'CmdOrCtrl+D',
+          click: () => mainWindowRef?.webContents.send('clock:downbeat')
         }
       ]
     },

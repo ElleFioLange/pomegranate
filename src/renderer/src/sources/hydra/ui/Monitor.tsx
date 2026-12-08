@@ -8,6 +8,7 @@ import { TILE_CLASS, Tile } from '@renderer/components/common/MonitorTile'
 import { isContextLost } from '@renderer/utils/webgl'
 import { registerHydra } from '../outputs'
 import { currentResolution, followAspect } from '../resolution'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 // Each output is drawn into its own cell of the monitor canvas, a quarter of its width and height,
 // four across and up to four down, so o0–o7 fit (see outputs.ts). The canvas stays the layer's
@@ -97,6 +98,7 @@ export default function Monitor({ instanceId, ...props }: UIProps) {
         autoLoop: false
       })
       registerHydra(monitorHydra)
+      followBeatClock(monitorHydra)
       followAspect(monitorHydra)
 
       setMonitorHydra(monitorHydra)

@@ -10,6 +10,7 @@ import { syntaxError } from './format'
 import { registerHydra } from './outputs'
 import { fillEmptyArgs } from './emptyArgs'
 import { ErrorAt, runtimeErrorAt } from './errorLocation'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 type HydraInstance = HydraState['hydra']
 
@@ -50,6 +51,7 @@ function checker(): HydraInstance {
     autoLoop: false
   })
   registerHydra(hydra)
+  followBeatClock(hydra)
   // No cameras, screens or media from the checker
   const noop = () => {}
   for (const source of (hydra as unknown as { s: Record<string, unknown>[] }).s) {

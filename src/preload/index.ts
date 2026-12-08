@@ -317,7 +317,19 @@ const api = {
       ipcRenderer.on('edit:history', handler)
       return () => ipcRenderer.removeListener('edit:history', handler)
     },
-    /** Cmd+D: the built-in docs over the right sidebar */
+    /** Cmd+T: tap tempo on the beat clock */
+    onTapTempo: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('clock:tap', handler)
+      return () => ipcRenderer.removeListener('clock:tap', handler)
+    },
+    /** Cmd+D: the beat clock's downbeat (beat one) is now */
+    onDownbeat: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('clock:downbeat', handler)
+      return () => ipcRenderer.removeListener('clock:downbeat', handler)
+    },
+    /** Cmd+Shift+D: the built-in docs over the right sidebar */
     onToggleDocs: (callback: () => void): (() => void) => {
       const handler = (): void => callback()
       ipcRenderer.on('docs:toggle', handler)

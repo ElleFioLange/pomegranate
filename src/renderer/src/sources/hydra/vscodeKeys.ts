@@ -204,8 +204,10 @@ const POMEGRANATE_KEYS = new Set([
   'Mod-Shift-o',
   'Mod-Alt-p',
   'Mod-Shift-p',
-  // The docs (VS Code's add next match loses it)
+  // The beat clock's downbeat (VS Code's add next match loses it) and tap tempo, and the docs
   'Mod-d',
+  'Mod-t',
+  'Mod-Shift-d',
   'Mod-Shift-f',
   'Ctrl-Tab',
   'Ctrl-Shift-Tab'

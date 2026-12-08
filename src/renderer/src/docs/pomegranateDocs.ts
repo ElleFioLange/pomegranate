@@ -267,6 +267,30 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Every exported function in the config is a keyword. program is the picture so far; src(s0) is the bare program.',
     example: 'export function drift(amount = 0.1) {\n  return program.modulate(noise(3), amount)\n}'
   },
+  // Beat clock
+  {
+    name: 'Beat clock',
+    group: 'Beat clock',
+    text: "The clock panel between the mixer and the controls. Its four boxes count the bar: each lights by half on the eighth before its beat and fully on its beat, and all four light by half on the eighth before beat one. Hydra's arrays step on its beats, and bpm reads its tempo."
+  },
+  {
+    name: 'Tap tempo',
+    group: 'Beat clock',
+    keys: [SHORTCUTS.tapTempo],
+    text: 'Tap on the beat: from the second tap on, the tempo follows the last eight taps and the beat lands on your tap. A pause of two seconds starts a new tempo.'
+  },
+  {
+    name: 'Downbeat',
+    group: 'Beat clock',
+    keys: [SHORTCUTS.downbeat],
+    text: 'Beat one is now: the boxes and every array start again from their first step.'
+  },
+  {
+    name: 'Tempo',
+    group: 'Beat clock',
+    text: 'The box shows the tempo. Type one and press Enter, or use the up and down arrows (with Shift, by 0.1). A patch that sets bpm sets it too, and a session keeps it. Changing it never makes the beat jump.',
+    example: 'bpm = 128'
+  },
   // Docs
   {
     name: 'Docs',

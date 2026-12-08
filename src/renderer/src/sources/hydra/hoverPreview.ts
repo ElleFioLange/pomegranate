@@ -3,6 +3,7 @@ import { HydraState } from './store'
 import { evalPatch } from './process'
 import { isContextLost, releaseContext } from '@renderer/utils/webgl'
 import { registerHydra } from './outputs'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 const WIDTH = 640
 const HEIGHT = 360
@@ -49,6 +50,7 @@ function ensureHydra(): { hydra: HydraInstance; canvas: HTMLCanvasElement } {
     autoLoop: false
   })
   registerHydra(hydra)
+  followBeatClock(hydra)
   return { hydra, canvas }
 }
 

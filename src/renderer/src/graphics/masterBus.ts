@@ -3,6 +3,7 @@ import { useAspectStore } from '@renderer/stores/useAspectStore'
 import { currentResolution, followAspect } from '@renderer/sources/hydra/resolution'
 import { registerHydra } from '@renderer/sources/hydra/outputs'
 import { evalPatch } from '@renderer/sources/hydra/process'
+import { followBeatClock } from '@renderer/graphics/beatClock'
 
 /**
  * The master bus: one Hydra chain the program passes through on its way out, set by Poiesis.
@@ -86,6 +87,7 @@ class MasterBus {
     }) as unknown as BusHydra
     followAspect(hydra)
     registerHydra(hydra)
+    followBeatClock(hydra)
     hydra.s[0].init({ src: this.mix, dynamic: true })
     this.hydra = hydra
     // The running code reads how far the current fade has got
