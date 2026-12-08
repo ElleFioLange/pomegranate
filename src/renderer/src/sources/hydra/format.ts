@@ -7,6 +7,8 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { HydraState } from './store'
 import { editorView } from './editorViews'
+import { homeEditor } from '@renderer/stores/editorRegistry'
+import type { PoiesisState } from '@renderer/sources/poiesis/store'
 import { fillEmptyArgs } from './emptyArgs'
 import { withChainsSplit } from './chains'
 import { ErrorAt, syntaxErrorAt } from './errorLocation'
@@ -102,26 +104,7 @@ export async function formatLayer(instanceId: string): Promise<void> {
 
   const view = editorView(instanceId)
   if (view) {
-    const before = view.state.doc.toString()
-    const head = view.state.selection.main.head
-    // What stays put on screen: the cursor's line if it shows, else the top line showing
-    const anchor = screenAnchor(view, head)
-    const result = await formatCode(before, head)
-    const moved = anchor.pos === head ? result : await formatCode(before, anchor.pos)
-    // Skip if it didn't parse, changed nothing, or was edited while formatting
-    if (!result || !moved || result.formatted === before || view.state.doc.toString() !== before)
-      return
-    const length = result.formatted.length
-    view.dispatch({
-      changes: { from: 0, to: before.length, insert: result.formatted },
-      selection: { anchor: Math.min(result.cursorOffset, length) },
-      // Replacing the whole text would scroll to the top; keep that line where it was instead
-      effects: EditorView.scrollIntoView(Math.min(moved.cursorOffset, length), {
-        y: 'start',
-        yMargin: anchor.offset
-      }),
-      userEvent: 'input.format'
-    })
+    await formatView(view)
     return
   }
 
@@ -132,8 +115,45 @@ export async function formatLayer(instanceId: string): Promise<void> {
   }
 }
 
-/** Format Patch (Cmd/Ctrl+F): formats the focused layer's patch. */
+/**
+ * Formats an editor's code in place, as one undoable step, keeping the cursor on the same code at
+ * the same height on screen. Code with a syntax error is left alone.
+ */
+export async function formatView(view: EditorView): Promise<void> {
+  const before = view.state.doc.toString()
+  const head = view.state.selection.main.head
+  // What stays put on screen: the cursor's line if it shows, else the top line showing
+  const anchor = screenAnchor(view, head)
+  const result = await formatCode(before, head)
+  const moved = anchor.pos === head ? result : await formatCode(before, anchor.pos)
+  // Skip if it didn't parse, changed nothing, or was edited while formatting
+  if (!result || !moved || result.formatted === before || view.state.doc.toString() !== before)
+    return
+  const length = result.formatted.length
+  view.dispatch({
+    changes: { from: 0, to: before.length, insert: result.formatted },
+    selection: { anchor: Math.min(result.cursorOffset, length) },
+    // Replacing the whole text would scroll to the top; keep that line where it was instead
+    effects: EditorView.scrollIntoView(Math.min(moved.cursorOffset, length), {
+      y: 'start',
+      yMargin: anchor.offset
+    }),
+    userEvent: 'input.format'
+  })
+}
+
+/**
+ * Format Patch (Cmd/Ctrl+F): formats the focused layer's patch, or a Poiesis layer's config while
+ * it shows (its main editor then).
+ */
 export function formatFocused(): Promise<void> {
-  const { focused } = useSourcesStore.getState()
-  return focused ? formatLayer(focused) : Promise.resolve()
+  const { focused, active } = useSourcesStore.getState()
+  if (!focused) return Promise.resolve()
+  const layer = active[focused]
+  if (layer?.manifest.id === 'poiesis') {
+    const state = (layer as unknown as ActiveSource<PoiesisState>).useStore.getState()
+    const view = homeEditor(focused)
+    return state.openSurface === 'config' && view ? formatView(view) : Promise.resolve()
+  }
+  return formatLayer(focused)
 }

@@ -44,10 +44,13 @@ const NO_OUTPUTS = ['o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'render', 's
 const isName = (name: string) => /^[A-Za-z_$][\w$]*$/.test(name)
 
 /** A mistake in the config, with the line it's on (from 1) */
-class ConfigError extends Error {
+/** A mistake in the config, with where it is (line from 1, column from 0) for the editor's mark */
+export class ConfigError extends Error {
+  readonly at: { line: number; column: number }
   constructor(message: string, code: string, at: number) {
-    const line = code.slice(0, at).split('\n').length
-    super(`line ${line}: ${message}`)
+    const before = code.slice(0, at).split('\n')
+    super(`line ${before.length}: ${message}`)
+    this.at = { line: before.length, column: before.at(-1)!.length }
   }
 }
 

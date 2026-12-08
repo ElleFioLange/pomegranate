@@ -1,4 +1,10 @@
-import { Keywords, readKeywords, STARTER_CONFIG } from '@renderer/sources/poiesis/lib/keywords'
+import {
+  ConfigError,
+  Keywords,
+  readKeywords,
+  STARTER_CONFIG
+} from '@renderer/sources/poiesis/lib/keywords'
+import type { ErrorAt } from '@renderer/sources/hydra/errorLocation'
 import type { LineError } from './runLine'
 import { SourceState } from '@renderer/sources/types'
 import { create } from 'zustand'
@@ -91,6 +97,10 @@ export interface PoiesisState extends SourceState {
   configName: string | null
   isValid: boolean
   error: string | null
+  /** Where the config's mistake is, for the config editor's red mark */
+  errorAt: ErrorAt | null
+  /** The config check's result (configCheck.ts): a keyword that won't run, or null */
+  setCheckError: (error: { message: string; at: ErrorAt | null } | null) => void
   setConfig: (rawConfig: string) => void
   saveConfig: () => Promise<void>
   saveConfigAs: () => Promise<void>
@@ -159,15 +169,19 @@ export const createPoiesisStore = (instanceId: string) => {
     configName: 'new-config',
     isValid: true,
     error: null,
+    errorAt: null,
+
+    setCheckError: (error) => set({ error: error?.message ?? null, errorAt: error?.at ?? null }),
 
     setConfig: (config: string) => {
       try {
-        set({ config, keywords: readKeywords(config), isValid: true, error: null })
+        set({ config, keywords: readKeywords(config), isValid: true, error: null, errorAt: null })
       } catch (err) {
         set({
           config,
           isValid: false,
-          error: err instanceof Error ? err.message : 'Invalid config'
+          error: err instanceof Error ? err.message : 'Invalid config',
+          errorAt: err instanceof ConfigError ? err.at : null
         })
       }
     },
@@ -241,12 +255,14 @@ export const createPoiesisStore = (instanceId: string) => {
           configPath: path,
           configName: name,
           isValid: true,
-          error: null
+          error: null,
+          errorAt: null
         })
         return true
       } catch (err) {
         set({
           error: err instanceof Error ? err.message : 'Failed to open config file',
+          errorAt: err instanceof ConfigError ? err.at : null,
           isValid: false
         })
         return false
@@ -260,7 +276,8 @@ export const createPoiesisStore = (instanceId: string) => {
         configPath: null,
         configName: 'new-config',
         isValid: true,
-        error: null
+        error: null,
+        errorAt: null
       })
     },
 

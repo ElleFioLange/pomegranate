@@ -111,6 +111,15 @@ on `main` for it.
   `masterBus.show` runs the new chain at once, letting progress bring it in (and runs it again
   once the time is up, so a progress read outside a function reads 1); otherwise it blends as
   well.
+  The config editor (`ui/components/config/Editor.tsx`) has the Hydra editor's colours
+  (`hydraHighlightStyle`, `sources/hydra/highlight.ts`), folding, error marks and autocomplete
+  (`hydraAutocompleteWith`, with `program` and `progress` first), and Format Patch (Cmd+F)
+  formats it while the config shows (`formatFocused` → `formatView`). `program` and `progress`
+  have colours of their own, orange and fuchsia, bold (`builtInWords` in `configCheck.ts`). A
+  config that doesn't read is marked where `ConfigError.at` says (the store's `errorAt`); one
+  that reads is checked once typing pauses (`scheduleConfigCheck`): each keyword runs once on a
+  stand-in picture in the Hydra checker (`checkPatch`), and the first that won't run is marked on
+  its declaration's line (`setCheckError`, which doesn't make the config invalid).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,
