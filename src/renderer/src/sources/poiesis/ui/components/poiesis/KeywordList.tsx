@@ -5,6 +5,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '@renderer/sources/poiesis/store'
 import { hydraHighlightStyle } from '@renderer/sources/hydra/highlight'
+import { PROGRAM_COLOR, PROGRESS_COLOR } from '@renderer/sources/poiesis/configCheck'
 
 type KeywordListProps = {
   instanceId: string
@@ -26,24 +27,53 @@ function mountColours(): void {
   StyleModule.mount(document, module)
 }
 
-/** A keyword's code in the Hydra editor's colours */
+/** A keyword's code in the Hydra editor's colours, with program and progress in their own */
 function Highlighted({ code }: { code: string }) {
   const parts = useMemo(() => {
     mountColours()
-    const out: { text: string; classes: string }[] = []
-    highlightCode(
-      code,
-      javascriptLanguage.parser.parse(code),
-      hydraHighlightStyle,
-      (text, classes) => out.push({ text, classes }),
-      () => out.push({ text: '\n', classes: '' })
-    )
+    const tree = javascriptLanguage.parser.parse(code)
+    // Where program and progress are, as the config editor marks them (builtInWords)
+    const words: { from: number; to: number; color: string }[] = []
+    tree.iterate({
+      enter: (node) => {
+        if (node.name !== 'VariableName') return
+        const word = code.slice(node.from, node.to)
+        if (word === 'program') words.push({ from: node.from, to: node.to, color: PROGRAM_COLOR })
+        else if (word === 'progress')
+          words.push({ from: node.from, to: node.to, color: PROGRESS_COLOR })
+      }
+    })
+    const out: { text: string; classes: string; color?: string }[] = []
+    let at = 0
+    // A run of text, split where it crosses program or progress
+    const put = (text: string, classes: string): void => {
+      const end = at + text.length
+      let from = at
+      for (const word of words) {
+        if (word.to <= from || word.from >= end) continue
+        if (word.from > from) out.push({ text: code.slice(from, word.from), classes })
+        const to = Math.min(word.to, end)
+        out.push({ text: code.slice(Math.max(word.from, from), to), classes, color: word.color })
+        from = to
+      }
+      if (from < end) out.push({ text: code.slice(from, end), classes })
+      at = end
+    }
+    highlightCode(code, tree, hydraHighlightStyle, put, () => {
+      out.push({ text: '\n', classes: '' })
+      at += 1
+    })
     return out
   }, [code])
   return (
     <>
-      {parts.map(({ text, classes }, index) => (
-        <span key={index} className={classes || undefined}>
+      {parts.map(({ text, classes, color }, index) => (
+        <span
+          key={index}
+          className={classes || undefined}
+          style={color ? { color: `${color}`, fontWeight: 'bold' } : undefined}
+          data-builtin={color ? text : undefined}
+        >
           {text}
         </span>
       ))}
