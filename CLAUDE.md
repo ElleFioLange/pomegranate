@@ -616,6 +616,11 @@ Font pickers list Pomegranate's bundled Monaspace faces (`BUNDLED_FONTS`), the g
 (`loadSystemFonts`/`useSystemFonts`: kept once it answers, asked again on each pointer-down on a
 picker until then, since Chromium may only answer during a click). A saved font that isn't
 installed shows as "not installed". `fontStack(font)` quotes a family and adds a fallback.
+`FontSelect` is its own dropdown, not a `<select>` (whose options can't each have a font on the
+Mac): a button in the chosen font opens a list (portalled into the button's own window's body,
+fixed, below the button or above it when there's no room) where every name is drawn in its own
+font, with a search box that takes the focus (arrows move, Enter picks, Escape closes; a click
+elsewhere closes).
 
 ### Layers
 
