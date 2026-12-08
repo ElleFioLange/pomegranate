@@ -397,6 +397,8 @@ The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.
 - Cmd/Ctrl+Shift+F toggles it full screen (main process tracks the child `BrowserWindow` as
   `performanceWindowRef` via `did-create-window` and calls `setFullScreen`)
 - Renders compositor canvas (graphics sources)
+- Closing it removes its compositor output (`removeOutput` stops the output's loop), so reopening
+  starts a fresh loop on the new canvas; `addOutput` with an id already there also stops the old loop
 - Overlays editor sources with CSS `mixBlendMode` via `components/EditorOverlays.tsx` (iterates
   `editorsOrder`; shared with the preview stage)
 - Shares Zustand stores with main window (same renderer process)
