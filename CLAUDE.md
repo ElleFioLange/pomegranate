@@ -89,16 +89,28 @@ on `main` for it.
   imported. There is no Settings window (Cmd+, was removed). Its config (`lib/keywords.ts`, `readKeywords`) is a
   JavaScript module (`.mjs`, so configs don't list among the `.js` patches; the config editor is a
   JS editor): every exported function is a keyword, `export function drift(amount = 0.1) { return
-self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
-  keyword's arguments with their defaults. `self` is the picture it works on (the program output
-  as the keywords before it left it), made afresh each time it's read; `program` is the bare
-  program; `clear`, `program`, `self` and `__` names are built in. `readKeywords` checks it with
-  the lezer JS parser (no imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or
-  `synth`: the poem has one output), drops the `export`s, rewrites `self` to `__self()` and
-  `program` to `src(s0)`, and wraps it as `const __kw = (() => { … })()`, which shadows the
-  outputs and wraps each export to take its input (a function making the incoming chain, since
-  Hydra chains are mutable) and check that it returns a chain. Non-exported functions are
-  helpers, and keywords call each other directly (on the same `self`).
+  program.modulate(noise(3), amount) }` or `export const name = (…) => …`; its parameters are the
+  keyword's arguments with their defaults. `program` is the picture it works on (the program
+  output as the keywords before it left it), made afresh each time it's read (`self` was its old
+  name and is now an error saying so); the bare program is `src(s0)`. `progress` is how far the
+  keyword's line has come in, 0 to 1 over the fade (1 on earlier lines and once in), read in a
+  function like Hydra's time (`() => amount * progress`). `clear`, `program`, `progress`, `self`,
+  `fontsignal` and `__` names are built in. `readKeywords` checks it with the lezer JS parser (no
+  imports, no `export default`, no `.out(` and no `o0`–`o7`, `render` or `synth`: the poem has one
+  output), drops the `export`s, rewrites `program` to `__input()` and `progress` to
+  `__progress()`, and wraps the whole config in `__make(__input, __progress)`, run afresh for each
+  keyword call (so a function reading progress later reads its own call's), inside `const __kw =
+  (() => { … })()`, which shadows the outputs; each keyword is `__kw.name(input, progress,
+  ...args)` (input a function making the incoming chain, since Hydra chains are mutable) and
+  checks that it returns a chain. `Keywords.progress` lists the keywords whose own declaration
+  reads progress. Non-exported functions are helpers, and keywords call each other directly (on
+  the same `program` and `progress`).
+  A line coming in over a fade passes its keywords `() => __busProgress(token)`
+  (`compilePoem`'s `fading`, `masterBus.progressToken`), every other line `() => 1`; when every
+  keyword the new line calls is in `Keywords.progress`, `compilePoem` says `blend: false` and
+  `masterBus.show` runs the new chain at once, letting progress bring it in (and runs it again
+  once the time is up, so a progress read outside a function reads 1); otherwise it blends as
+  well.
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`.
   The poem is a command line (`ui/lines.ts`, `runKeymap`): **Enter** runs the cursor's line and,

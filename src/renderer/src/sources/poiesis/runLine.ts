@@ -85,7 +85,9 @@ async function runChain(
   keywords: PoiesisState['keywords'],
   fade = 0
 ): Promise<{ line: number; message: string; column: number } | null> {
-  const compiled = compilePoem(lines, keywords, findLayer)
+  // The last line comes in over the fade: its keywords read their progress from the bus
+  const fading = fade > 0 ? { token: masterBus.progressToken } : null
+  const compiled = compilePoem(lines, keywords, findLayer, fading)
   switch (compiled.kind) {
     case 'empty':
       await masterBus.show(null, [], fade)
@@ -94,7 +96,12 @@ async function runChain(
       return { line: compiled.line, message: compiled.error.message, column: compiled.error.from }
     case 'run':
       try {
-        await masterBus.show(compiled.picture, compiled.layers.map(layerCanvas), fade)
+        await masterBus.show(
+          compiled.picture,
+          compiled.layers.map(layerCanvas),
+          fade,
+          compiled.blend
+        )
         return null
       } catch (error) {
         const message = errorText(error)

@@ -4,31 +4,39 @@ import type { SyntaxNode } from '@lezer/common'
 /**
  * The Poiesis config: a JavaScript file whose exported functions are the keywords. A function's
  * name is the keyword's name, its parameters are the keyword's arguments (with their defaults),
- * and it returns Hydra code that works on `self`:
+ * and it returns Hydra code that works on `program`:
  *
  *   export function drift(amount = 0.1) {
- *     return self.modulate(noise(3), amount)
+ *     return program.modulate(noise(3), amount)
  *   }
- *   export const mirror = (sides = 4) => self.kaleid(sides)
+ *   export const mirror = (sides = 4) => program.kaleid(() => 1 + (sides - 1) * progress)
  *
- * `self` is the picture the keyword works on: the program output as the keywords before it on
+ * `program` is the picture the keyword works on: the program output as the keywords before it on
  * the poem's chain have left it (or, inside a keyword's brackets, what it's chained to). It's
  * a fresh chain each time it's read, so a keyword can use it more than once
- * (`self.diff(self.scale(1.01))`). `program` is the bare program, as the layers mix it.
+ * (`program.diff(program.scale(1.01))`). The bare program, as the layers mix it, is `src(s0)`.
+ *
+ * `progress` goes from 0 to 1 over the fade as the keyword's line comes in (and stays 1 after,
+ * and on every earlier line). Read it in a function, as Hydra reads time: `() => amount *
+ * progress`. When every keyword a line adds reads it, the line comes in by its progress alone;
+ * otherwise the whole picture blends in as well, so a keyword without it still fades.
  *
  * The poem has one output, so a keyword can't call `.out()` or name an output (o0–o7) or
- * `render`. Functions and constants that aren't exported are helpers, not keywords.
+ * `render`. Functions and constants that aren't exported are helpers, not keywords; they can read
+ * `program` and `progress` too. The config runs afresh for each keyword on the chain.
  */
 
 export type Keywords = {
   /** The keywords' names, in the config's order */
   names: string[]
+  /** The keywords whose own code reads `progress` */
+  progress: string[]
   /** The config as the master bus runs it: defines `__kw`, each keyword taking its input first */
   code: string
 }
 
 /** Names Poiesis keeps for itself */
-export const BUILT_IN = ['program', 'clear', 'self', 'fontsignal'] as const
+export const BUILT_IN = ['program', 'progress', 'clear', 'self', 'fontsignal'] as const
 
 /** Outputs and the like a keyword can't reach: the poem has one output */
 const NO_OUTPUTS = ['o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'render', 'synth']
@@ -73,7 +81,11 @@ function exportedNames(declaration: SyntaxNode, code: string): SyntaxNode[] {
 export function readKeywords(code: string): Keywords {
   const tree = javascriptLanguage.parser.parse(code)
   const names: string[] = []
-  /** Text to cut ("export ") or replace (self, program), as [from, to, with] */
+  /** Each keyword's declaration, to see which read progress */
+  const declared: { names: string[]; from: number; to: number }[] = []
+  /** Where the config reads progress */
+  const progressAt: number[] = []
+  /** Text to cut ("export ") or replace (program, progress), as [from, to, with] */
   const edits: [number, number, string][] = []
 
   tree.iterate({
@@ -96,6 +108,8 @@ export function readKeywords(code: string): Keywords {
               node.from
             )
           }
+          const these: string[] = []
+          declared.push({ names: these, from: declaration.from, to: declaration.to })
           for (const name of exportedNames(declaration, code)) {
             const keyword = code.slice(name.from, name.to)
             const problem = nameProblem(keyword)
@@ -103,13 +117,14 @@ export function readKeywords(code: string): Keywords {
             if (names.includes(keyword))
               throw new ConfigError(`${keyword} is exported twice`, code, name.from)
             names.push(keyword)
+            these.push(keyword)
           }
           // Keep the declaration, drop the export
           edits.push([keyword.from, declaration.from, ''])
           return
         }
         case 'VariableDefinition':
-          if (text === 'self' || text === 'program' || text.startsWith('__'))
+          if (text === 'self' || text === 'program' || text === 'progress' || text.startsWith('__'))
             throw new ConfigError(
               `"${text}" is built in, so it can't be a name here`,
               code,
@@ -123,9 +138,17 @@ export function readKeywords(code: string): Keywords {
               code,
               node.from
             )
-          if (text === 'self') edits.push([node.from, node.to, '__self()'])
-          else if (text === 'program') edits.push([node.from, node.to, 'src(s0)'])
-          else if (text.startsWith('__'))
+          if (text === 'self')
+            throw new ConfigError(
+              'self is now program: the picture the keyword works on',
+              code,
+              node.from
+            )
+          if (text === 'program') edits.push([node.from, node.to, '__input()'])
+          else if (text === 'progress') {
+            edits.push([node.from, node.to, '__progress()'])
+            progressAt.push(node.from)
+          } else if (text.startsWith('__'))
             throw new ConfigError(
               `"${text}" starts with __, which Poiesis keeps for itself`,
               code,
@@ -148,32 +171,36 @@ export function readKeywords(code: string): Keywords {
   for (const [from, to, insert] of edits.sort((a, b) => b[0] - a[0])) {
     body = body.slice(0, from) + insert + body.slice(to)
   }
-  const wrapped = names.map((name) => `${name}: __wrap(${JSON.stringify(name)}, ${name})`)
+  const progress = names.filter((name) =>
+    declared.some(
+      (d) => d.names.includes(name) && progressAt.some((at) => at >= d.from && at < d.to)
+    )
+  )
+  const made = `{ ${names.join(', ')} }`
   return {
     names,
+    progress,
     code: [
       'const __kw = (() => {',
-      // The picture the running keyword works on, as a function that makes it afresh
-      '  let __input = null',
-      '  const __self = () => __input()',
-      `  const ${NO_OUTPUTS.map((name) => `${name} = undefined`).join(', ')}`,
+      // The config, run afresh for each keyword call: program is the picture that call works on
+      // (a function making it afresh) and progress how far its line has come in
+      '  const __make = (__input, __progress) => {',
+      `    const ${NO_OUTPUTS.map((name) => `${name} = undefined`).join(', ')}`,
       body,
-      '  const __wrap = (name, keyword) => {',
-      "    if (typeof keyword !== 'function') throw new Error(`${name} in the config isn't a function`)",
-      '    return (input, ...args) => {',
-      '      const before = __input',
-      '      __input = input',
-      '      try {',
-      '        const chain = keyword(...args)',
-      "        if (!chain || typeof chain.out !== 'function')",
-      '          throw new Error(`${name} in the config has to return Hydra, like self.kaleid(4)`)',
-      '        return chain',
-      '      } finally {',
-      '        __input = before',
-      '      }',
+      `    return ${made}`,
+      '  }',
+      // Run once up front, so a keyword that isn't a function shows at once
+      `  const __first = __make(() => src(s0), () => 1)`,
+      '  const __wrap = (name) => {',
+      "    if (typeof __first[name] !== 'function') throw new Error(`${name} in the config isn't a function`)",
+      '    return (input, progress, ...args) => {',
+      '      const chain = __make(input, progress)[name](...args)',
+      "      if (!chain || typeof chain.out !== 'function')",
+      '        throw new Error(`${name} in the config has to return Hydra, like program.kaleid(4)`)',
+      '      return chain',
       '    }',
       '  }',
-      `  return { ${wrapped.join(', ')} }`,
+      `  return { ${names.map((name) => `${name}: __wrap(${JSON.stringify(name)})`).join(', ')} }`,
       '})()'
     ].join('\n')
   }
@@ -186,8 +213,12 @@ export const STARTER_CONFIG = `// Poiesis keywords. Write them in a line of poet
 // starts over from the program as the layers mix it.
 //
 // Each exported function is a keyword: its parameters are the keyword's arguments, with their
-// defaults, and it returns Hydra that works on self, the picture so far. program is the bare
-// program. A keyword can't call .out(): the poem has one output.
+// defaults, and it returns Hydra that works on program, the picture so far (src(s0) is the bare
+// program). A keyword can't call .out(): the poem has one output.
+//
+// progress goes from 0 to 1 as a keyword's line fades in. Read it in a function, like
+// () => amount * progress, and the keyword eases itself in; a line whose keywords all read it
+// comes in by progress alone, and any other line blends in.
 //
 // In a keyword's brackets, commas separate arguments, which can be numbers, Hydra code or
 // keywords: veil(osc(10), 0.2), veil(drift(), 0.3).
@@ -196,22 +227,22 @@ export const STARTER_CONFIG = `// Poiesis keywords. Write them in a line of poet
 // closest one. Typing ( after a word lists the keywords to tag it with.
 
 export function drift(amount = 0.1) {
-  return self.modulate(noise(3), amount)
+  return program.modulate(noise(3), () => amount * progress)
 }
 
 export function spin(speed = 0.1) {
-  return self.rotate(0, speed)
+  return program.rotate(0, () => speed * progress)
 }
 
 export function mirror(sides = 4) {
-  return self.kaleid(sides)
+  return program.kaleid(sides)
 }
 
-export function veil(texture = program, amount = 0.5) {
-  return self.blend(texture, amount)
+export function veil(texture = noise(4), amount = 0.5) {
+  return program.blend(texture, () => amount * progress)
 }
 
 export function fade(amount = 0.5) {
-  return self.blend(solid(0, 0, 0), amount)
+  return program.blend(solid(0, 0, 0), () => amount * progress)
 }
 `

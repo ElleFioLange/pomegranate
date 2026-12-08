@@ -49,6 +49,8 @@ class MasterBus {
   private fade: Fade | null = null
   /** Counts runs, so a fade that ends after a newer run leaves it alone */
   private generation = 0
+  /** The show coming in now, for `__busProgress`; null once it's in */
+  private ramp: { generation: number; start: number; seconds: number } | null = null
   private listeners = new Set<() => void>()
 
   constructor() {
@@ -88,6 +90,10 @@ class MasterBus {
     this.hydra = hydra
     // The running code reads how far the current fade has got
     ;(window as unknown as { __busFade: () => number }).__busFade = () => this.fadeAmount()
+    // A Poiesis line coming in reads its progress (0 to 1, not eased) by its show's token
+    ;(window as unknown as { __busProgress: (token: number) => number }).__busProgress = (
+      token: number
+    ) => this.progressOf(token)
     return hydra
   }
 
@@ -97,6 +103,22 @@ class MasterBus {
     if (!fade) return 1
     const p = Math.min(1, Math.max(0, (performance.now() - fade.start) / (fade.seconds * 1000)))
     return ease(p)
+  }
+
+  /** The token the next show() takes, for its picture to read its progress by (`__busProgress`) */
+  get progressToken(): number {
+    return this.generation + 1
+  }
+
+  /**
+   * How far the show with this token has come in, 0 to 1 (not eased): 1 once it's in, or for
+   * any other show's token
+   */
+  private progressOf(token: number): number {
+    const ramp = this.ramp
+    if (!ramp || ramp.generation !== token) return 1
+    if (ramp.seconds <= 0) return 1
+    return Math.min(1, Math.max(0, (performance.now() - ramp.start) / (ramp.seconds * 1000)))
   }
 
   /** Whether a chain is running, so the program goes through the bus */
@@ -139,6 +161,7 @@ class MasterBus {
   clear(): void {
     this.generation++
     this.fade = null
+    this.ramp = null
     this.picture = null
     this.code = null
     this.emit()
@@ -152,19 +175,32 @@ class MasterBus {
    * is over the new one runs alone. A new fade while one is going starts from the picture as it
    * is at that moment. `inputs` are as for `run`. Throws, and keeps what it had, if the new
    * picture fails to run.
+   *
+   * The picture can read its progress, 0 to 1 over `seconds`, as `__busProgress(token)` with
+   * `progressToken`'s token from just before. With `blend` false it comes in by that alone: it
+   * runs at once, with no blend from the old picture.
    */
   async show(
     picture: string | null,
     inputs: (HTMLCanvasElement | null)[] = [],
-    seconds = 0
+    seconds = 0,
+    blend = true
   ): Promise<void> {
     const generation = ++this.generation
     // Where the picture is now, frozen mid-fade
     const now = this.fade
       ? `(${this.fade.from}).blend(${this.fade.to ?? BARE}, ${this.fadeAmount()})`
       : (this.picture ?? (this.code ? null : BARE))
+    this.ramp = seconds > 0 ? { generation, start: performance.now(), seconds } : null
     if (seconds <= 0 || now === null || now === (picture ?? BARE)) {
       await this.showAtOnce(picture, inputs)
+      return
+    }
+    if (!blend && picture !== null) {
+      // Its progress brings it in: run it now, and once the time is up run it again at 1
+      await this.run(`${picture}.out(o0)`, inputs)
+      this.picture = picture
+      this.fade = { from: picture, to: picture, start: performance.now(), seconds, generation }
       return
     }
     const code = `(${now}).blend(${picture ?? BARE}, () => __busFade()).out(o0)`
@@ -194,6 +230,8 @@ class MasterBus {
     const fade = this.fade
     if (!fade || this.fadeAmount() < 1) return
     this.fade = null
+    // In: its progress reads 1 from now on, also where the code read it once, outside a function
+    if (this.ramp?.generation === fade.generation) this.ramp = null
     if (fade.to === null) {
       this.clear()
       return
