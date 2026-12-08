@@ -60,8 +60,9 @@ function watchWindowShortcuts(window: BrowserWindow): void {
 }
 
 /**
- * Reload, from the app menu or View > Reload: the renderer gets the same request as closing, so
- * unsaved patches get Save / Don't Save / Cancel first, then it answers with `app:reload`.
+ * Reload, from File > Reload Pomegranate or View > Reload: the renderer gets the same request as
+ * closing, so unsaved patches get Save / Don't Save / Cancel first, then it answers with
+ * `app:reload`.
  */
 function askToReload(): void {
   mainWindowRef?.webContents.send('app:close-requested', { quitting: false, reloading: true })
@@ -78,9 +79,6 @@ function createMenu(): void {
             label: app.name,
             submenu: [
               { role: 'about' as const },
-              { type: 'separator' as const },
-              // Asks to save unsaved patches first, like closing does
-              { label: `Reload ${app.name}`, click: () => askToReload() },
               { type: 'separator' as const },
               { role: 'services' as const },
               { type: 'separator' as const },
@@ -154,7 +152,10 @@ function createMenu(): void {
           click: () => mainWindowRef?.webContents.send('session:menu', 'saveAs')
         },
         // Off the Mac, Quit lives here (the Mac's is in the app menu)
-        ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }])
+        { type: 'separator' as const },
+        // Asks to save unsaved patches first, like closing does
+        { label: `Reload ${app.name}`, click: () => askToReload() },
+        ...(isMac ? [] : [{ role: 'quit' as const }])
       ]
     },
 
