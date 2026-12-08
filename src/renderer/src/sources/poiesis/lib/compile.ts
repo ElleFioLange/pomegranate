@@ -45,6 +45,13 @@ type Call = { name: string; tag?: string; from: number; open: number; close: num
 /** The built-in keyword that starts the chain over */
 const CLEAR = 'clear'
 
+/**
+ * The secret built-in keyword: whatever the config, a line with fontsignal() (exactly, or a word
+ * tagged with it) opens a save dialog for the zine (runLine.ts). It leaves the chain as it was,
+ * isn't listed or offered anywhere, and no other word loosens to it.
+ */
+export const SECRET = 'fontsignal'
+
 const GLSL = glslFunctions() as { name: string; type: string }[]
 
 /** Hydra's functions, which a call inside a keyword's brackets is before it's a keyword */
@@ -99,14 +106,14 @@ function closing(line: string, open: number): number {
  */
 export function keywordFor(call: Call, names: string[]): string {
   if (call.tag) {
-    if (call.tag === CLEAR || names.includes(call.tag)) return call.tag
+    if (call.tag === CLEAR || call.tag === SECRET || names.includes(call.tag)) return call.tag
     throw new Fail(
       `${call.name} is tagged ${call.tag}, which isn't a keyword in the config`,
       call.from,
       call.open
     )
   }
-  if (call.name === CLEAR) return CLEAR
+  if (call.name === CLEAR || call.name === SECRET) return call.name
   const keyword = matchKeyword(call.name, [...names, CLEAR])
   if (keyword === CLEAR && !names.length && call.name !== CLEAR)
     throw new Fail(`the config has no keywords for ${call.name} to be`, call.from, call.open)
@@ -358,6 +365,8 @@ export type LineKind = {
   clears: boolean
   /** It's only clear() calls, with no poetry: the bus clears */
   onlyClear: boolean
+  /** It has fontsignal(): saving it opens the zine's save dialog */
+  secret: boolean
 }
 
 /** Reads what a line does to the log; throws a PoemError-shaped Fail on an unclosed bracket */
@@ -369,7 +378,8 @@ export function lineKind(line: string, names: string[]): LineKind {
   for (const call of [...calls].reverse()) {
     if (isClear(call)) rest = rest.slice(0, call.from) + rest.slice(call.close + 1)
   }
-  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim() }
+  const secret = calls.some((call) => keywordFor(call, names) === SECRET)
+  return { calls: calls.length > 0, clears, onlyClear: clears && !rest.trim(), secret }
 }
 
 /** The poem compiled; on a mistake, `line` is the index of the line it's on */
@@ -402,6 +412,8 @@ export function compilePoem(
           chain = PROGRAM
           continue
         }
+        // fontsignal() does its thing as the line runs (runLine.ts), not in the picture
+        if (keyword === SECRET) continue
         chain = `__kw.${keyword}(() => ${chain}${compiler.args(line, call)})`
       }
     }

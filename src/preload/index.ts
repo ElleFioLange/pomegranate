@@ -172,6 +172,12 @@ const api = {
     }> => ipcRenderer.invoke('workdir:list', directory, kind)
   },
 
+  /** Poiesis's secret fontsignal(): a save dialog for resources/zine.pdf (error null: cancelled) */
+  zine: {
+    save: (): Promise<{ success: true; path: string } | { success: false; error: string | null }> =>
+      ipcRenderer.invoke('zine:save')
+  },
+
   /** The example patches that ship with Pomegranate (resources/examples); writable only in dev */
   examples: ipcRenderer.sendSync('examples:folder') as { folder: string; writable: boolean },
 

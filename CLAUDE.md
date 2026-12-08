@@ -136,7 +136,10 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   `activateOnTyping: false`); typing filters, Ctrl+N/P (`EDITOR_CTRL`) move, Enter/Tab pick
   (replacing any tag already there), Escape closes. The tag is hidden by a replace decoration
   (atomic, so the cursor steps over it and Backspace takes it off) and shown above the word with
-  a `::before` on `cm-poiesis-tagged`. `clear()` is built in and
+  a `::before` on `cm-poiesis-tagged`. `fontsignal()` is a secret built-in (`SECRET` in `lib/compile.ts`, never listed, offered or
+  loosened to; only the exact word or a tag): entering a line with it opens a save dialog for
+  `resources/zine.pdf` (`zine:save` IPC, `resourceFile` in `main/examples.ts`; drop the PDF there)
+  and leaves the chain as it was; rerunning the log never opens it. `clear()` is built in and
   can't be a config keyword: it starts the chain over from the bare program (`lineKind`) but
   doesn't empty the log (the line is logged, and earlier lines stay shown). A line of only
   `clear()` leaves the bus clear; a line with poetry too starts the new chain, keeping only the

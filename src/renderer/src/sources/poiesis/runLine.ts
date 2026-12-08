@@ -149,6 +149,8 @@ export async function runLine(
   setLineError(null)
   // clear() lines go into the log too: the lines before stay in it, but leave the chain
   if (text.trim()) logLine(text.trim(), { line, from })
+  // The secret fontsignal(): save the zine (only as the line is entered, never on a rerun)
+  if (kind.secret) void saveZine(source)
   return true
 }
 
@@ -170,4 +172,11 @@ export async function rerunLog(instanceId: string): Promise<string | null> {
   if (!mistake) return null
   masterBus.clear()
   return `the log's line "${lines[mistake.line]}": ${mistake.message}. clear() starts over`
+}
+
+/** fontsignal(): the zine's save dialog; a missing zine shows as the line's mistake */
+async function saveZine(source: ActiveSource<PoiesisState>): Promise<void> {
+  const result = await window.api.zine.save()
+  if (!result.success && result.error)
+    source.useStore.getState().setLineError({ message: result.error, at: null })
 }

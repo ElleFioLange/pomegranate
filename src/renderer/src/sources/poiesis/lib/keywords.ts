@@ -28,7 +28,7 @@ export type Keywords = {
 }
 
 /** Names Poiesis keeps for itself */
-export const BUILT_IN = ['program', 'clear', 'self'] as const
+export const BUILT_IN = ['program', 'clear', 'self', 'fontsignal'] as const
 
 /** Outputs and the like a keyword can't reach: the poem has one output */
 const NO_OUTPUTS = ['o0', 'o1', 'o2', 'o3', 'o4', 'o5', 'o6', 'o7', 'render', 'synth']
