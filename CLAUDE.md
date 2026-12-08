@@ -107,12 +107,13 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   `process.ts`, which enters the cursor line the same way, `enterLine`).
   Every line that runs goes into the store's `log` (`logLine`, `clearLog`, `LOG_LIMIT`; entry `n`
   comes from `logCount`, which only counts up; saved in sessions as its texts). `PoemLog` shows the
-  last lines top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`),
+  whole log top right, right-aligned and unwrapped, at half the poem's size (`ui/logPlace.ts`), at
+  most half the window's height and kept scrolled to the newest line (no scrollbar),
   in the main editor and inside `TextOverlay`, so the mixer's text channel fades and blends it
   with the poem. A new entry slides in from where its line was: the main editor passes the
   line's screen position (`lineStart`) through `runLine` on the entry, and `TextOverlay` keeps
   each line's position from its last render (`data-line` spans).
-  The log is the bus's chain: `runLine.ts` compiles the log's lines plus the new one
+  The log from its last `clear()` line on is the bus's chain (`chainLines`): `runLine.ts` compiles those lines plus the new one
   (`lib/compile.ts`, `compilePoem`) and runs them on the master bus as one chain, so lines don't
   replace each other and a stanza builds up a line at a time. Every `name(...)` chains in order
   from the program, line after line; words around them are poetry and a line with no keywords
@@ -136,9 +137,10 @@ self.modulate(noise(3), amount) }` or `export const name = (…) => …`; its pa
   (replacing any tag already there), Escape closes. The tag is hidden by a replace decoration
   (atomic, so the cursor steps over it and Backspace takes it off) and shown above the word with
   a `::before` on `cm-poiesis-tagged`. `clear()` is built in and
-  can't be a config keyword: it empties the log and starts the chain over from the bare program
-  (`lineKind`). A line of only `clear()` leaves the log empty and the bus clear; a line with
-  poetry too starts the new log, keeping only the keywords after its `clear()`. Mistakes (a tag that isn't a keyword, a config with no keywords, unclosed
+  can't be a config keyword: it starts the chain over from the bare program (`lineKind`) but
+  doesn't empty the log (the line is logged, and earlier lines stay shown). A line of only
+  `clear()` leaves the bus clear; a line with poetry too starts the new chain, keeping only the
+  keywords after its `clear()`. Mistakes (a tag that isn't a keyword, a config with no keywords, unclosed
   bracket, `.out()` on a line, more than three layers, or Hydra throwing) keep the bus and the log as they were and
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the

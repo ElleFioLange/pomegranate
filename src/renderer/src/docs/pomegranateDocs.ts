@@ -240,7 +240,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'clear()',
     group: 'Poiesis',
-    text: 'Empties the log and fades back to the bare program.'
+    text: 'Fades back to the bare program. Earlier lines stay in the log, but only lines after the clear() build the picture.'
   },
   {
     name: 'Keyword arguments',

@@ -10,12 +10,11 @@ import PoemLine from './PoemLine'
 /**
  * The log of lines that ran, in the top right corner of the Poiesis editor and its overlays
  * (so the mixer's text channel fades and blends it with the poem). Right-aligned and never
- * wrapped, newest at the bottom. Every line in it is part of the master bus's chain. A line that
- * just ran slides into it from where it was in the poem.
+ * wrapped, newest at the bottom, at most half the window's height and kept scrolled to the
+ * newest line. clear() doesn't empty it. A line that just ran slides into it from where it was
+ * in the poem.
  */
 
-/** Lines the log shows */
-const SHOWN = 12
 const SLIDE_MS = 650
 /** The band's padding either side of a line, em (px-[0.25em]) */
 const PAD = 0.25
@@ -46,6 +45,12 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
   // Lines already in the log when this showed (or restored with a session) don't slide
   const seen = useRef(log.at(-1)?.n ?? 0)
   const size = Math.round(poemSize * LOG_SCALE)
+
+  // Show the newest line (before its slide measures where it goes)
+  useLayoutEffect(() => {
+    const element = logRef.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [log, size])
 
   // A new line: start its slide from where it was in the poem
   useLayoutEffect(() => {
@@ -93,7 +98,6 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
     return () => animation.cancel()
   }, [slide, poemSize])
 
-  const shown = log.slice(-SHOWN)
   const font = fontStack(textStyle.font)
   const band = textStyle.background ? 'bg-stone-800/25' : undefined
 
@@ -102,10 +106,10 @@ export default function PoemLog({ instanceId, poemSize, startOf, textStyle: give
       <div
         ref={logRef}
         aria-label="Lines that ran"
-        className="absolute top-0 right-0 max-w-full max-h-[45%] p-6 flex flex-col items-end justify-end overflow-hidden pointer-events-none z-10 text-stone-50"
+        className="absolute top-0 right-0 max-w-full max-h-[50%] p-6 flex flex-col items-end overflow-y-auto overflow-x-hidden no-scrollbar pointer-events-none z-10 text-stone-50"
         style={{ fontFamily: font, fontSize: `${size}px`, lineHeight: 1.25 }}
       >
-        {shown.map((entry) => (
+        {log.map((entry) => (
           <span
             key={entry.n}
             data-n={entry.n}
