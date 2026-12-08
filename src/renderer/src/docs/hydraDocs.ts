@@ -394,7 +394,7 @@ const more: DocEntry[] = [
     name: 'loadScript',
     signature: '(url)',
     group: 'Setup',
-    text: 'Loads a script, such as a Hydra extension. Await it before using what it adds.'
+    text: 'Loads a script, such as a Hydra extension like hydra-text.js, by URL or by the name of a file you imported. Await it before using what it adds; the extension works on this layer.'
   }
 ]
 

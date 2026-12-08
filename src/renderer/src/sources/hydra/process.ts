@@ -3,7 +3,8 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { HydraState } from './store'
 import { ActiveSource } from '@renderer/sources/types'
 import { fillEmptyArgs, fillUndefinedWithDefaults } from './emptyArgs'
-import { ensureOutputs } from './outputs'
+import { ensureOutputs, hydraOf } from './outputs'
+import { pointExtensionsAt } from './extensions'
 
 /**
  * Evaluate a hydra patch into a given synth.
@@ -16,20 +17,27 @@ import { ensureOutputs } from './outputs'
  *
  * Empty arguments, as in osc(, , 0.5), are filled with `undefined` first, and the synth then
  * uses each one's default. Outputs past o3 that the patch names are added to the synth's Hydra
- * first (see outputs.ts).
+ * first (see outputs.ts). Hydra extensions the patch loads (hydra-text.js) see the synth's Hydra
+ * (see extensions.ts), again after each load in case another patch ran meanwhile.
  */
 export async function evalPatch(
   synth: HydraState['hydra']['synth'],
   shader: string,
-  load: (url: string) => Promise<unknown> = loadScript
+  load: (url: string, before?: () => void) => Promise<unknown> = loadScript
 ): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
   fillUndefinedWithDefaults(synth)
   const code = fillEmptyArgs(shader).code
   ensureOutputs(synth, code)
+  const hydra = hydraOf(synth) as Parameters<typeof pointExtensionsAt>[0] | undefined
+  const bind = (): void => {
+    if (hydra) pointExtensionsAt(hydra)
+  }
+  bind()
+  const loadHere = (url: string): Promise<unknown> => load(url, bind).finally(bind)
   const evalFunc = new AsyncFunction('synth', 'loadScript', `with (synth) {\n${code}\n}`)
-  await evalFunc(synth, load)
+  await evalFunc(synth, loadHere)
 }
 
 /** Run: evaluates the layer's patch as it stands in the editor. */

@@ -1,6 +1,7 @@
 import Hydra from 'hydra-synth'
 import { useAspectStore } from '@renderer/stores/useAspectStore'
 import { currentResolution, followAspect } from '@renderer/sources/hydra/resolution'
+import { registerHydra } from '@renderer/sources/hydra/outputs'
 import { evalPatch } from '@renderer/sources/hydra/process'
 
 /**
@@ -65,6 +66,7 @@ class MasterBus {
       autoLoop: false
     }) as unknown as BusHydra
     followAspect(hydra)
+    registerHydra(hydra)
     hydra.s[0].init({ src: this.mix, dynamic: true })
     this.hydra = hydra
     return hydra

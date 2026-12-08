@@ -20,10 +20,18 @@ type HydraLike = {
 
 const hydras = new WeakMap<object, HydraLike>()
 
-/** Lets patches evaluated into this Hydra's synth use more outputs. Call once it's made. */
+/**
+ * Lets patches evaluated into this Hydra's synth use more outputs, and lets the Hydra extensions
+ * they load find it (extensions.ts). Call once it's made.
+ */
 export function registerHydra(hydra: unknown): void {
   const instance = hydra as HydraLike
   hydras.set(instance.synth, instance)
+}
+
+/** The Hydra a synth belongs to, if it was registered */
+export function hydraOf(synth: object): unknown {
+  return hydras.get(synth)
 }
 
 /** The highest output a patch names (o5 gives 5), up to the last allowed, or -1. */

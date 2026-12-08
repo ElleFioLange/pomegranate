@@ -60,10 +60,10 @@ function checker(): HydraInstance {
   return hydra
 }
 
-const loadOnce = (url: string): Promise<unknown> => {
+const loadOnce = (url: string, before?: () => void): Promise<unknown> => {
   if (loaded.has(url)) return Promise.resolve()
   loaded.add(url)
-  return loadScript(url).catch((error) => {
+  return loadScript(url, before).catch((error) => {
     loaded.delete(url)
     throw new Error(`Couldn't load ${url}`, { cause: error })
   })

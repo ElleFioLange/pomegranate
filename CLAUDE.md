@@ -182,6 +182,17 @@ web pages on the machine don't. Range requests work for video. The renderer read
 synchronously (`window.api.fileServer.url`); `utils/fileUrl.ts` sends any URL without a scheme or
 leading `/` to it, used by `loadScript` and by s0–s3's `initImage`/`initVideo` (Hydra's source
 class is patched once from `sources/hydra/init.ts`, so every Hydra in the window gets it).
+`loadScript` (`utils/loadScript.ts`) fetches the script and runs it at once with an indirect eval
+(a script tag only when the fetch fails, as for a host without CORS), so it can run again on every
+Run and its mistakes reach the patch. Hydra extensions written for the web editor, like
+hyper-hydra's hydra-text.js, look for a global Hydra (`window.hydraSynth`, `_hydra`) and call
+`src()`/`shape()` as globals, which Pomegranate's Hydras (`makeGlobal: false`) never had.
+`evalPatch` calls `pointExtensionsAt` (`sources/hydra/extensions.ts`, using the synth → Hydra map
+`registerHydra` keeps in `outputs.ts`) before the patch and right before each script it loads
+runs: the patch's Hydra becomes `hydraSynth`, `_hydra` and `_hydraScope` (its synth, so the
+extension's functions land where the patch's `with (synth)` finds them), the synth's functions and
+s0–s3/o0–o7 become window getters onto the current Hydra, and an off-page canvas's
+clientWidth/clientHeight give its size (hydra-text's `srcRelMask` divides by them).
 
 ## Development Commands
 
