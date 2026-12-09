@@ -67,15 +67,5 @@
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
     "vite": "^7.2.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "electron",
-      "esbuild",
-      "node-syphon"
-    ],
-    "patchedDependencies": {
-      "hydra-synth@1.4.0": "patches/hydra-synth@1.4.0.patch"
-    }
   }
 }

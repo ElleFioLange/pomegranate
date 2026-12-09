@@ -1,0 +1,7 @@
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+
+patchedDependencies:
+  hydra-synth@1.4.0: patches/hydra-synth@1.4.0.patch
