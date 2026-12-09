@@ -270,7 +270,9 @@ clientWidth/clientHeight give its size (hydra-text's `srcRelMask` divides by the
     `buildResources`); the old `resources/icon.png` is gone and the Linux window icon in
     `createWindow` is commented out.
 - pnpm 12: settings live in `pnpm-workspace.yaml` (`allowBuilds`, `patchedDependencies`), not
-  package.json's `pnpm` field. `.npmrc` still has `shamefully-hoist=true`.
+  package.json's `pnpm` field. `.npmrc` still has `shamefully-hoist=true`, but packages aren't
+  hoisted any more, so anything the code imports (even types, like `@lezer/common`) must be a
+  direct dependency.
 
 ## Source Definitions (`src/renderer/src/sources/types.ts`)
 
