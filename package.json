@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "description": "Poetic livecode VJ application",
   "main": "./out/main/index.js",
-  "author": "ellelm.com",
-  "homepage": "https://pom.ellelm.com",
+  "author": "glyphmaude@gmail.com",
+  "homepage": "https://pom.glyphmaude.com",
   "desktopName": "pomegranate.desktop",
   "scripts": {
     "format": "prettier --write .",
