@@ -68,8 +68,18 @@ function askToReload(): void {
   mainWindowRef?.webContents.send('app:close-requested', { quitting: false, reloading: true })
 }
 
+/** The About Pomegranate window's thanks */
+const THANKS = 'Special thanks to Olivia Jack, Dan Lewis and Gwen Lofman'
+
 function createMenu(): void {
   const isMac = process.platform === 'darwin'
+
+  // About Pomegranate (the Mac app menu, and Help elsewhere). Linux's about box has no credits,
+  // so the thanks goes on its copyright line there.
+  app.setAboutPanelOptions({
+    applicationName: app.name,
+    ...(process.platform === 'linux' ? { copyright: THANKS } : { credits: THANKS })
+  })
 
   const template: Electron.MenuItemConstructorOptions[] = [
     // App menu (macOS only)
@@ -378,7 +388,17 @@ function createMenu(): void {
       ]
     },
     // Recording menu: a video of the performance window (rebuilt as recording starts and stops)
-    recordingMenu(recordingWindows)
+    recordingMenu(recordingWindows),
+
+    // Help menu: About Pomegranate, which the Mac has in its app menu
+    ...(isMac
+      ? []
+      : [
+          {
+            label: 'Help',
+            submenu: [{ label: `About ${app.name}`, click: () => app.showAboutPanel() }]
+          }
+        ])
   ]
 
   const menu = Menu.buildFromTemplate(template)
