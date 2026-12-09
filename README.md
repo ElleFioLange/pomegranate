@@ -1,10 +1,6 @@
 # Pomegranate
-
-Hi! Here's a repo walkthrough I made for anyone who looks at this between now (monday at 3am) and saturday when I (hopefully) have it cleaned up and not ridiculously messy and broken
-https://youtu.be/XcjRbLw4HAY
-
 A poetic livecode VJ application: a Hydra-only live video mixer, built as an Electron app with
-React and TypeScript. Homepage: https://pom.ellelm.com
+React and TypeScript. Homepage: https://pom.glyphmaude.com
 
 - **Hydra layers**: run any number of [Hydra](https://hydra.ojack.xyz) patches, each with its own
   editor, output monitors (o0–o7), patch preview (Cmd+Enter) and speed control.
