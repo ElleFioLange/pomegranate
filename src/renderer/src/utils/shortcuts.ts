@@ -30,6 +30,8 @@ export const SHORTCUTS = {
   poiesisSurface: 'Mod+L',
   previewMode: 'Mod+Alt+P',
   toggleDocs: 'Mod+Shift+D',
+  /** Help > Search Commands (on the Mac, macOS's own Help search) */
+  searchCommands: isMac ? 'Mod+Shift+/' : 'Ctrl+Shift+/',
   tapTempo: 'Mod+T',
   downbeat: 'Mod+D',
   fullPreview: 'Mod+Shift+O',

@@ -301,6 +301,12 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'Docs',
     group: 'Docs',
     keys: [SHORTCUTS.toggleDocs],
-    text: 'The docs button at the top right of the mixer. Type to search both sections; Escape clears the search, then closes the docs.'
+    text: 'The docs button at the top right of the mixer, or Help > Pomegranate Docs. Type to search both sections; Escape clears the search, then closes the docs.'
+  },
+  {
+    name: 'Search commands',
+    group: 'Docs',
+    keys: [SHORTCUTS.searchCommands],
+    text: "Help > Search Commands finds any menu bar command by name: type a few words, pick one with the arrows and press Enter to run it. On the Mac it's the search box at the top of the Help menu."
   }
 ]

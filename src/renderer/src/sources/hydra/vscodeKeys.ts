@@ -209,6 +209,9 @@ const POMEGRANATE_KEYS = new Set([
   'Mod-t',
   'Mod-Shift-d',
   'Mod-Shift-f',
+  // Help > Search Commands (Ctrl+Shift+/), macOS's Help search (Cmd+Shift+/)
+  'Mod-Shift-/',
+  'Ctrl-Shift-/',
   'Ctrl-Tab',
   'Ctrl-Shift-Tab'
 ])

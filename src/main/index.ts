@@ -68,6 +68,64 @@ function askToReload(): void {
   mainWindowRef?.webContents.send('app:close-requested', { quitting: false, reloading: true })
 }
 
+/** The Help menu's Search Commands item (Windows and Linux), which its own search leaves out */
+const SEARCH_COMMANDS = 'help:search'
+
+/** Menus whose items the command search leaves out: the system's own lists */
+const UNSEARCHED_ROLES = new Set(['services', 'window', 'recentdocuments', 'sharemenu'])
+
+/** A menu bar command for the command search: where it is, by index, and what it's called */
+interface MenuCommand {
+  path: number[]
+  label: string
+  /** The menus it's under, e.g. ["File"] */
+  where: string[]
+  accelerator?: string
+  checked?: boolean
+}
+
+/** Every command in the menu bar that can run now, in menu order */
+function menuCommands(): MenuCommand[] {
+  const found: MenuCommand[] = []
+  const walk = (items: Electron.MenuItem[], path: number[], where: string[]): void => {
+    items.forEach((item, index) => {
+      if (!item.visible || !item.enabled || item.type === 'separator') return
+      if (item.id === SEARCH_COMMANDS) return
+      if (item.role && UNSEARCHED_ROLES.has(item.role.toLowerCase())) return
+      const label = item.label.replace(/&/g, '')
+      if (item.submenu) {
+        walk(item.submenu.items, [...path, index], [...where, label])
+        return
+      }
+      if (!label) return
+      found.push({
+        path: [...path, index],
+        label,
+        where,
+        accelerator: item.accelerator ? String(item.accelerator) : undefined,
+        checked: item.type === 'checkbox' || item.type === 'radio' ? item.checked : undefined
+      })
+    })
+  }
+  walk(Menu.getApplicationMenu()?.items ?? [], [], [])
+  return found
+}
+
+/** Runs the menu bar command at a path from menuCommands, as if it were clicked */
+function runMenuCommand(path: number[], sender: Electron.WebContents): boolean {
+  let items = Menu.getApplicationMenu()?.items ?? []
+  let item: Electron.MenuItem | undefined
+  for (const index of path) {
+    item = items[index]
+    if (!item) return false
+    items = item.submenu?.items ?? []
+  }
+  if (!item || item.submenu || !item.enabled || item.id === SEARCH_COMMANDS) return false
+  const window = BrowserWindow.fromWebContents(sender) ?? mainWindowRef ?? undefined
+  item.click(undefined, window, sender)
+  return true
+}
+
 /** The About Pomegranate window's thanks */
 const THANKS = 'Special thanks to Olivia Jack, Dan Lewis and Gwen Lofman'
 
@@ -390,15 +448,36 @@ function createMenu(): void {
     // Recording menu: a video of the performance window (rebuilt as recording starts and stops)
     recordingMenu(recordingWindows),
 
-    // Help menu: About Pomegranate, which the Mac has in its app menu
-    ...(isMac
-      ? []
-      : [
-          {
-            label: 'Help',
-            submenu: [{ label: `About ${app.name}`, click: () => app.showAboutPanel() }]
-          }
-        ])
+    // Help menu. On the Mac, macOS gives it a search box over every menu command (Cmd+Shift+/);
+    // elsewhere Search Commands opens Pomegranate's own (CommandSearch.tsx, menuCommands below).
+    // About Pomegranate is here off the Mac, which has it in its app menu.
+    {
+      label: 'Help',
+      role: 'help' as const,
+      submenu: [
+        ...(isMac
+          ? []
+          : [
+              {
+                id: SEARCH_COMMANDS,
+                label: 'Search Commands…',
+                accelerator: 'Ctrl+Shift+/',
+                click: () => mainWindowRef?.webContents.send('help:search')
+              },
+              { type: 'separator' as const }
+            ]),
+        {
+          label: 'Pomegranate Docs',
+          click: () => mainWindowRef?.webContents.send('docs:toggle')
+        },
+        ...(isMac
+          ? []
+          : [
+              { type: 'separator' as const },
+              { label: `About ${app.name}`, click: () => app.showAboutPanel() }
+            ])
+      ]
+    }
   ]
 
   const menu = Menu.buildFromTemplate(template)
@@ -754,6 +833,10 @@ function setupIPCHandlers(): void {
 
   // The example patches' folder, the shipped configs' folder and the default config in it, and
   // whether saving into them is allowed (only in dev)
+  // Help > Search Commands: the menu bar's commands, and running one
+  ipcMain.handle('menu:commands', () => menuCommands())
+  ipcMain.handle('menu:run', (event, path: number[]) => runMenuCommand(path, event.sender))
+
   ipcMain.on('examples:folder', (event) => {
     event.returnValue = {
       folder: examplesFolder(),

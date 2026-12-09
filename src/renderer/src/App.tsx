@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Layout from './components/Layout'
 import FullPreview from './components/FullPreview'
 import ConfirmClose from './components/ConfirmClose'
+import CommandSearch from './components/CommandSearch'
 import CustomAspect from './components/CustomAspect'
 import PresetName from './components/PresetName'
 import { useBrowserStore } from './stores/useBrowserStore'
@@ -243,6 +244,7 @@ function App(): React.JSX.Element {
       <Layout />
       <FullPreview />
       <ConfirmClose />
+      <CommandSearch />
       <CustomAspect />
       <PresetName />
       <ShortcutHints />

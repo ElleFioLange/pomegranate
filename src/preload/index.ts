@@ -173,6 +173,28 @@ const api = {
   },
 
   /** Poiesis's secret fontsignal(): a save dialog for resources/zine.pdf (error null: cancelled) */
+  /** Help > Search Commands (Windows and Linux): the menu bar's commands */
+  menu: {
+    /** Every command in the menu bar that can run now, in menu order */
+    commands: (): Promise<
+      {
+        path: number[]
+        label: string
+        where: string[]
+        accelerator?: string
+        checked?: boolean
+      }[]
+    > => ipcRenderer.invoke('menu:commands'),
+    /** Runs a command from commands(), as if its menu item were clicked */
+    run: (path: number[]): Promise<boolean> => ipcRenderer.invoke('menu:run', path),
+    /** Help > Search Commands (Ctrl+Shift+/) */
+    onSearch: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('help:search', handler)
+      return () => ipcRenderer.removeListener('help:search', handler)
+    }
+  },
+
   zine: {
     save: (): Promise<{ success: true; path: string } | { success: false; error: string | null }> =>
       ipcRenderer.invoke('zine:save')

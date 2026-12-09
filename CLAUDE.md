@@ -582,6 +582,13 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle (beside the MIXER label);
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
+- **CommandSearch.tsx** - Help > Search Commands (Ctrl+Shift+/, Windows and Linux; the Mac's
+  Help menu, `role: 'help'`, has macOS's own search on Cmd+Shift+/). Lists every enabled menu bar
+  command, read from the main process when it opens (`menu:commands`, `menuCommands` in
+  `src/main/index.ts`, which skips the Services and Window lists and itself), filters by every
+  word in the name or its menus, and runs the pick as if clicked (`menu:run`) after giving the
+  focus back. The Help menu also has Pomegranate Docs and, off the Mac, About Pomegranate (its
+  thanks are `THANKS`; Linux's about box shows them as its copyright line).
 - **BeatClock.tsx** - The beat clock panel between the Mixer and Controls (`Layout.tsx` keeps it
   `BEAT_CLOCK_HEIGHT` px tall by turning that into a share of the sidebar's measured height): tap,
   downbeat, the tempo box (Enter or blur sets, Escape leaves it, arrows ±1, Shift ±0.1) and four
