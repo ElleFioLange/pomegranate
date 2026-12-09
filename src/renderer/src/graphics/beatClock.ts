@@ -13,7 +13,7 @@ import { create } from 'zustand'
 
 export const MIN_BPM = 20
 export const MAX_BPM = 300
-const DEFAULT_BPM = 120
+const DEFAULT_BPM = 60
 /** Taps further apart than this start a new tap tempo */
 const TAP_GAP_MS = 2000
 /** How many of the latest taps the tempo is averaged over */

@@ -615,7 +615,7 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   patch's `bpm = 128` sets the tempo; monitors, previews, checks and the master bus without): it
   patches Hydra's shared Output `tick` to hand arrays `bpm = beats × 60 / time`, which makes their
   `time × bpm / 60` step the clock's beat count, and makes `synth.bpm` an accessor on the clock.
-  Sessions keep the tempo (`bpm` in the .pom file).
+  The clock starts at 60 bpm (`DEFAULT_BPM`). Sessions keep the tempo (`bpm` in the .pom file).
   The **auto** button (`auto`/`locked` in the clock, kept in localStorage) turns on auto beat
   matching, `graphics/beatFollow.ts` (`installBeatFollow` in App): the Devices microphone
   (`openAudioDevice`) into an AudioWorklet (from a Blob) that sends an onset strength per 512 samples
