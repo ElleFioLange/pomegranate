@@ -121,6 +121,9 @@ on `main` for it.
   that reads is checked once typing pauses (`scheduleConfigCheck`): each keyword runs once on a
   stand-in picture in the Hydra checker (`checkPatch`), and the first that won't run is marked on
   its declaration's line (`setCheckError`, which doesn't make the config invalid).
+  The config editor has no header: no name and no New/Open/Save buttons (the store still has
+  `newConfig`, `saveConfig`, `saveConfigAs`, but nothing in the UI calls them). Configs open from the
+  config browser; its background is nearly opaque stone-800 (`#292524f0`).
   A typo keeps the last good `keywords`. New Poiesis layers, New Config and sessions saved with
   an empty config start from `STARTER_CONFIG`, which is `resources/configs/default.mjs` (a `?raw`
   import), shipped and unpacked like the example patches (`configExamplesFolder` in
@@ -175,7 +178,8 @@ on `main` for it.
   set `lineError`, marked in red with `hydraErrorMarks`; a mistake in an older log line (the
   config changed) names that line and has no mark (`at: null`). `PoiesisStatus` shows a dot (rose while the bus runs, amber on an error) and the
   error message. Under it, top left of the editor only, `KeywordList` lists the config's keywords
-  (and `clear()`) in the keyword red on the poem's band, at most half the height. Hovering one shows
+  (and `clear()`) in plain text on the poem's band (each name its own box, `gap-1`, turning
+  highlight red on hover), up to the editor's full height. Hovering one shows
   its declaration (`keywords.sources`, the export as written) in a window right of the list, coloured
   with `hydraHighlightStyle` through `highlightCode`; clear() shows a note that it's built in. Run All Layers and a session opening run the log again as one chain (the source's `runAll` hook, `process.ts`, `rerunLog`) instead of entering a line, as Run does. YAML configs (the format before) no longer read. To drop it for good, delete `sources/poiesis/`,
   `sources/flags.ts`'s flag and the Poiesis block in `sources/index.ts`, plus the config IPC in
@@ -259,7 +263,14 @@ clientWidth/clientHeight give its size (hydra-text's `srcRelMask` divides by the
 - `pnpm build:mac` / `build:win` / `build:linux` - Build platform distributables
   - `build:mac` packages the Electron already installed in `node_modules/electron/dist`
     (`-c.electronDist`) instead of downloading from GitHub, which is unreachable on the dev
-    network. This only produces builds for the host arch (arm64).
+    network. `electron-builder.yml` asks for dmg on arm64 and x64, NSIS x64 on Windows, and AppImage
+    and deb on x64 and arm64 on Linux (artifact names carry `${arch}`); with `electronDist` the Mac
+    build only packages the host arch. App id `com.glyphmaude.pomegranate`, `publish: null` (no
+    auto-updates), no notarizing. The app icon is `build/icon.png` (electron-builder's
+    `buildResources`); the old `resources/icon.png` is gone and the Linux window icon in
+    `createWindow` is commented out.
+- pnpm 12: settings live in `pnpm-workspace.yaml` (`allowBuilds`, `patchedDependencies`), not
+  package.json's `pnpm` field. `.npmrc` still has `shamefully-hoist=true`.
 
 ## Source Definitions (`src/renderer/src/sources/types.ts`)
 
@@ -431,6 +442,7 @@ never go through it, and editor overlays are drawn on top, so it only changes th
 The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.tsx`) renders to a child window via React Portal:
 
 - Opens via Window menu or Cmd/Ctrl+Shift+P
+- Hides the mouse cursor over its body (`cursor: none`)
 - Cmd/Ctrl+Shift+F toggles it full screen (main process tracks the child `BrowserWindow` as
   `performanceWindowRef` via `did-create-window` and calls `setFullScreen`)
 - Renders compositor canvas (graphics sources)
@@ -504,7 +516,8 @@ beside the MIXER label or **Cmd+Alt+P** (Window menu → `preview:toggle` IPC �
   canvas at displayed resolution and overlays editors with `environment="preview"`.
 - **Mixer** (`components/Mixer.tsx`) - `MixerSections` renders one group per layer from any
   store shaped like `GraphicsState`; the Mixer feeds it the live store or the preview store.
-  A group holds the layer's "graphics" and "code" (editor overlay) channels, each with
+  A group holds the layer's "graphics" and "editor" (editor overlay; `editorLabel` defaults to
+  `editor`) channels, each with
   alpha, enable and a blend mode select. Dragging a group by its grip moves the layer in both
   `graphicsOrder` and `editorsOrder`. Editor-only layers (Poiesis) are listed last and don't move. Blend modes
   (`graphics/blendModes.ts`, `BLEND_MODES`) are stored as canvas `globalCompositeOperation` names;
@@ -648,7 +661,8 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   every `.js` file in the working directory (`useWorkingDirectoryStore`; main-process `workdir:*`
   IPC, saved in settings as `workingDirectory`). Skips hidden folders and `node_modules`; refreshes
   on window focus. With no folder picked (a built app opened from the Finder, or `pnpm dev`) it
-  lists the example patches, `resources/examples` (`src/main/examples.ts`; unpacked from the asar
+  lists the example patches, `resources/examples` (circle, dream, fission, frisson, rays,
+  superluminal, symbols, `may 30 26`) (`src/main/examples.ts`; unpacked from the asar
   when built, read-only there, so `savePatch` asks where; writable in dev). The **examples** button
   beside refresh (`toggleExamples`; the config browser has **default** there instead) shows them
   and goes back to your folder without saving theirs
@@ -665,7 +679,7 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P; Alt+N/Alt+P off macOS) pick a file,
   Enter opens it, Escape clears the search and then hides the browser.
   `FileBrowser` is shared by `PatchBrowser` (Hydra: `.js`, hover previews) and `ConfigBrowser`
-  (Poiesis: `.yaml`/`.yml` configs, opened with `sources/poiesis/openConfig.ts`, no previews).
+  (Poiesis: `.mjs` configs, opened with `sources/poiesis/openConfig.ts`, no previews).
   Both stores come from `createDirectoryStore(kind)` in `useWorkingDirectoryStore.ts`
   (`useWorkingDirectoryStore` for patches, `useConfigDirectoryStore` for configs); every
   `workdir:*` call takes a `FolderKind` (`'patches'` default, `'configs'`). The config folder is

@@ -76,7 +76,7 @@ type LayerGroupProps = {
   focused: boolean
   editor?: Partial<MixerParams>
   graphics?: Partial<MixerParams>
-  /** The main overlay's channel name ("code", or the source's editorLabel) */
+  /** The main overlay's channel name ("editor", or the source's editorLabel) */
   editorLabel?: string
   /** Extra overlays (e.g. Poiesis's config): channel name, overlay id and params */
   extras?: { channel: string; id: string; params: Partial<MixerParams> }[]
