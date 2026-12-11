@@ -28,7 +28,7 @@ export const SHORTCUTS = {
   fadeToLive: 'Mod+Shift+Enter',
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+;',
-  previewMode: 'Mod+Alt+P',
+  previewMode: 'Mod+U',
   toggleDocs: 'Mod+Shift+D',
   /** Help > Search Commands (on the Mac, macOS's own Help search) */
   searchCommands: isMac ? 'Mod+Shift+/' : 'Ctrl+Shift+/',
