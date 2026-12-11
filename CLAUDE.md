@@ -462,7 +462,9 @@ it (`pick`, `selected` is a `PaletteKey` like `default:ember`); it never turns t
 selected swatch is outlined grey while the palette is off, red while on; it starts on the first
 default. Shift+click deletes a saved palette. Then the colours (`components/common/ColorPicker.tsx`,
 Pomegranate's own picker: saturation/brightness square, hue strip, hex box, remove; portalled like
-`FontSelect`, `data-keeps-focus`; right-click a swatch removes), +, ⇄ reverse; **save**: to session /
+`FontSelect`, `data-keeps-focus`; right-click a swatch removes; drag a swatch to reorder, HTML5
+drag and drop with a red bar where it lands, `moveColor`, fading like other colour changes), +,
+⇄ reverse; **save**: to session /
 global, each asking a name inline (`defaultPaletteName`); and amount. Editing the colours clears
 `selected`. Sessions save it as `palette` (`{ enabled, colors, amount, selected, saved }`); opening
 a session replaces the session shelf (emptied for files without one).

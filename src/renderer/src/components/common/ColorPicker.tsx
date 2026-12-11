@@ -221,7 +221,7 @@ export default function ColorPicker({ value, onChange, onRemove, label }: ColorP
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        title={`${value}${onRemove ? ' (right-click to take out)' : ''}`}
+        title={`${value}: click to change, drag to reorder${onRemove ? ', right-click to take out' : ''}`}
         className={`size-5 p-0 border ${open ? 'border-highlight' : 'border-stone-600 hover:border-highlight'}`}
         style={{ background: value }}
         onClick={() => setOpen(!open)}

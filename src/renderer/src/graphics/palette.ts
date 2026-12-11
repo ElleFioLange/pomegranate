@@ -63,6 +63,8 @@ type PaletteState = {
   setColor: (index: number, color: string) => void
   addColor: () => void
   removeColor: (index: number) => void
+  /** Moves the colour at `from` so it ends up at `to` (dragging the swatches) */
+  moveColor: (from: number, to: number) => void
   /** The colours the other way round, so dark parts take the light end */
   reverse: () => void
   setAmount: (amount: number) => void
@@ -155,6 +157,13 @@ export const usePaletteStore = create<PaletteState>((set, get) => ({
     const { colors } = get()
     if (colors.length <= 1) return
     set({ colors: colors.filter((_, i) => i !== index), instant: false, selected: null })
+  },
+  moveColor: (from, to) => {
+    const colors = [...get().colors]
+    if (from === to || !colors[from] || to < 0 || to >= colors.length) return
+    const [moved] = colors.splice(from, 1)
+    colors.splice(to, 0, moved)
+    set({ colors, instant: false, selected: null })
   },
   reverse: () => set({ colors: [...get().colors].reverse(), instant: false, selected: null }),
   setAmount: (amount) => set({ amount: Math.min(1, Math.max(0, amount)) }),

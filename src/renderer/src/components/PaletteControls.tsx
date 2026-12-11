@@ -33,11 +33,20 @@ export default function PaletteControls() {
     setColor,
     addColor,
     removeColor,
+    moveColor,
     reverse,
     setAmount,
     remove
   } = usePaletteStore()
   const [naming, setNaming] = useState<PaletteShelf | null>(null)
+  // Dragging a colour to reorder: which one, and where it would go (before that index; the
+  // length for the end)
+  const [dragging, setDragging] = useState<number | null>(null)
+  const [dropAt, setDropAt] = useState<number | null>(null)
+  const endDrag = () => {
+    setDragging(null)
+    setDropAt(null)
+  }
 
   const shelves: { label: string; swatches: Swatch[] }[] = [
     {
@@ -97,13 +106,54 @@ export default function PaletteControls() {
         <span>colors</span>
         <div className="flex items-center gap-1 flex-wrap">
           {colors.map((color, index) => (
-            <ColorPicker
+            <div
               key={index}
-              value={color}
-              label={`Colour ${index + 1}`}
-              onChange={(value) => setColor(index, value)}
-              onRemove={colors.length > 1 ? () => removeColor(index) : undefined}
-            />
+              draggable
+              className={`flex border-l-2 pl-px -ml-[3px] ${
+                dropAt === index &&
+                dragging !== null &&
+                dragging !== index &&
+                dragging !== index - 1
+                  ? 'border-highlight'
+                  : 'border-transparent'
+              } ${dragging === index ? 'opacity-40' : ''} ${
+                index === colors.length - 1 &&
+                dropAt === colors.length &&
+                dragging !== null &&
+                dragging !== index
+                  ? 'border-r-2 border-r-highlight pr-px'
+                  : ''
+              }`}
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move'
+                // Some browsers only start a drag with data set
+                event.dataTransfer.setData('text/plain', color)
+                setDragging(index)
+              }}
+              onDragOver={(event) => {
+                if (dragging === null) return
+                event.preventDefault()
+                event.dataTransfer.dropEffect = 'move'
+                // Before this swatch, or after it when past its middle
+                const box = event.currentTarget.getBoundingClientRect()
+                setDropAt(event.clientX < box.left + box.width / 2 ? index : index + 1)
+              }}
+              onDrop={(event) => {
+                event.preventDefault()
+                if (dragging !== null && dropAt !== null)
+                  // Taking it out first shifts the later places down by one
+                  moveColor(dragging, dropAt > dragging ? dropAt - 1 : dropAt)
+                endDrag()
+              }}
+              onDragEnd={endDrag}
+            >
+              <ColorPicker
+                value={color}
+                label={`Colour ${index + 1}`}
+                onChange={(value) => setColor(index, value)}
+                onRemove={colors.length > 1 ? () => removeColor(index) : undefined}
+              />
+            </div>
           ))}
           {colors.length < MAX_COLORS && (
             <button className="text-xs px-1" onClick={addColor} title="Add a colour">
