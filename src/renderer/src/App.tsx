@@ -12,6 +12,7 @@ import { useGraphicsStore } from './stores/useGraphicsStore'
 import { Compositor } from './graphics/Compositor'
 import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
+import { setupLayerOrderSync } from './stores/layerOrderSync'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
 import { useDocsStore } from './stores/useDocsStore'
 import { useBeatClock } from './graphics/beatClock'
@@ -66,6 +67,8 @@ function App(): React.JSX.Element {
 
     // Mirror live sources into the preview mix (preview mode, Cmd+Alt+P)
     const unsubPreviewSync = setupPreviewSync()
+    // The layer tabs (and Cmd+1–9) follow the live mixer's order
+    const unsubLayerOrder = setupLayerOrderSync()
 
     // List the working directory's .js files for the file browser
     void useWorkingDirectoryStore.getState().load()
@@ -244,6 +247,7 @@ function App(): React.JSX.Element {
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
+      unsubLayerOrder()
       setCompositorRef(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

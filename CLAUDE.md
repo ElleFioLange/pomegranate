@@ -766,7 +766,11 @@ elsewhere closes).
 
 Every layer you add is Hydra (`addLayer`). Pinned sources (`manifest.pinned`, i.e. Poiesis) get one
 instance per session, created by `startSession` at startup along with "Layer 1", and can't be
-closed or renamed. Their tab sits on its own in the editor header's right corner, and **Cmd+P**
+closed or renamed. Their tab sits on its own in the editor header's right corner, and Tab order is the live mixer's order
+(`stores/layerOrderSync.ts`, `setupLayerOrderSync` in App: whenever `graphicsOrder` changes, it
+rebuilds `useSourcesStore`'s `active` in that order, top of the mixer first, pinned layers last),
+so every "in tab order" below (Cmd+1–9, Ctrl+Tab, Cmd+[ / ], the Controls' patch numbers, other
+patches' monitors) follows the mixer; the preview mixer's order applies once sent to live. **Cmd+P**
 (`togglePoiesis`) switches to Poiesis and back to the last Hydra layer (`lastLayer`); with the
 mixer preview on, it leaves the preview first and lands on Poiesis (`App.tsx`). Ctrl+Tab and
 Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab order, skipping Poiesis,
