@@ -6,6 +6,7 @@ import { ActiveSource } from '@renderer/sources/types'
 import { PoiesisState } from '@renderer/sources/poiesis/store'
 import { hydraHighlightStyle } from '@renderer/sources/hydra/highlight'
 import { PROGRAM_COLOR, PROGRESS_COLOR } from '@renderer/sources/poiesis/configCheck'
+import { hydraTypeOf, TYPE_COLORS } from '@renderer/sources/hydra/typeColors'
 
 type KeywordListProps = {
   instanceId: string
@@ -27,23 +28,31 @@ function mountColours(): void {
   StyleModule.mount(document, module)
 }
 
-/** A keyword's code in the Hydra editor's colours, with program and progress in their own */
+/**
+ * A keyword's code in the Hydra editor's colours (Hydra's functions in their type's), with
+ * program and progress in their own
+ */
 function Highlighted({ code }: { code: string }) {
   const parts = useMemo(() => {
     mountColours()
     const tree = javascriptLanguage.parser.parse(code)
-    // Where program and progress are, as the config editor marks them (builtInWords)
-    const words: { from: number; to: number; color: string }[] = []
+    // Where program and progress are, as the config editor marks them (builtInWords), and
+    // Hydra's functions (hydraTypeColors)
+    const words: { from: number; to: number; color: string; bold?: boolean }[] = []
     tree.iterate({
       enter: (node) => {
-        if (node.name !== 'VariableName') return
-        const word = code.slice(node.from, node.to)
-        if (word === 'program') words.push({ from: node.from, to: node.to, color: PROGRAM_COLOR })
-        else if (word === 'progress')
-          words.push({ from: node.from, to: node.to, color: PROGRESS_COLOR })
+        if (node.name !== 'VariableName' && node.name !== 'PropertyName') return
+        const { from, to } = node
+        const word = code.slice(from, to)
+        const type = hydraTypeOf(node.name, word)
+        if (node.name === 'VariableName' && word === 'program')
+          words.push({ from, to, color: PROGRAM_COLOR, bold: true })
+        else if (node.name === 'VariableName' && word === 'progress')
+          words.push({ from, to, color: PROGRESS_COLOR, bold: true })
+        else if (type) words.push({ from, to, color: TYPE_COLORS[type] })
       }
     })
-    const out: { text: string; classes: string; color?: string }[] = []
+    const out: { text: string; classes: string; color?: string; bold?: boolean }[] = []
     let at = 0
     // A run of text, split where it crosses program or progress
     const put = (text: string, classes: string): void => {
@@ -53,7 +62,12 @@ function Highlighted({ code }: { code: string }) {
         if (word.to <= from || word.from >= end) continue
         if (word.from > from) out.push({ text: code.slice(from, word.from), classes })
         const to = Math.min(word.to, end)
-        out.push({ text: code.slice(Math.max(word.from, from), to), classes, color: word.color })
+        out.push({
+          text: code.slice(Math.max(word.from, from), to),
+          classes,
+          color: word.color,
+          bold: word.bold
+        })
         from = to
       }
       if (from < end) out.push({ text: code.slice(from, end), classes })
@@ -67,12 +81,12 @@ function Highlighted({ code }: { code: string }) {
   }, [code])
   return (
     <>
-      {parts.map(({ text, classes, color }, index) => (
+      {parts.map(({ text, classes, color, bold }, index) => (
         <span
           key={index}
           className={classes || undefined}
-          style={color ? { color: `${color}`, fontWeight: 'bold' } : undefined}
-          data-builtin={color ? text : undefined}
+          style={color ? { color, fontWeight: bold ? 'bold' : undefined } : undefined}
+          data-builtin={bold ? text : undefined}
         >
           {text}
         </span>
@@ -90,8 +104,7 @@ function Highlighted({ code }: { code: string }) {
  */
 export default function KeywordList({ instanceId, size }: KeywordListProps) {
   const instance = useSourcesStore((state) => state.active[instanceId]) as
-    | ActiveSource<PoiesisState>
-    | undefined
+    ActiveSource<PoiesisState> | undefined
   const names = instance?.useStore((state) => state.keywords.names) ?? []
   const sources = instance?.useStore((state) => state.keywords.sources)
   const listRef = useRef<HTMLDivElement>(null)

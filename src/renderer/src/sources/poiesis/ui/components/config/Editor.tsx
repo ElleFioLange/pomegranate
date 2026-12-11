@@ -8,6 +8,7 @@ import { cursorKeymap, multipleCursors, vscodeOptionKeys } from '@renderer/sourc
 import { javascript } from '@codemirror/lang-javascript'
 import { syntaxHighlighting } from '@codemirror/language'
 import { hydraHighlightStyle } from '@renderer/sources/hydra/highlight'
+import { hydraTypeColors } from '@renderer/sources/hydra/typeColors'
 import { foldKeymap, hydraFolding } from '@renderer/sources/hydra/folding'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
 import { hydraAutocompleteWith } from '@renderer/sources/hydra/completions'
@@ -124,6 +125,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         configTheme,
         gotoLineTheme,
         syntaxHighlighting(hydraHighlightStyle),
+        hydraTypeColors,
         builtInWords,
         hydraAutocompleteWith(BUILT_IN_COMPLETIONS),
         EditorView.lineWrapping,

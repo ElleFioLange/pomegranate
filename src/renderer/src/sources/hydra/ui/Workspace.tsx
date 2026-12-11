@@ -8,6 +8,7 @@ import Panel from '@renderer/components/common/Panel'
 import { javascript } from '@codemirror/lang-javascript'
 import { syntaxHighlighting } from '@codemirror/language'
 import { hydraHighlightStyle } from '../highlight'
+import { hydraTypeColors } from '../typeColors'
 import { gotoLineKey, gotoLineTheme } from '../gotoLine'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
@@ -197,6 +198,8 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           gotoLineTheme,
           fontSizeCompartment.current.of(textTheme(fontSize, font)),
           syntaxHighlighting(hydraHighlightStyle),
+          // Hydra's functions in their type's colour, as in the online reference
+          hydraTypeColors,
           EditorView.lineWrapping,
           history(),
           multipleCursors,

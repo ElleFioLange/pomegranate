@@ -90,6 +90,13 @@ on `main` for it.
   Speed: `speed`/`setSpeed` in the store sets `hydra.synth.speed` (hydra-synth advances `time`
   by `dt * speed`, so frame rate is unchanged). `process.ts` re-applies it after each eval, so the
   Controls slider (0–2×) overrides any `speed = ...` in a patch.
+  Hydra's functions are coloured by type as in the online reference (hydra.ojack.xyz/api,
+  `hsl(10 + index × 40, 100%, 70%)` by the type's place: source, geometry, colour, blend,
+  modulate, external, settings, arrays, audio): `sources/hydra/typeColors.ts` (`TYPES`,
+  `TYPE_COLORS`, `hydraTypeOf`, and `hydraTypeColors`, a ViewPlugin marking `VariableName`s for
+  sources and settings and `PropertyName`s for the rest and `.out()`, on top of
+  `hydraHighlightStyle`). Used by the Hydra editor, the Poiesis config editor and the keyword
+  hover (`KeywordList`).
 - **poiesis** (`sources/poiesis/`, optional) - The poetic text layer: typed text whose
   config keywords (YAML) drive the master bus (see Compositor). Includes its config editor. For sound,
   keywords use Hydra's `a.fft`; the old audio-reactive shaders and audio capture are gone. It is on by
