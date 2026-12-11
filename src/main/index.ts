@@ -50,9 +50,9 @@ function watchWindowShortcuts(window: BrowserWindow): void {
     } else {
       // Cmd+R and Cmd+Shift+R (Ctrl off the Mac)
       if (input.code === 'KeyR' && mod) event.preventDefault()
-      // The DevTools key: Cmd+Option+I on the Mac, Ctrl+Shift+I elsewhere
-      if (input.code === 'KeyI' && (isMac ? input.meta && input.alt : input.control && input.shift))
-        event.preventDefault()
+      // The DevTools key, Cmd+Option+I (off the Mac Ctrl+Shift+I is the lens, and the DevTools
+      // have no key)
+      if (input.code === 'KeyI' && isMac && input.meta && input.alt) event.preventDefault()
     }
     if (input.code === 'Minus' && mod) event.preventDefault()
     if (input.code === 'Equal' && input.shift && mod) event.preventDefault()
@@ -273,7 +273,11 @@ function createMenu(): void {
       submenu: [
         { label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => askToReload() },
         { role: 'forceReload' as const },
-        { role: 'toggleDevTools' as const },
+        // Off the Mac its Ctrl+Shift+I is the lens's (Window menu); F12 opens the DevTools in
+        // development there (watchWindowShortcuts)
+        isMac
+          ? { role: 'toggleDevTools' as const }
+          : { role: 'toggleDevTools' as const, accelerator: 'F12', registerAccelerator: false },
         { type: 'separator' as const },
         { role: 'resetZoom' as const },
         { role: 'zoomIn' as const },
@@ -319,6 +323,11 @@ function createMenu(): void {
             else win.once('leave-full-screen', sync)
             win.setFullScreen(entering)
           }
+        },
+        {
+          label: 'Preview Poiesis and Palette in Editor',
+          accelerator: 'CmdOrCtrl+Shift+I',
+          click: () => mainWindowRef?.webContents.send('lens:toggle')
         },
         {
           label: 'Toggle Full Performance Preview',

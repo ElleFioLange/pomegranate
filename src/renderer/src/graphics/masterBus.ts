@@ -53,6 +53,8 @@ class MasterBus {
   /** The show coming in now, for `__busProgress`; null once it's in */
   private ramp: { generation: number; start: number; seconds: number } | null = null
   private listeners = new Set<() => void>()
+  /** The layer canvases the running chain reads as s1–s3 */
+  private chainInputs: (HTMLCanvasElement | null)[] = []
 
   constructor() {
     this.fitMix()
@@ -133,6 +135,11 @@ class MasterBus {
     return this.code
   }
 
+  /** The layer canvases the running chain reads as s1–s3 (for the editor's lens, lens.ts) */
+  get inputs(): (HTMLCanvasElement | null)[] {
+    return this.chainInputs
+  }
+
   /** The bus's output, to draw in place of the mix */
   get canvas(): HTMLCanvasElement {
     return this.hydra?.canvas ?? this.mix
@@ -153,6 +160,7 @@ class MasterBus {
       if (input) hydra.s[i].init({ src: input, dynamic: true })
     }
     this.code = code
+    this.chainInputs = inputs
     // Whatever runs now is what shows; show() records its picture and fade after this
     this.picture = null
     this.fade = null

@@ -353,6 +353,12 @@ const api = {
       ipcRenderer.on('clock:tap', handler)
       return () => ipcRenderer.removeListener('clock:tap', handler)
     },
+    /** Cmd+Shift+I: the lens, the editor's graphics through Poiesis and the palette */
+    onToggleLens: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('lens:toggle', handler)
+      return () => ipcRenderer.removeListener('lens:toggle', handler)
+    },
     /** Cmd+Shift+T: the beat clock's tempo box takes the focus, to type a tempo */
     onTypeTempo: (callback: () => void): (() => void) => {
       const handler = (): void => callback()

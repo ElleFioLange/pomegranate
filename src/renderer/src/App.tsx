@@ -37,6 +37,7 @@ import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 import { parseAspect, useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
 import { paletteMap } from './graphics/paletteMap'
+import { useLensStore } from './graphics/lens'
 import { toggleTarget } from './graphics/overlayIds'
 import { runEditHistory } from './utils/editHistory'
 import { installRecording } from './recording/recorder'
@@ -117,6 +118,8 @@ function App(): React.JSX.Element {
     const unsubTapTempo = window.api.actions.onTapTempo(() => useBeatClock.getState().tapByHand())
     const unsubDownbeat = window.api.actions.onDownbeat(() => useBeatClock.getState().downbeat())
     const unsubTypeTempo = window.api.actions.onTypeTempo(focusTempo)
+    // Cmd+Shift+I: the patch's graphics through Poiesis and the palette (graphics/lens.ts)
+    const unsubLens = window.api.actions.onToggleLens(() => useLensStore.getState().toggle())
     const unsubEditHistory = window.api.actions.onEditHistory(runEditHistory)
     const unsubTogglePreview = window.api.actions.onTogglePreview(() =>
       usePreviewStore.getState().toggle()
@@ -225,6 +228,7 @@ function App(): React.JSX.Element {
       unsubTapTempo()
       unsubDownbeat()
       unsubTypeTempo()
+      unsubLens()
       unsubEditHistory()
       unsubTogglePreview()
       unsubTogglePoiesis()

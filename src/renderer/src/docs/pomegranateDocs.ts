@@ -192,6 +192,17 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'Opens the window the audience sees, and makes it full screen.'
   },
   {
+    name: 'Palette',
+    group: 'Performance',
+    text: "The PALETTE controls, last under Controls: the program's colours mapped into a palette by brightness, dark to light, as the very last step (after the mix and Poiesis). Picking a palette only chooses it; the on button maps the program, fading over the mixer's fade time. Click a colour to change it, right-click to take it out, + adds one and ⇄ reverses them. Save keeps the colours with this session (in the .pom file) or globally (every session on this computer); Shift+click a saved palette deletes it."
+  },
+  {
+    name: 'Preview Poiesis and palette in the editor',
+    group: 'Performance',
+    keys: [SHORTCUTS.lens],
+    text: "Shows the patch behind the editor, and the file browser's hover previews, through the running Poiesis chain and the palette, as the program would. Only the preview changes; the layers and the program stay as they are. The badge in the editor's header shows which of the two are on; click it, or press the key again, to stop."
+  },
+  {
     name: 'Full performance preview',
     group: 'Performance',
     keys: [SHORTCUTS.fullPreview],

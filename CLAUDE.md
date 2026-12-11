@@ -348,8 +348,8 @@ CodeMirror) that send `edit:history` to the main window, where `runEditHistory` 
 focused editor or, in a text box, with the browser's own undo. The keys reach the menu only when
 no editor takes them. `main/index.ts`'s `watchWindowShortcuts` replaces electron-toolkit's (which
 in a build also ate Ctrl+Shift+I on the Mac, the Hydra editor's select-up): F12 toggles the
-DevTools in development; a build ignores Cmd+R, Cmd+Shift+R and the DevTools key (Cmd+Option+I,
-Ctrl+Shift+I off the Mac); Cmd+- and Cmd+Shift+= never zoom.
+DevTools in development; a build ignores Cmd+R, Cmd+Shift+R and the DevTools key (Cmd+Option+I; off the Mac
+Ctrl+Shift+I is the lens); Cmd+- and Cmd+Shift+= never zoom.
 Arguments can be left empty, as in `osc(, , 0.5)`, and each takes its default
 (`sources/hydra/emptyArgs.ts`). `fillEmptyArgs` puts `undefined` in each empty slot of a call
 before a patch is run, checked or formatted (formatting uses a stand-in and takes it out again, so
@@ -461,6 +461,19 @@ Pomegranate's own picker: saturation/brightness square, hue strip, hex box, remo
 global, each asking a name inline (`defaultPaletteName`); and amount. Editing the colours clears
 `selected`. Sessions save it as `palette` (`{ enabled, colors, amount, selected, saved }`); opening
 a session replaces the session shelf (emptied for files without one).
+
+**Lens** (Cmd/Ctrl+Shift+I, Window > Preview Poiesis and Palette in Editor, `lens:toggle` IPC,
+`graphics/lens.ts`, `useLensStore`): while on, the graphics behind the Hydra editor
+(`ui/Renderer.tsx`: the layer or its Cmd+Enter preview) and the file browser's hover card
+(`CanvasMirror`'s `followLens`) are drawn with `lens.draw(source, into)`: through the master bus's
+current code (`masterBus.current`, run again in the lens's own hidden `autoLoop: false` Hydra with
+s0 = the patch copied into an input canvas and s1–s3 = `masterBus.inputs`, re-evaluated whenever
+the bus's code changes), then `paletteMap`. Layers, the mix and the program are untouched; monitor
+tiles aren't lensed. `components/LensBadge.tsx` sits after the title in the editor header while
+it's on (Hydra layers), "poiesis + palette" with whichever is off struck through; click turns it
+off. Off the Mac this took Ctrl+Shift+I from the DevTools: their menu item shows F12
+(`registerAccelerator: false`; F12 still opens them in development) and a build no longer blocks
+Ctrl+Shift+I.
 
 ## Performance Window
 

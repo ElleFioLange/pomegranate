@@ -34,6 +34,7 @@ export const SHORTCUTS = {
   searchCommands: isMac ? 'Mod+Shift+/' : 'Ctrl+Shift+/',
   tapTempo: 'Mod+T',
   typeTempo: 'Mod+Shift+T',
+  lens: 'Mod+Shift+I',
   downbeat: 'Mod+D',
   fullPreview: 'Mod+Shift+O',
   openSession: 'Mod+Alt+O',

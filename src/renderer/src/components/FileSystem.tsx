@@ -302,7 +302,11 @@ function FileBrowser({
           aria-label={`Preview of ${card.name}`}
         >
           {card.canvas ? (
-            <CanvasMirror source={card.canvas} className="block w-full aspect-video bg-black" />
+            <CanvasMirror
+              source={card.canvas}
+              followLens
+              className="block w-full aspect-video bg-black"
+            />
           ) : (
             <div className="w-full aspect-video bg-black text-[10px] text-rose-300 p-2 overflow-hidden">
               Can&apos;t preview: {card.error}
