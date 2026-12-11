@@ -80,7 +80,8 @@ on `main` for it.
   The shader text shown in the performance window is laid out by `performanceText`
   (`{ font, fontSize, x, y }` — any font family (only performance/preview use it, through the
   same `Compartment` as the size), px, and % of window for the top-left offset; `setPerformanceText`
-  merges partial updates, `DEFAULT_PERFORMANCE_TEXT` resets). `ui/Controls.tsx` exposes sliders;
+  merges partial updates, `DEFAULT_PERFORMANCE_TEXT` resets). A new layer starts at the text size of the last
+  active layer (`inheritTextSize` in `useSourcesStore.loadSource`; a session's `restore` sets its own). `ui/Controls.tsx` exposes sliders;
   `ui/Workspace.tsx` applies them only when `environment === 'performance'` (font size via a
   CodeMirror `Compartment`, position via absolute `left`/`top`). The main editor stays at 14px.
   Scroll sync: the main editor writes `scrollPos` (doc position of its first visible character,

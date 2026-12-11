@@ -37,6 +37,27 @@ interface SourcesState {
 
 const LAYER_NAME = /^Layer (\d+)$/
 
+type TextSized = {
+  performanceText?: { fontSize: number }
+  setPerformanceText?: (updates: { fontSize: number }) => void
+}
+
+/**
+ * A new layer starts at the code text size of the layer that was last active (a session's
+ * `restore` sets its own afterwards).
+ */
+function inheritTextSize(
+  useStore: { getState: () => unknown } | void,
+  from: ActiveSource | undefined
+) {
+  if (!useStore) return
+  const previous =
+    from && 'useStore' in from ? (from.useStore as { getState: () => unknown }) : undefined
+  const fontSize = (previous?.getState() as TextSized | undefined)?.performanceText?.fontSize
+  const { setPerformanceText } = useStore.getState() as TextSized
+  if (fontSize !== undefined && setPerformanceText) setPerformanceText({ fontSize })
+}
+
 /** Pinned sources keep their own name; layers count up from the highest "Layer N" still open. */
 function defaultName(source: SourceDefinition, active: Record<string, ActiveSource>): string {
   if (source.manifest.pinned) return source.manifest.name
@@ -82,6 +103,7 @@ export const useSourcesStore = create<SourcesState>((set, get) => ({
 
     const instanceId = uuid()
     const useStore = source.init(instanceId)
+    inheritTextSize(useStore, get().lastLayer ? active[get().lastLayer!] : undefined)
 
     const activeSource = { ...source, useStore, instanceId, name: defaultName(source, active) }
 
