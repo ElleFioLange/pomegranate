@@ -21,7 +21,11 @@ export const usePerformanceStore = create<PerformanceState>((set, get) => ({
   windowRef: null,
   fullPreview: false,
 
-  openWindow: () => set({ isOpen: true }),
+  // Cmd+Shift+P: opens the window, or brings it forward if it's already open (never a second one)
+  openWindow: () => {
+    if (get().isOpen) get().windowRef?.focus()
+    else set({ isOpen: true })
+  },
 
   closeWindow: () => set({ isOpen: false, windowRef: null }),
 

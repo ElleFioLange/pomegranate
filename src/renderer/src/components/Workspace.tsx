@@ -42,7 +42,7 @@ function AddLayer() {
   const addLayer = useSourcesStore((state) => state.addLayer)
   return (
     <button
-      className="size-4.5 p-0 mt-1 flex justify-center items-center place-self-center my-auto"
+      className="size-4.5 shrink-0 p-0 mt-1 flex justify-center items-center place-self-center my-auto"
       onClick={addLayer}
       {...hint('New Hydra layer', SHORTCUTS.newLayer)}
     >

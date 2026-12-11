@@ -443,7 +443,8 @@ never go through it, and editor overlays are drawn on top, so it only changes th
 
 The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.tsx`) renders to a child window via React Portal:
 
-- Opens via Window menu or Cmd/Ctrl+Shift+P
+- Opens via Window menu or Cmd/Ctrl+Shift+P (`openWindow`: if it's already open it's brought
+  forward, never closed or opened twice)
 - Hides the mouse cursor over its body (`cursor: none`)
 - Cmd/Ctrl+Shift+F toggles it full screen (main process tracks the child `BrowserWindow` as
   `performanceWindowRef` via `did-create-window` and calls `setFullScreen`)
@@ -594,7 +595,9 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
 ### Main Components
 
 - **Workspace.tsx** - Focused layer's Workspace + Renderer; layer tabs (double-click to rename) and
-  `+` to add a Hydra layer. Only this header shows layer tabs. Behind the Poiesis editor it shows
+  `+` to add a Hydra layer. Tab names truncate at `max-w-32`; past that the tab row scrolls
+  sideways (wheel too) and the focused tab scrolls into view (`Header.tsx`, whose scroller reaches
+  below the header with `-mb-3 pb-3 pointer-events-none` so the focus marker isn't clipped). Only this header shows layer tabs. Behind the Poiesis editor it shows
   the program's graphics without text overlays (a `Stage` with output `poiesis-background`).
 - **Mixer.tsx** - Alpha/enabled/blend controls for editors and graphics, presets, preview toggle (beside the MIXER label);
   focusing a patch scrolls its layer group into view (`scrollIntoView`, nearest)
@@ -607,7 +610,8 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   thanks are `THANKS`; Linux's about box shows them as its copyright line).
 - **BeatClock.tsx** - The beat clock panel between the Mixer and Controls (`Layout.tsx` keeps it
   `BEAT_CLOCK_HEIGHT` px tall by turning that into a share of the sidebar's measured height): tap,
-  downbeat, the tempo box (Enter or blur sets, Escape leaves it, arrows ±1, Shift ±0.1) and four
+  downbeat, the tempo box (Cmd+Shift+T, Actions menu → `clock:type-tempo`, focuses it via
+  `focusTempo` in `components/tempoFocus.ts`, closing the docs first; Enter or blur sets, Escape leaves it, arrows ±1, Shift ±0.1) and four
   boxes that fill as the bar counts by eighths (`boxOpacity`: beat 2 is XXOO, its "and" faintly
   lights the third box at 0.1, and the "and" of four turns them all off). The clock is `graphics/beatClock.ts` (`useBeatClock`, `beats()`): it adds up
   beats from an anchor (`beatsAt` at `since`), so `setBpm` re-anchors with no jump, `tap` (Cmd+T,
@@ -719,7 +723,8 @@ elsewhere closes).
 Every layer you add is Hydra (`addLayer`). Pinned sources (`manifest.pinned`, i.e. Poiesis) get one
 instance per session, created by `startSession` at startup along with "Layer 1", and can't be
 closed or renamed. Their tab sits on its own in the editor header's right corner, and **Cmd+P**
-(`togglePoiesis`) switches to Poiesis and back to the last Hydra layer (`lastLayer`). Ctrl+Tab and
+(`togglePoiesis`) switches to Poiesis and back to the last Hydra layer (`lastLayer`); with the
+mixer preview on, it leaves the preview first and lands on Poiesis (`App.tsx`). Ctrl+Tab and
 Ctrl+Shift+Tab (Window menu, `cycleLayer`) step through the Hydra layers in tab order, skipping Poiesis,
 and so do **Cmd/Ctrl+[** and **Cmd/Ctrl+]**; **Cmd/Ctrl+1–9** pick the nth patch (`selectLayer`). Those
 two are caught on the window before the editors (`utils/actions/patchKeys.ts`, so CodeMirror's

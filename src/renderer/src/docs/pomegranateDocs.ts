@@ -293,7 +293,8 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Tempo',
     group: 'Beat clock',
-    text: 'The box shows the tempo. Type one and press Enter, or use the up and down arrows (with Shift, by 0.1). A patch that sets bpm sets it too, and a session keeps it. Changing it never makes the beat jump.',
+    keys: [SHORTCUTS.typeTempo],
+    text: 'The box shows the tempo, and the key puts the cursor in it. Type one and press Enter, or use the up and down arrows (with Shift, by 0.1). A patch that sets bpm sets it too, and a session keeps it. Changing it never makes the beat jump.',
     example: 'bpm = 128'
   },
   // Docs

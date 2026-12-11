@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Header from './common/Header'
+import { TEMPO_INPUT_ID } from './tempoFocus'
 import { beats, MAX_BPM, MIN_BPM, useBeatClock } from '@renderer/graphics/beatClock'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
@@ -62,9 +63,10 @@ function TempoInput() {
   return (
     <label
       className="flex items-center gap-1"
-      title={`The tempo in beats per minute, ${MIN_BPM} to ${MAX_BPM}`}
+      {...hint(`The tempo in beats per minute, ${MIN_BPM} to ${MAX_BPM}`, SHORTCUTS.typeTempo)}
     >
       <input
+        id={TEMPO_INPUT_ID}
         aria-label="Tempo"
         inputMode="decimal"
         className="w-14 bg-stone-800 border border-stone-600 px-1 py-0.5 text-xs text-right outline-none focus:border-highlight"

@@ -15,6 +15,7 @@ import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
 import { useDocsStore } from './stores/useDocsStore'
 import { useBeatClock } from './graphics/beatClock'
+import { focusTempo } from './components/tempoFocus'
 import { installBeatFollow } from './graphics/beatFollow'
 import { loadSources } from './sources'
 import run, { formatPatch, previewPatch, runFocused } from './utils/actions/run'
@@ -40,7 +41,7 @@ import { runEditHistory } from './utils/editHistory'
 import { installRecording } from './recording/recorder'
 
 function App(): React.JSX.Element {
-  const togglePerformanceWindow = usePerformanceStore((state) => state.toggleWindow)
+  const openPerformanceWindow = usePerformanceStore((state) => state.openWindow)
   const { setCompositorRef } = useGraphicsStore()
   const { registerSource } = useSourcesStore()
   const [sourcesLoaded, setSourcesLoaded] = useState(false)
@@ -80,9 +81,9 @@ function App(): React.JSX.Element {
         setSourcesLoaded(true)
       })
 
-    // Listen for performance window toggle from menu
+    // Cmd+Shift+P opens the performance window (or brings it forward; it never closes it)
     const unsubPerformance = window.api.performance.onToggle(() => {
-      togglePerformanceWindow()
+      openPerformanceWindow()
     })
 
     // Cmd+Enter previews the focused patch, Cmd+Shift+Enter runs it, Cmd+Alt+Enter runs every layer
@@ -113,6 +114,7 @@ function App(): React.JSX.Element {
     const unsubToggleDocs = window.api.actions.onToggleDocs(() => useDocsStore.getState().toggle())
     const unsubTapTempo = window.api.actions.onTapTempo(() => useBeatClock.getState().tapByHand())
     const unsubDownbeat = window.api.actions.onDownbeat(() => useBeatClock.getState().downbeat())
+    const unsubTypeTempo = window.api.actions.onTypeTempo(focusTempo)
     const unsubEditHistory = window.api.actions.onEditHistory(runEditHistory)
     const unsubTogglePreview = window.api.actions.onTogglePreview(() =>
       usePreviewStore.getState().toggle()
@@ -164,10 +166,19 @@ function App(): React.JSX.Element {
       useBrowserStore.getState().toggle()
     )
 
-    // Cmd+P: in and out of the Poiesis layer
-    const unsubTogglePoiesis = window.api.actions.onTogglePoiesis(() =>
-      useSourcesStore.getState().togglePoiesis()
-    )
+    // Cmd+P: in and out of the Poiesis layer, leaving the mixer preview if it's on (it hides the
+    // editors)
+    const unsubTogglePoiesis = window.api.actions.onTogglePoiesis(() => {
+      const preview = usePreviewStore.getState()
+      const sources = useSourcesStore.getState()
+      if (preview.active) {
+        preview.toggle()
+        // Out of the preview, Cmd+P lands on Poiesis rather than leaving it
+        const poiesis = Object.values(sources.active).find(({ manifest }) => manifest.pinned)
+        if (poiesis && sources.focused === poiesis.instanceId) return
+      }
+      sources.togglePoiesis()
+    })
 
     // Typing goes to the editor (or the file browser's search) whenever nothing else needs it
     const uninstallEditorFocus = installEditorFocus()
@@ -211,6 +222,7 @@ function App(): React.JSX.Element {
       unsubToggleDocs()
       unsubTapTempo()
       unsubDownbeat()
+      unsubTypeTempo()
       unsubEditHistory()
       unsubTogglePreview()
       unsubTogglePoiesis()
@@ -229,7 +241,7 @@ function App(): React.JSX.Element {
       setCompositorRef(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [togglePerformanceWindow])
+  }, [openPerformanceWindow])
 
   if (!sourcesLoaded) {
     return (

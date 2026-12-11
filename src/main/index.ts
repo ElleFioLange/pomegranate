@@ -439,6 +439,11 @@ function createMenu(): void {
           click: () => mainWindowRef?.webContents.send('clock:tap')
         },
         {
+          label: 'Type Tempo',
+          accelerator: 'CmdOrCtrl+Shift+T',
+          click: () => mainWindowRef?.webContents.send('clock:type-tempo')
+        },
+        {
           label: 'Reset Downbeat',
           accelerator: 'CmdOrCtrl+D',
           click: () => mainWindowRef?.webContents.send('clock:downbeat')
@@ -503,14 +508,12 @@ function aspectMenu(): Electron.MenuItemConstructorOptions {
       },
       // One run of radio items with no separator: a separator would split them into groups that
       // each keep an item ticked
-      ...ASPECT_PRESETS.map(
-        (preset): Electron.MenuItemConstructorOptions => ({
-          label: preset,
-          type: 'radio',
-          checked: aspectChoice === preset,
-          click: () => send(preset)
-        })
-      ),
+      ...ASPECT_PRESETS.map((preset): Electron.MenuItemConstructorOptions => ({
+        label: preset,
+        type: 'radio',
+        checked: aspectChoice === preset,
+        click: () => send(preset)
+      })),
       {
         label: custom ? `Custom (${aspectChoice})…` : 'Custom…',
         type: 'radio',

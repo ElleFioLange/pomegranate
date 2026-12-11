@@ -353,6 +353,12 @@ const api = {
       ipcRenderer.on('clock:tap', handler)
       return () => ipcRenderer.removeListener('clock:tap', handler)
     },
+    /** Cmd+Shift+T: the beat clock's tempo box takes the focus, to type a tempo */
+    onTypeTempo: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('clock:type-tempo', handler)
+      return () => ipcRenderer.removeListener('clock:type-tempo', handler)
+    },
     /** Cmd+D: the beat clock's downbeat (beat one) is now */
     onDownbeat: (callback: () => void): (() => void) => {
       const handler = (): void => callback()

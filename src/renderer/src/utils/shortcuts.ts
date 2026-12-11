@@ -33,6 +33,7 @@ export const SHORTCUTS = {
   /** Help > Search Commands (on the Mac, macOS's own Help search) */
   searchCommands: isMac ? 'Mod+Shift+/' : 'Ctrl+Shift+/',
   tapTempo: 'Mod+T',
+  typeTempo: 'Mod+Shift+T',
   downbeat: 'Mod+D',
   fullPreview: 'Mod+Shift+O',
   openSession: 'Mod+Alt+O',

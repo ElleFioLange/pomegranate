@@ -1,6 +1,6 @@
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
-import { ReactNode, useCallback, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 export type HeaderProps = {
@@ -13,9 +13,6 @@ export type HeaderProps = {
   /** Shown right after the title (the recording badge) */
   status?: ReactNode
 }
-
-// TODO need to figure out how to add horizontal scrolling
-// basic solution causes problems with overflow: visible for the indicator https://stackoverflow.com/questions/6421966/css-overflow-x-visible-and-overflow-y-hidden-causing-scrollbar-issue
 
 export default function Header({
   title,
@@ -34,7 +31,17 @@ export default function Header({
     <div className="w-full h-8 bg-stone-900 border-b border-stone-700 flex p-1 z-10">
       <span className="shrink-0 px-4 text-base">{title.toUpperCase()}</span>
       {status}
-      <div className="grow flex gap-3 overflow-y-visible no-scrollbar">
+      {/* The tabs scroll sideways when they don't fit. A scroller clips both ways, so it reaches
+          below the header (-mb-3 pb-3) to keep the focused tab's marker, which hangs over the
+          header's edge, and lets clicks through there (pointer-events-none, tabs turn them on) */}
+      <div
+        className="grow min-w-0 flex gap-3 -mb-3 pb-3 overflow-x-auto overflow-y-hidden no-scrollbar pointer-events-none *:pointer-events-auto"
+        onWheel={(event) => {
+          // A mouse wheel scrolls the tabs sideways
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX))
+            event.currentTarget.scrollLeft += event.deltaY
+        }}
+      >
         {layers.map(({ instanceId, name }, index) => (
           <Tab
             key={instanceId}
@@ -77,6 +84,12 @@ type TabProps = {
 function Tab({ instanceId, name, closable = false, label, keys }: TabProps) {
   const { focused, setFocused, renameLayer } = useSourcesStore()
   const [editing, setEditing] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // The focused tab scrolls into view when the tabs don't all fit
+  useEffect(() => {
+    if (instanceId === focused) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [instanceId, focused])
 
   const handleClose = useCallback(
     (e: React.MouseEvent) => {
@@ -87,7 +100,7 @@ function Tab({ instanceId, name, closable = false, label, keys }: TabProps) {
   )
 
   return (
-    <div className="relative group flex items-center gap-1">
+    <div ref={ref} className="relative group shrink-0 flex items-center gap-1">
       {editing ? (
         <RenameInput
           name={name}
@@ -98,7 +111,7 @@ function Tab({ instanceId, name, closable = false, label, keys }: TabProps) {
         />
       ) : (
         <button
-          className={`text-xs border-none bg-transparent ${instanceId === focused ? 'cursor-default hover:bg-transparent' : 'hover:bg-transparent hover:text-highlight'}`}
+          className={`text-xs border-none bg-transparent max-w-32 truncate ${instanceId === focused ? 'cursor-default hover:bg-transparent' : 'hover:bg-transparent hover:text-highlight'}`}
           onClick={() => setFocused(instanceId)}
           onDoubleClick={closable ? () => setEditing(true) : undefined}
           {...(keys
