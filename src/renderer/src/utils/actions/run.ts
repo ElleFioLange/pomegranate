@@ -5,6 +5,7 @@ import { formatFocused, formatLayer } from '@renderer/sources/hydra/format'
 import { flagIfInvalid } from '@renderer/sources/hydra/validate'
 import { editorView } from '@renderer/sources/hydra/editorViews'
 import { usePreviewStore } from '@renderer/stores/usePreviewStore'
+import { pinnedRange, pinSelection } from '@renderer/sources/hydra/pinnedSelection'
 
 // The editor handles these shortcuts itself (so CodeMirror doesn't also act on them, e.g.
 // Cmd+Enter inserting a blank line), and the app menu may fire for the same key press.
@@ -54,18 +55,29 @@ export function runFocused() {
   endPreview(source.instanceId)
 }
 
-/** The focused editor's selected text, or '' when nothing is selected. */
+/**
+ * The code to preview on its own: the focused editor's selection, which it pins (a border round
+ * it, pinnedSelection.ts), or with nothing selected the code pinned before, as edited since.
+ * '' for the whole patch.
+ */
 function selectedText(instanceId: string | null): string {
   const view = instanceId ? editorView(instanceId) : undefined
   if (!view) return ''
   const { from, to } = view.state.selection.main
-  return view.state.sliceDoc(from, to).trim()
+  const selected = view.state.sliceDoc(from, to).trim()
+  if (selected) {
+    pinSelection(view, { from, to })
+    return selected
+  }
+  const pinned = pinnedRange(view)
+  return pinned ? view.state.sliceDoc(pinned.from, pinned.to).trim() : ''
 }
 
 /**
  * Preview (Cmd/Ctrl+Enter): show the focused Hydra layer's edits without running them on the
  * layer. With code selected, only what that code draws is shown, and the patch isn't formatted,
- * so the selection stays put for the next try.
+ * so the selection stays put for the next try. The selection stays pinned, so the next Cmd+Enter
+ * shows it again, edits and all, until the preview ends.
  */
 export function previewPatch() {
   if (!once('preview')) return

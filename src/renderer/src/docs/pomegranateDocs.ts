@@ -45,7 +45,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'Preview Patch',
     group: 'Running',
     keys: [SHORTCUTS.previewPatch],
-    text: "Runs what you've typed behind the editor without touching the layer's live picture, which shows in the corner. With code selected it shows only what the selection draws. Escape or a click on the corner picture leaves it."
+    text: "Runs what you've typed behind the editor without touching the layer's live picture, which shows in the corner. With code selected it shows only what the selection draws, and a red box keeps that code: press the key again, with nothing selected, to see your edits to it (and anywhere else in the patch) without selecting it again. Typing at its edges adds to it. Select other code to preview that instead. Escape or a click on the corner picture leaves it."
   },
   {
     name: 'Run Patch',

@@ -127,7 +127,7 @@ function runMenuCommand(path: number[], sender: Electron.WebContents): boolean {
 }
 
 /** The About Pomegranate window's thanks */
-const THANKS = 'Special thanks to Olivia Jack, Dan Lewis and Gwen Lofman'
+const THANKS = 'Special thanks to Olivia Jack, Dan Lewis, Gwen Lofman, Joel, and Nico Anderberg'
 
 function createMenu(): void {
   const isMac = process.platform === 'darwin'

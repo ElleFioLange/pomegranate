@@ -8,6 +8,8 @@ import { isContextLost } from '@renderer/utils/webgl'
 import { MAX_OUTPUTS, registerHydra } from './outputs'
 import { currentResolution, followAspect } from './resolution'
 import { followBeatClock } from '@renderer/graphics/beatClock'
+import { editorView } from './editorViews'
+import { pinSelection } from './pinnedSelection'
 
 type HydraInstance = HydraState['hydra']
 
@@ -124,7 +126,10 @@ export async function previewFocused(selection?: string): Promise<void> {
   const layer = hydraLayer(focused)
   if (!layer || !focused) return
   ensurePatchPreview()
-  const { hydra, setPreviewing, setError } = usePatchPreviewStore.getState()
+  const { hydra, setPreviewing, setError, instanceId: before } = usePatchPreviewStore.getState()
+  // Another layer's preview ends here: its pinned selection goes with it
+  const beforeView = before && before !== focused ? editorView(before) : undefined
+  if (beforeView) pinSelection(beforeView, null)
   const { shader, speed } = layer.useStore.getState()
   setPreviewing(focused, selection || null)
   const attempts = selection
@@ -148,8 +153,12 @@ export async function previewFocused(selection?: string): Promise<void> {
   }
 }
 
-/** Back to the layer's live output, without running anything. */
+/** Back to the layer's live output, without running anything; a pinned selection goes too. */
 export function endPreview(instanceId?: string): void {
   const { instanceId: previewing, setPreviewing } = usePatchPreviewStore.getState()
-  if (previewing && (instanceId === undefined || previewing === instanceId)) setPreviewing(null)
+  if (previewing && (instanceId === undefined || previewing === instanceId)) {
+    const view = editorView(previewing)
+    if (view) pinSelection(view, null)
+    setPreviewing(null)
+  }
 }

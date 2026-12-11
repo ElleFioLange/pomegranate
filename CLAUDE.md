@@ -52,6 +52,14 @@ on `main` for it.
   highest of o4–o7 the patch doesn't use. If the rest of the patch doesn't run, the selection is
   tried alone. A selection preview doesn't format the patch, so the selection stays, and the pip
   says "previewing the selection" (Run still runs the whole patch).
+  The selection stays pinned (`sources/hydra/pinnedSelection.ts`: a `StateField` added to the
+  editor on first use, drawn as one red box in a CodeMirror `layer` under the text). It follows
+  edits, and edits at its edges grow it (start mapped with assoc -1, end with +1), so typing
+  `.scroll()` after a pinned `osc().rotate()` joins it. Cmd+Enter with nothing selected previews the
+  pinned code again (`selectedText` in `run.ts`), the whole patch as it stands now running first,
+  so edits elsewhere (an `osc` behind a pinned `src(o1)`) show too; it never falls back to the
+  whole patch while a pin is there. Selecting other code and pressing Cmd+Enter pins that.
+  `endPreview` (Escape, the pip, Run, Run All) and previewing another layer clear the pin.
   The Hydra editor binds these three shortcuts itself, ahead of CodeMirror's defaults (Mod-Enter
   would insert a blank line); `run.ts` skips the menu's second call for the same key press.
   Editor keys (`editorKeys.ts`): VS Code keybindings read from `sources/hydra/keybindings.json`
