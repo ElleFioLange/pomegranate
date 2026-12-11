@@ -530,7 +530,7 @@ makes a video of the performance window, overlays included, opening it if it's c
 ## Full Performance Preview
 
 **Cmd+Shift+O** (Window menu → `performance:full-preview` IPC → `usePerformanceStore.toggleFullPreview`)
-covers the whole control center with the live mix as the performance window shows it
+(or clicking the program monitor, `ProgramMonitor.tsx`) covers the whole control center with the live mix as the performance window shows it
 (`components/FullPreview.tsx`, a `Stage` on output `program-full`). The panels stay mounted
 underneath so every layer keeps running. Esc, the hover button or the window's close button exits. This is separate from
 Preview Mode below, which edits a second mix.
