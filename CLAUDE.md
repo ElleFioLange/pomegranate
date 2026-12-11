@@ -457,8 +457,8 @@ the colours (preset, reverse, add/remove) fade over the mixer's `fadeSeconds`; p
 (`setColor`, `instant`) and the amount land at once. The PALETTE section is last in Controls
 (`components/PaletteControls.tsx`): on/off, then the palettes in shelves with labels and dividers:
 **this session** (`session`, saved in the .pom file), **global** (`global`, localStorage
-`pomegranate.palettes`) and **default** (`PALETTES`); empty shelves hide. Picking one only selects
-it (`pick`, `selected` is a `PaletteKey` like `default:ember`); it never turns the palette on. The
+`pomegranate.palettes`) and **default** (`PALETTES`); empty shelves hide. Picking one selects it
+and turns the palette on (`pick`, `selected` is a `PaletteKey` like `default:ember`). The
 selected swatch is outlined grey while the palette is off, red while on; it starts on the first
 default. Shift+click deletes a saved palette. Then the colours (`components/common/ColorPicker.tsx`,
 Pomegranate's own picker: saturation/brightness square, hue strip, hex box, remove; portalled like
@@ -476,8 +476,8 @@ a session replaces the session shelf (emptied for files without one).
 current code (`masterBus.current`, run again in the lens's own hidden `autoLoop: false` Hydra with
 s0 = the patch copied into an input canvas and s1–s3 = `masterBus.inputs`, re-evaluated whenever
 the bus's code changes), then `paletteMap`. Layers, the mix and the program are untouched; monitor
-tiles aren't lensed. `components/LensBadge.tsx` sits after the title in the editor header while
-it's on (Hydra layers), "poiesis + palette" with whichever is off struck through; click turns it
+tiles aren't lensed. `components/LensBadge.tsx` floats over the editor's top right corner while
+it's on (Hydra layers, in `Workspace.tsx`'s body, not the header), "poiesis + palette" with whichever is off struck through; click turns it
 off. Off the Mac this took Ctrl+Shift+I from the DevTools: their menu item shows F12
 (`registerAccelerator: false`; F12 still opens them in development) and a build no longer blocks
 Ctrl+Shift+I.

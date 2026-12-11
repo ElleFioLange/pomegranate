@@ -17,7 +17,7 @@ type Swatch = { key: PaletteKey; name: string; colors: string[]; shelf?: Palette
  * PALETTE (last in Controls): maps the program into a palette, after everything else. The
  * palettes saved to this session, then the ones saved on this computer, then the defaults; the
  * picked one's colours (click one to change it), saving them, and how much shows. Picking a
- * palette only chooses it: the on button maps the program. Applies to the live program and the
+ * palette turns it on; the on button turns it off and on again. Applies to the live program and the
  * preview mix alike.
  */
 export default function PaletteControls() {

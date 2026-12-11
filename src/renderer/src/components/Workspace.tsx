@@ -114,12 +114,7 @@ export default function Workspace() {
       <Header
         title="POMEGRANATE"
         showTabs
-        status={
-          <>
-            <RecordingBadge />
-            {isHydra && <LensBadge />}
-          </>
-        }
+        status={<RecordingBadge />}
         actions={
           focusedSurface && !previewActive ? (
             <>
@@ -171,6 +166,8 @@ export default function Workspace() {
               {isHydra && browserOpen ? (
                 <PatchBrowser instance={focusedSurface as ActiveSource<HydraState>} />
               ) : null}
+              {/* Cmd+Shift+I's indicator, over the editor's top right corner */}
+              {isHydra ? <LensBadge /> : null}
               {isPoiesis && browserOpen ? (
                 <ConfigBrowser instance={focusedSurface as ActiveSource<PoiesisState>} />
               ) : null}

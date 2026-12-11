@@ -5,7 +5,7 @@ import { usePaletteStore } from '@renderer/graphics/palette'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
 
 /**
- * In the editor's header while the lens is on (Cmd+Shift+I, graphics/lens.ts): what the patch is
+ * Over the editor's top right corner while the lens is on (Cmd+Shift+I, graphics/lens.ts): what the patch is
  * being drawn through, Poiesis and the palette, each dimmed while it isn't on. Click to turn it
  * off.
  */
@@ -17,7 +17,7 @@ export default function LensBadge() {
   if (!on) return null
   return (
     <button
-      className="shrink-0 self-center flex items-center gap-1.5 mr-3 px-2 h-5 text-xs border-highlight text-highlight"
+      className="absolute top-1.5 right-3 z-30 flex items-center gap-1.5 px-2 h-5 text-xs font-neon bg-stone-950/80 border-highlight text-highlight"
       onClick={() => useLensStore.getState().toggle()}
       {...hint(
         'Showing the patch through Poiesis and the palette, as the program would. Click to stop',

@@ -58,7 +58,7 @@ type PaletteState = {
   global: SavedPalette[]
   setEnabled: (enabled: boolean) => void
   setColors: (colors: string[]) => void
-  /** Picks a palette's colours (doesn't turn the palette on) */
+  /** Picks a palette's colours and turns the palette on */
   pick: (key: PaletteKey, colors: string[]) => void
   setColor: (index: number, color: string) => void
   addColor: () => void
@@ -132,7 +132,8 @@ export const usePaletteStore = create<PaletteState>((set, get) => ({
   global: readGlobal(),
   setEnabled: (enabled) => set({ enabled }),
   setColors: (colors) => set({ colors: cleanColors(colors), instant: false, selected: null }),
-  pick: (key, colors) => set({ colors: cleanColors(colors), instant: false, selected: key }),
+  pick: (key, colors) =>
+    set({ colors: cleanColors(colors), instant: false, selected: key, enabled: true }),
   setColor: (index, color) => {
     if (!HEX.test(color)) return
     set({
