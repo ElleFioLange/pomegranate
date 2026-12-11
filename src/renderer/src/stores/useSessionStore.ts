@@ -16,6 +16,7 @@ import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
 import { aspectLabel, parseAspect, useAspectStore } from './useAspectStore'
 import { useBeatClock } from '@renderer/graphics/beatClock'
+import { cleanColors, usePaletteStore } from '@renderer/graphics/palette'
 import { v4 as uuid } from 'uuid'
 
 /**
@@ -50,6 +51,8 @@ type LlyFile = {
   aspect?: string | null
   /** The beat clock's tempo */
   bpm?: number
+  /** The palette (graphics/palette.ts); sessions without one leave it as it is */
+  palette?: { enabled: boolean; colors: string[]; amount: number }
 }
 
 /** Rewrites a mix's ids through a map, dropping ids the map doesn't know. */
@@ -136,7 +139,10 @@ export function serializeSession(): LlyFile {
     presets: presets.map(({ name, ...mix }) => ({ name, ...remapMix(mix, toFile) })),
     fadeSeconds,
     aspect: fixed ? aspectLabel(fixed) : null,
-    bpm: useBeatClock.getState().bpm
+    bpm: useBeatClock.getState().bpm,
+    palette: (({ enabled, colors, amount }) => ({ enabled, colors, amount }))(
+      usePaletteStore.getState()
+    )
   }
 }
 
@@ -220,6 +226,15 @@ export async function restoreSession(content: string): Promise<void> {
   // The beat clock's tempo (sessions from before the beat clock keep the tempo as it is)
   const bpm = num(file.bpm)
   if (bpm !== undefined) useBeatClock.getState().setBpm(bpm)
+
+  // The palette (sessions from before it leave it as it is)
+  if (isRecord(file.palette)) {
+    const palette = usePaletteStore.getState()
+    palette.setColors(cleanColors(file.palette.colors))
+    const amount = num(file.palette.amount)
+    if (amount !== undefined) palette.setAmount(amount)
+    palette.setEnabled(file.palette.enabled === true)
+  }
 
   const workingDirectory = str(file.workingDirectory)
   if (workingDirectory) await useWorkingDirectoryStore.getState().setDirectory(workingDirectory)

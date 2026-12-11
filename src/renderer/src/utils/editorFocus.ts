@@ -7,7 +7,17 @@ import { snippetsEditor, useSnippetsStore } from '@renderer/stores/useSnippetsSt
 /** The file browser's search box carries this id, so it can be found to focus */
 export const BROWSER_SEARCH_ID = 'file-browser-search'
 
-const TEXT_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'url', 'tel'])
+// A colour input counts: its picker sends its changes to it while it has the focus
+const TEXT_INPUTS = new Set([
+  'text',
+  'search',
+  'email',
+  'number',
+  'password',
+  'url',
+  'tel',
+  'color'
+])
 
 const currentEditor = () => {
   const { focused } = useSourcesStore.getState()

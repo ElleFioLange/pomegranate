@@ -439,6 +439,21 @@ picture no longer runs it cuts at once. A picture is an expression that brings i
 it (`compilePoem`'s `picture`), so two configs can fade. Layers, monitors and the preview compositor
 never go through it, and editor overlays are drawn on top, so it only changes the program's graphics.
 
+**Palette** (`graphics/palette.ts`, `graphics/paletteMap.ts`): the very last step of the
+program, after the mix and the master bus: a gradient map. Each pixel's brightness (premultiplied,
+so see-through parts read as black) is looked up in a 256-entry table through `colors` (darkest
+first, 1–`MAX_COLORS`; one colour runs from black), mixed with the picture by `amount`.
+`usePaletteStore` (`enabled`, `colors`, `amount`, `instant`) holds it; `PALETTES` are the presets.
+`paletteMap` is one shared WebGL pass set on both the live and the preview compositor
+(`Compositor.setPalette`); each compositor's `programFrame` mixes (into the bus's `mix` or its own
+canvas), ticks the bus if it runs, then `paletteMap.apply`s into its own `mapped` canvas, once a
+frame for all its outputs. Layers and monitors are never mapped. Turning it on/off and changing
+the colours (preset, reverse, add/remove) fade over the mixer's `fadeSeconds`; picking a colour
+(`setColor`, `instant`) and the amount land at once. The PALETTE section is last in Controls
+(`components/PaletteControls.tsx`: on/off, preset swatches (picking one turns it on), colour
+inputs (right-click removes), +, ⇄ reverse, amount). Colour inputs keep the focus
+(`editorFocus.ts`'s `TEXT_INPUTS`). Sessions save it as `palette` (`{ enabled, colors, amount }`).
+
 ## Performance Window
 
 The Performance Window (`src/renderer/src/windows/performance/PerformanceWindow.tsx`) renders to a child window via React Portal:
@@ -644,7 +659,8 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it). Hovering any other tile shows it in the program monitor under its name
   (`Tile`'s `showInProgram`, `stores/useMonitorHoverStore.ts`)
-- **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
+- **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always,
+  then PALETTE.
   While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text font`, `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds
@@ -742,7 +758,7 @@ patch; session loading still closes layers directly with `unloadSource`), Toggle
 is JSON (`format: "pomegranate-session"`, `version: 1`) holding the working directory, every layer (source,
 name, and the source's own `serialize` data, e.g. Hydra's patch text as it stands, path, speed,
 performance text), the mixer and presets keyed by file-local layer ids (`layer-1`...), the fade
-time and View > Aspect Ratio's shape (`aspect`: `"9:16"`, or null to match the performance
+time, the palette (`palette`) and View > Aspect Ratio's shape (`aspect`: `"9:16"`, or null to match the performance
 window; files without it match). Opening one closes all unpinned layers, rebuilds them, reuses the pinned Poiesis layer,
 remaps the mixer onto the new instance ids and runs every patch. Sources opt in with
 `serialize`/`restore` on their definition; `restore` must ignore malformed data.

@@ -36,6 +36,7 @@ import { loadSnippets } from './sources/hydra/snippets'
 import { saveSnippetsEditor, useSnippetsStore } from './stores/useSnippetsStore'
 import { parseAspect, useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
+import { paletteMap } from './graphics/paletteMap'
 import { toggleTarget } from './graphics/overlayIds'
 import { runEditHistory } from './utils/editHistory'
 import { installRecording } from './recording/recorder'
@@ -59,6 +60,7 @@ function App(): React.JSX.Element {
     const compositor = new Compositor()
     // The program goes out through the master bus Poiesis drives
     compositor.setBus(masterBus)
+    compositor.setPalette(paletteMap)
     setCompositorRef(compositor)
 
     // Mirror live sources into the preview mix (preview mode, Cmd+Alt+P)

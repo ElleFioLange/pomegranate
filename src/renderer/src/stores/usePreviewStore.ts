@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { Compositor } from '@renderer/graphics/Compositor'
+import { paletteMap } from '@renderer/graphics/paletteMap'
 import { GraphicsState, MixerParams, useGraphicsStore } from './useGraphicsStore'
 import { MixSnapshot, mergeOrder, snapshotMix, useMixerPresetsStore } from './useMixerPresetsStore'
 import { TextSettings, textTween } from './previewText'
@@ -41,7 +42,12 @@ const sameMembers = (a: string[], b: string[]) =>
 
 export const usePreviewStore = create<PreviewState>((set, get) => ({
   active: false,
-  compositor: new Compositor(),
+  // The preview goes through the palette too (not the master bus, which is the live program's)
+  compositor: (() => {
+    const compositor = new Compositor()
+    compositor.setPalette(paletteMap)
+    return compositor
+  })(),
 
   graphics: {},
   editors: {},

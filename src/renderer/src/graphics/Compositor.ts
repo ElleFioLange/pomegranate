@@ -4,6 +4,8 @@
 
 import { BlendMode } from '@renderer/stores/useGraphicsStore'
 import type { MasterBus } from './masterBus'
+import type { PaletteMap } from './paletteMap'
+import { currentResolution } from '@renderer/sources/hydra/resolution'
 
 // TODO Should compositor handle the editors? Needs to at least handle virtual camera inputs for 3rd party programs (touch designer, etc.) until syphon integration is built
 export interface CompositorSource {
@@ -34,11 +36,23 @@ export class Compositor {
   private runningTracker: Map<string, boolean> = new Map()
   // The master bus the program goes through, when this is the live compositor (see masterBus.ts)
   private bus: MasterBus | null = null
-  private busFrameAt = 0
+  // The palette, the very last step (see palette.ts); the live and preview compositors share it
+  private palette: PaletteMap | null = null
+  // The mix, when the palette needs it in a canvas of its own (no bus running)
+  private mix: HTMLCanvasElement | null = null
+  // This compositor's picture through the palette
+  private mapped: HTMLCanvasElement | null = null
+  private frame: CanvasImageSource | null = null
+  private frameAt = 0
 
   /** Sends this compositor's outputs through the master bus while it runs a chain */
   setBus(bus: MasterBus | null): void {
     this.bus = bus
+  }
+
+  /** Sends this compositor's outputs through the palette while it's on */
+  setPalette(palette: PaletteMap | null): void {
+    this.palette = palette
   }
 
   /**
@@ -86,12 +100,12 @@ export class Compositor {
    * window, program monitor) can run at once without drawing each other twice.
    */
   private render({ canvas, ctx }: CompositorOutput): void {
-    if (this.bus?.active) {
+    if (this.bus?.active || this.palette?.active) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       try {
-        ctx.drawImage(this.busFrame(), 0, 0, canvas.width, canvas.height)
+        ctx.drawImage(this.programFrame(), 0, 0, canvas.width, canvas.height)
       } catch (e) {
-        console.warn('Compositor: Failed to draw the master bus:', e)
+        console.warn('Compositor: Failed to draw the program:', e)
       }
       return
     }
@@ -99,21 +113,38 @@ export class Compositor {
   }
 
   /**
-   * The bus's picture for this frame. The outputs run on their own windows' frames, so the
+   * The program's picture for this frame: the mix, through the master bus while it runs, then
+   * through the palette while it's on. The outputs run on their own windows' frames, so the
    * first to ask in a frame mixes the program and ticks the bus, and the rest reuse it.
    */
-  private busFrame(): CanvasImageSource {
-    const bus = this.bus!
+  private programFrame(): CanvasImageSource {
     const now = performance.now()
-    const dt = now - this.busFrameAt
-    if (dt >= 4) {
-      const { mix } = bus
+    const dt = now - this.frameAt
+    if (dt < 4 && this.frame) return this.frame
+    this.frameAt = now
+    let frame: HTMLCanvasElement
+    if (this.bus?.active) {
+      const { mix } = this.bus
       const ctx = mix.getContext('2d')
       if (ctx) this.mixInto(ctx, mix.width, mix.height)
-      bus.tick(Math.min(dt, 100))
-      this.busFrameAt = now
+      this.bus.tick(Math.min(dt, 100))
+      frame = this.bus.canvas
+    } else {
+      frame = this.mix ??= document.createElement('canvas')
+      const { width, height } = currentResolution()
+      if (frame.width !== width || frame.height !== height) {
+        frame.width = width
+        frame.height = height
+      }
+      const ctx = frame.getContext('2d')
+      if (ctx) this.mixInto(ctx, width, height)
     }
-    return bus.canvas
+    if (this.palette?.active) {
+      const mapped = (this.mapped ??= document.createElement('canvas'))
+      if (this.palette.apply(frame, mapped)) frame = mapped
+    }
+    this.frame = frame
+    return frame
   }
 
   /** Composites all enabled sources onto a canvas */
