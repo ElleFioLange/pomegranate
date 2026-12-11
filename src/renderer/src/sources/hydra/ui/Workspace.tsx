@@ -169,11 +169,11 @@ export default function Workspace({ instanceId, environment }: WorkspaceProps) {
           minWidth: '32px'
         },
         '.cm-activeLine': {
-          backgroundColor: '#78716cd0 !important' // stone-500/75
+          border: '1px solid white'
         },
         '& .cm-line': {
           width: 'fit-content',
-          backgroundColor: '#29252480' // stone-800/50
+          backgroundColor: '#292524c0' // stone-800/75
         },
         '.cm-selectionBackground': {
           backgroundColor: '#b5163e80 !important' // highlight/50
