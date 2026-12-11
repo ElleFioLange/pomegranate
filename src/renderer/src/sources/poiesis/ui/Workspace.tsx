@@ -4,6 +4,7 @@ import { PoiesisState } from '../store'
 import { WorkspaceProps } from '@renderer/sources/types'
 import PoiesisEditor from './components/poiesis/Editor'
 import ConfigEditor from './components/config/Editor'
+import LogOverlay from './components/poiesis/LogOverlay'
 // import { useEffect, useRef } from 'react'
 // import { useGraphicsStore } from '@renderer/stores/useGraphicsStore'
 
@@ -34,6 +35,14 @@ export default function PoiesisWorkspace({
   // })
 
   if (!environment) return <div />
+
+  // The log of lines that ran is a mixer channel of its own (the editor shows it always)
+  if (environment !== 'main' && channel === 'log')
+    return (
+      <div className="size-full" {...props}>
+        <LogOverlay instanceId={instanceId} environment={environment} />
+      </div>
+    )
 
   // The editor shows whichever surface is open; the mixer's overlays show the text (main
   // overlay) or the config (its "config" channel) whatever the editor shows

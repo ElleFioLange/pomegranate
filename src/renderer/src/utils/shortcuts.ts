@@ -40,6 +40,8 @@ export const SHORTCUTS = {
   openSession: 'Mod+Alt+O',
   toggleGraphics: 'Mod+G',
   toggleCode: 'Mod+E',
+  /** Poiesis's log channel, only while Poiesis is focused */
+  toggleLog: 'Mod+Shift+E',
   // The bracket keys fold blocks in the Hydra editor (see sources/hydra/folding.ts)
   foldBlock: isMac ? 'Mod+Alt+[' : 'Ctrl+Shift+[',
   unfoldBlock: isMac ? 'Mod+Alt+]' : 'Ctrl+Shift+]',

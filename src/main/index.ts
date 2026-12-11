@@ -440,6 +440,14 @@ function createMenu(): void {
             mainWindowRef?.webContents.send('mixer:toggle', 'editors')
           }
         },
+        {
+          // Only while Poiesis is focused (the renderer's toggleTarget)
+          label: 'Toggle Poiesis Log',
+          accelerator: 'CmdOrCtrl+Shift+E',
+          click: () => {
+            mainWindowRef?.webContents.send('mixer:toggle', 'log')
+          }
+        },
         { type: 'separator' },
         // The beat clock (renderer graphics/beatClock.ts)
         {

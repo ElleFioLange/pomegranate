@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { ActiveSource } from '@renderer/sources/types'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
-import { LogEntry, PoiesisState } from '@renderer/sources/poiesis/store'
+import { PoiesisState } from '@renderer/sources/poiesis/store'
 import { fontStack } from '@renderer/utils/fonts'
-import PoemLog from './PoemLog'
 import PoemLine from './PoemLine'
 import { plainText } from '@renderer/sources/poiesis/lib/tags'
 import { useShownText } from '@renderer/stores/previewText'
-import { inParent, Point } from '../../logPlace'
+import { inParent } from '../../logPlace'
+import { recordLineStarts } from '../../lineStarts'
 
 type TextOverlayProps = {
   instanceId: string
   environment: 'performance' | 'preview'
 }
 
-/** The poem as plain text over the program, with the log of lines that ran in the top right. */
+/**
+ * The poem as plain text over the program: Poiesis's text channel. The log of lines that ran is a
+ * channel of its own (LogOverlay).
+ */
 export default function TextOverlay({ instanceId, environment }: TextOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -40,22 +43,17 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
     overlay.scrollTop = targetScroll
   }, [scrollPercentage])
 
-  // Where each line of the poem started as last drawn, so a line that has just left the poem
-  // (it ran) can slide into the log from there. The log's own effects run before this one, so
-  // they still see the lines from before the change.
-  const lineStarts = useRef<(Point | null)[]>([])
+  // Where each line of the poem started as drawn, so a line that has just left the poem (it ran)
+  // can slide into the log overlay from there (lineStarts.ts)
   useLayoutEffect(() => {
     const container = containerRef.current
     if (!container) return
-    lineStarts.current = [...container.querySelectorAll<HTMLElement>('[data-line]')].map((line) => {
+    const starts = [...container.querySelectorAll<HTMLElement>('[data-line]')].map((line) => {
       const box = line.getClientRects()[0]
       return box ? inParent(box.left, box.top, container) : null
     })
+    recordLineStarts(instanceId, environment, poiesis, starts)
   })
-  const startOf = useCallback(
-    (entry: LogEntry) => (entry.line ? (lineStarts.current[entry.line - 1] ?? null) : null),
-    []
-  )
 
   // Tags are for the editor; here only the words show
   const lines = plainText(poiesis).split('\n')
@@ -90,12 +88,6 @@ export default function TextOverlay({ instanceId, environment }: TextOverlayProp
           ))}
         </span>
       </div>
-      <PoemLog
-        instanceId={instanceId}
-        poemSize={textStyle.fontSize}
-        startOf={startOf}
-        textStyle={textStyle}
-      />
     </div>
   )
 }

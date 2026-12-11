@@ -141,8 +141,8 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Mixer channels',
     group: 'Mixer',
-    keys: [SHORTCUTS.toggleGraphics, SHORTCUTS.toggleCode],
-    text: "Each layer has a graphics channel and a code channel, each with an on switch, alpha and blend mode. Drag a row's ⠿ grip to reorder. The keys switch the focused layer's graphics or code on and off; on the Poiesis layer, its text or its config."
+    keys: [SHORTCUTS.toggleGraphics, SHORTCUTS.toggleCode, SHORTCUTS.toggleLog],
+    text: "Each layer has a graphics channel and a code channel, each with an on switch, alpha and blend mode. Drag a row's ⠿ grip to reorder. The keys switch the focused layer's graphics or code on and off; on the Poiesis layer, its text or its config. Poiesis has a third channel, log, for the lines that ran in the top right; its key works only while Poiesis is focused."
   },
   {
     name: 'Presets',

@@ -169,8 +169,17 @@ function LayerGroup({
           title={`${name} ${channel} overlay`}
           params={params}
           update={(updates) => updateParams(extraId, 'editors', updates)}
-          // Without graphics (Poiesis), Cmd+G is the text and Cmd+E the config (toggleTarget)
-          keys={keyed && !graphics && index === 0 ? SHORTCUTS.toggleCode : undefined}
+          // Without graphics (Poiesis), Cmd+G is the text, Cmd+E the config and Cmd+Shift+E the
+          // log (toggleTarget)
+          keys={
+            keyed && !graphics
+              ? channel === 'log'
+                ? SHORTCUTS.toggleLog
+                : channel === 'config' || index === 0
+                  ? SHORTCUTS.toggleCode
+                  : undefined
+              : undefined
+          }
         />
       ))}
     </div>

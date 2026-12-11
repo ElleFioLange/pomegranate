@@ -382,10 +382,17 @@ const api = {
       ipcRenderer.on('preview:toggle', handler)
       return () => ipcRenderer.removeListener('preview:toggle', handler)
     },
-    /** Cmd+G (graphics) and Cmd+E (code): turn a mixer channel of the focused patch on or off */
-    onToggleMixerChannel: (callback: (channel: 'graphics' | 'editors') => void): (() => void) => {
-      const handler = (_event: Electron.IpcRendererEvent, channel: 'graphics' | 'editors'): void =>
-        callback(channel)
+    /**
+     * Cmd+G (graphics), Cmd+E (code) and Cmd+Shift+E (Poiesis's log): turn a mixer channel of the
+     * focused layer on or off
+     */
+    onToggleMixerChannel: (
+      callback: (channel: 'graphics' | 'editors' | 'log') => void
+    ): (() => void) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        channel: 'graphics' | 'editors' | 'log'
+      ): void => callback(channel)
       ipcRenderer.on('mixer:toggle', handler)
       return () => ipcRenderer.removeListener('mixer:toggle', handler)
     }
