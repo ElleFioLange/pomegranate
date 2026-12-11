@@ -450,9 +450,17 @@ canvas), ticks the bus if it runs, then `paletteMap.apply`s into its own `mapped
 frame for all its outputs. Layers and monitors are never mapped. Turning it on/off and changing
 the colours (preset, reverse, add/remove) fade over the mixer's `fadeSeconds`; picking a colour
 (`setColor`, `instant`) and the amount land at once. The PALETTE section is last in Controls
-(`components/PaletteControls.tsx`: on/off, preset swatches (picking one turns it on), colour
-inputs (right-click removes), +, ⇄ reverse, amount). Colour inputs keep the focus
-(`editorFocus.ts`'s `TEXT_INPUTS`). Sessions save it as `palette` (`{ enabled, colors, amount }`).
+(`components/PaletteControls.tsx`): on/off, then the palettes in shelves with labels and dividers:
+**this session** (`session`, saved in the .pom file), **global** (`global`, localStorage
+`pomegranate.palettes`) and **default** (`PALETTES`); empty shelves hide. Picking one only selects
+it (`pick`, `selected` is a `PaletteKey` like `default:ember`); it never turns the palette on. The
+selected swatch is outlined grey while the palette is off, red while on; it starts on the first
+default. Shift+click deletes a saved palette. Then the colours (`components/common/ColorPicker.tsx`,
+Pomegranate's own picker: saturation/brightness square, hue strip, hex box, remove; portalled like
+`FontSelect`, `data-keeps-focus`; right-click a swatch removes), +, ⇄ reverse; **save**: to session /
+global, each asking a name inline (`defaultPaletteName`); and amount. Editing the colours clears
+`selected`. Sessions save it as `palette` (`{ enabled, colors, amount, selected, saved }`); opening
+a session replaces the session shelf (emptied for files without one).
 
 ## Performance Window
 

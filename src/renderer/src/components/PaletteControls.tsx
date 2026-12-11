@@ -1,25 +1,70 @@
-import { cssGradient, MAX_COLORS, PALETTES, usePaletteStore } from '@renderer/graphics/palette'
+import { useRef, useState } from 'react'
+import {
+  cssGradient,
+  defaultPaletteName,
+  MAX_COLORS,
+  PaletteKey,
+  PaletteShelf,
+  PALETTES,
+  usePaletteStore
+} from '@renderer/graphics/palette'
+import ColorPicker from './common/ColorPicker'
+import { useModifiers } from '@renderer/utils/useModifiers'
 
-const same = (a: string[], b: string[]) => a.length === b.length && a.every((c, i) => c === b[i])
+type Swatch = { key: PaletteKey; name: string; colors: string[]; shelf?: PaletteShelf; id?: string }
 
 /**
  * PALETTE (last in Controls): maps the program into a palette, after everything else. The
- * presets, the gradient's colours (click one to pick it, right-click to take it out) and how
- * much of it shows. It applies to the live program and the preview mix alike.
+ * palettes saved to this session, then the ones saved on this computer, then the defaults; the
+ * picked one's colours (click one to change it), saving them, and how much shows. Picking a
+ * palette only chooses it: the on button maps the program. Applies to the live program and the
+ * preview mix alike.
  */
 export default function PaletteControls() {
   const {
     enabled,
     colors,
     amount,
+    selected,
+    session,
+    global,
     setEnabled,
-    setColors,
+    pick,
     setColor,
     addColor,
     removeColor,
     reverse,
-    setAmount
+    setAmount,
+    remove
   } = usePaletteStore()
+  const [naming, setNaming] = useState<PaletteShelf | null>(null)
+
+  const shelves: { label: string; swatches: Swatch[] }[] = [
+    {
+      label: 'this session',
+      swatches: session.map(({ id, name, colors }) => ({
+        key: `session:${id}`,
+        name,
+        colors,
+        shelf: 'session',
+        id
+      }))
+    },
+    {
+      label: 'global',
+      swatches: global.map(({ id, name, colors }) => ({
+        key: `global:${id}`,
+        name,
+        colors,
+        shelf: 'global',
+        id
+      }))
+    },
+    {
+      label: 'default',
+      swatches: PALETTES.map(({ name, colors }) => ({ key: `default:${name}`, name, colors }))
+    }
+  ]
 
   return (
     <div className="px-4 pb-4 text-xs flex flex-col gap-1 font-neon">
@@ -29,50 +74,35 @@ export default function PaletteControls() {
           className={`text-xs px-1.5 ${enabled ? 'bg-highlight border-highlight text-stone-50' : 'text-stone-400'}`}
           onClick={() => setEnabled(!enabled)}
           aria-pressed={enabled}
-          title="Map the program's colours into the palette, after everything else (fades over the mixer's fade time)"
+          title="Map the program's colours into the picked palette, after everything else (fades over the mixer's fade time)"
         >
           {enabled ? 'on' : 'off'}
         </button>
       </div>
-      <div className="grid grid-cols-5 gap-1" role="group" aria-label="Palettes">
-        {PALETTES.map((palette) => {
-          const current = same(palette.colors, colors)
-          return (
-            <button
-              key={palette.name}
-              className={`h-4 p-0 border ${current ? 'border-highlight outline outline-highlight' : 'border-stone-700'}`}
-              style={{ background: cssGradient(palette.colors) }}
-              onClick={() => {
-                setColors(palette.colors)
-                if (!enabled) setEnabled(true)
-              }}
-              aria-pressed={current}
-              title={palette.name}
-              aria-label={palette.name}
-            />
-          )
-        })}
-      </div>
-      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center mt-1">
+      {shelves
+        .filter(({ swatches }) => swatches.length > 0)
+        .map(({ label, swatches }, i) => (
+          <Shelf
+            key={label}
+            label={label}
+            divider={i > 0}
+            swatches={swatches}
+            selected={selected}
+            enabled={enabled}
+            onPick={(swatch) => pick(swatch.key, swatch.colors)}
+            onDelete={(swatch) => swatch.shelf && swatch.id && remove(swatch.shelf, swatch.id)}
+          />
+        ))}
+      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center mt-2">
         <span>colors</span>
         <div className="flex items-center gap-1 flex-wrap">
           {colors.map((color, index) => (
-            <input
+            <ColorPicker
               key={index}
-              type="color"
               value={color}
-              className="size-5 p-0 border border-stone-600 bg-transparent cursor-pointer"
-              onChange={({ target: { value } }) => setColor(index, value)}
-              onContextMenu={(event) => {
-                event.preventDefault()
-                removeColor(index)
-              }}
-              title={
-                colors.length > 1
-                  ? `${color}: click to change, right-click to take out`
-                  : `${color}: click to change`
-              }
-              aria-label={`Colour ${index + 1}`}
+              label={`Colour ${index + 1}`}
+              onChange={(value) => setColor(index, value)}
+              onRemove={colors.length > 1 ? () => removeColor(index) : undefined}
             />
           ))}
           {colors.length < MAX_COLORS && (
@@ -89,6 +119,29 @@ export default function PaletteControls() {
           </button>
         </div>
       </div>
+      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
+        <span>save</span>
+        {naming ? (
+          <NameInput shelf={naming} onDone={() => setNaming(null)} />
+        ) : (
+          <div className="flex gap-1">
+            <button
+              className="text-xs px-1.5"
+              onClick={() => setNaming('session')}
+              title="Save these colours with this session (written to the .pom file when you save the session)"
+            >
+              to session
+            </button>
+            <button
+              className="text-xs px-1.5"
+              onClick={() => setNaming('global')}
+              title="Save these colours on this computer, for every session"
+            >
+              global
+            </button>
+          </div>
+        )}
+      </div>
       <label className="grid grid-cols-[72px_auto_48px] gap-2 items-center">
         <span>amount</span>
         <input
@@ -101,6 +154,86 @@ export default function PaletteControls() {
         />
         <span className="text-right text-stone-400">{Math.round(amount * 100)}%</span>
       </label>
+    </div>
+  )
+}
+
+type ShelfProps = {
+  label: string
+  divider: boolean
+  swatches: Swatch[]
+  selected: PaletteKey | null
+  enabled: boolean
+  onPick: (swatch: Swatch) => void
+  onDelete: (swatch: Swatch) => void
+}
+
+/** One group of palettes under its label; saved ones delete with Shift+click */
+function Shelf({ label, divider, swatches, selected, enabled, onPick, onDelete }: ShelfProps) {
+  const { shift } = useModifiers()
+  return (
+    <div
+      className={`flex flex-col gap-1 ${divider ? 'border-t border-stone-700 pt-1.5 mt-1' : ''}`}
+    >
+      <span className="text-[10px] text-stone-500">{label}</span>
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label={`${label} palettes`}>
+        {swatches.map((swatch) => {
+          const current = swatch.key === selected
+          const deletes = shift && swatch.shelf !== undefined
+          return (
+            <button
+              key={swatch.key}
+              className={`h-4 p-0 border ${
+                current
+                  ? enabled
+                    ? 'border-highlight outline outline-highlight'
+                    : 'border-stone-400 outline outline-stone-400'
+                  : 'border-stone-700'
+              } ${deletes ? 'hover:border-dashed hover:border-red-500 hover:outline-none hover:opacity-50' : 'hover:border-highlight'}`}
+              style={{ background: cssGradient(swatch.colors) }}
+              onClick={(event) =>
+                event.shiftKey && swatch.shelf ? onDelete(swatch) : onPick(swatch)
+              }
+              aria-pressed={current}
+              title={swatch.shelf ? `${swatch.name} (Shift+click to delete)` : swatch.name}
+              aria-label={swatch.name}
+            />
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Names a palette being saved: Enter saves, Escape (or leaving it empty and blurring) doesn't */
+function NameInput({ shelf, onDone }: { shelf: PaletteShelf; onDone: () => void }) {
+  const [name, setName] = useState(defaultPaletteName)
+  const done = useRef(false)
+  const finish = (save: boolean) => {
+    if (done.current) return
+    done.current = true
+    if (save) usePaletteStore.getState().save(shelf, name)
+    onDone()
+  }
+  return (
+    <div className="flex gap-1 min-w-0">
+      <input
+        autoFocus
+        aria-label={`Name the palette (${shelf})`}
+        className="min-w-0 flex-1 bg-stone-950 border border-highlight px-1 py-0.5 outline-none"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onFocus={(event) => event.target.select()}
+        onBlur={() => finish(name.trim() !== '')}
+        onKeyDown={(event) => {
+          event.stopPropagation()
+          if (event.key === 'Enter') finish(true)
+          if (event.key === 'Escape') finish(false)
+        }}
+      />
+      <span className="self-center text-stone-500">
+        {shelf === 'session' ? 'session' : 'global'}
+      </span>
     </div>
   )
 }

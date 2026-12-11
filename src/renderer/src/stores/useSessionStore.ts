@@ -52,7 +52,14 @@ type LlyFile = {
   /** The beat clock's tempo */
   bpm?: number
   /** The palette (graphics/palette.ts); sessions without one leave it as it is */
-  palette?: { enabled: boolean; colors: string[]; amount: number }
+  palette?: {
+    enabled: boolean
+    colors: string[]
+    amount: number
+    /** The palette picked (`PaletteKey`), and the palettes saved to this session */
+    selected?: string | null
+    saved?: { id: string; name: string; colors: string[] }[]
+  }
 }
 
 /** Rewrites a mix's ids through a map, dropping ids the map doesn't know. */
@@ -140,9 +147,13 @@ export function serializeSession(): LlyFile {
     fadeSeconds,
     aspect: fixed ? aspectLabel(fixed) : null,
     bpm: useBeatClock.getState().bpm,
-    palette: (({ enabled, colors, amount }) => ({ enabled, colors, amount }))(
-      usePaletteStore.getState()
-    )
+    palette: (({ enabled, colors, amount, selected, session }) => ({
+      enabled,
+      colors,
+      amount,
+      selected,
+      saved: session
+    }))(usePaletteStore.getState())
   }
 }
 
@@ -227,14 +238,16 @@ export async function restoreSession(content: string): Promise<void> {
   const bpm = num(file.bpm)
   if (bpm !== undefined) useBeatClock.getState().setBpm(bpm)
 
-  // The palette (sessions from before it leave it as it is)
+  // The palette (sessions from before it leave it as it is). The session's own saved palettes
+  // go with it, so another session's never carry over
   if (isRecord(file.palette)) {
     const palette = usePaletteStore.getState()
     palette.setColors(cleanColors(file.palette.colors))
     const amount = num(file.palette.amount)
     if (amount !== undefined) palette.setAmount(amount)
     palette.setEnabled(file.palette.enabled === true)
-  }
+    palette.setSession(file.palette.saved, file.palette.selected)
+  } else usePaletteStore.getState().setSession([], usePaletteStore.getState().selected)
 
   const workingDirectory = str(file.workingDirectory)
   if (workingDirectory) await useWorkingDirectoryStore.getState().setDirectory(workingDirectory)
