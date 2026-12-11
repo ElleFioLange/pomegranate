@@ -189,6 +189,10 @@ const POMEGRANATE_KEYS = new Set([
   'Mod-Alt-Shift-s',
   'Mod-p',
   'Mod-l',
+  'Mod-Shift-l',
+  'Mod-;',
+  'Mod-Shift-g',
+  'Mod-Shift-e',
   'Mod-[',
   'Mod-]',
   // Folding (see folding.ts)

@@ -15,7 +15,7 @@ import { fontStack } from '@renderer/utils/fonts'
 import { editorRegistry, registerHomeEditor } from '@renderer/stores/editorRegistry'
 import TextOverlay from './TextOverlay'
 import { useBrowserStore } from '@renderer/stores/useBrowserStore'
-import { surfaceKey } from '@renderer/sources/poiesis/surface'
+import { surfaceKeys } from '@renderer/sources/poiesis/surface'
 import { hydraErrorMarks, setErrorMark } from '@renderer/sources/hydra/errorMarks'
 import { runKeymap } from '../../lines'
 import { keywordTagging } from '../../tagging'
@@ -103,7 +103,7 @@ export default function PoiesisEditor({ instanceId, environment }: PoiesisEditor
         // The Hydra editor's VS Code keys (keybindings.json) ahead of CodeMirror's defaults
         vscodeOptionKeys,
         keymap.of([
-          surfaceKey,
+          ...surfaceKeys,
           // Enter runs the line on the master bus
           ...runKeymap((line, text, from) => runLine(instanceId, line, text, { from })),
           ...cursorKeymap,

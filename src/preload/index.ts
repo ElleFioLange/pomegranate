@@ -383,16 +383,17 @@ const api = {
       return () => ipcRenderer.removeListener('preview:toggle', handler)
     },
     /**
-     * Cmd+G (graphics), Cmd+E (code) and Cmd+Shift+E (Poiesis's log): turn a mixer channel of the
-     * focused layer on or off
+     * Cmd+G (graphics), Cmd+E (code) and Cmd+L (Poiesis's log): turn a mixer channel of the
+     * focused layer on or off; with Shift (`fade`) it fades
      */
     onToggleMixerChannel: (
-      callback: (channel: 'graphics' | 'editors' | 'log') => void
+      callback: (channel: 'graphics' | 'editors' | 'log', fade: boolean) => void
     ): (() => void) => {
       const handler = (
         _event: Electron.IpcRendererEvent,
-        channel: 'graphics' | 'editors' | 'log'
-      ): void => callback(channel)
+        channel: 'graphics' | 'editors' | 'log',
+        fade = false
+      ): void => callback(channel, fade)
       ipcRenderer.on('mixer:toggle', handler)
       return () => ipcRenderer.removeListener('mixer:toggle', handler)
     }

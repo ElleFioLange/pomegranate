@@ -214,8 +214,9 @@ on `main` for it.
   `background`; `setTextStyle` merges, `DEFAULT_TEXT_STYLE` resets) is set from the POIESIS
   controls and saved in sessions. `TextOverlay` (performance/preview) applies all four; the main
   editor applies font, alignment and background through CSS variables and stays at 24px.
-  **Cmd+L** (Window menu → `poiesis:surface` IPC, and bound in both Poiesis editors ahead of
-  CodeMirror's select-line) and the editor header's always-present **switch to config / switch to
+  **Cmd+;** (Window menu → `poiesis:surface` IPC, and bound in both Poiesis editors through
+  `surfaceKeys`, which also bind Cmd+L / Cmd+Shift+L to the log channel ahead of CodeMirror's
+  select-line) and the editor header's always-present **switch to config / switch to
   poiesis** button call `togglePoiesisSurface` (`surface.ts`), which flips `openSurface` on the
   focused Poiesis layer.
   Switching to Poiesis (`focus.ts`, a `useSourcesStore` subscription) hides the file browser if a
@@ -225,8 +226,8 @@ on `main` for it.
   Three mixer channels: **text** (the main overlay, keyed by the instance id; the label comes from
   `manifest.editorLabel`), **config** (an extra overlay keyed `${instanceId}/config`, off by
   default) and **log** (`${instanceId}/log`, on by default: `ui/components/poiesis/LogOverlay.tsx`,
-  the lines that ran; Cmd+Shift+E, Actions > Toggle Poiesis Log, `mixer:toggle` with `'log'`,
-  only while Poiesis is focused, `toggleTarget`). `TextOverlay` no longer draws the log; it records
+  the lines that ran; Cmd+L cuts and Cmd+Shift+L fades it, Actions > Toggle / Fade Poiesis Log,
+  `mixer:toggle` with `'log'`, only while Poiesis is focused, `toggleTarget`). `TextOverlay` no longer draws the log; it records
   where its lines start (`ui/lineStarts.ts`, `recordLineStarts`, keeping the snapshot from before
   the poem changed) so the log overlay can slide a line in from there (`lineStartsBefore`). The
   main editor always shows its log; the channel only affects the overlays. Extra overlays (`graphics/overlayIds.ts`: `overlayId`, `splitOverlayId`,
@@ -342,7 +343,7 @@ Bodies take $1/${1:x} (CodeMirror snippet fields, one cursor only), $0, $CURSOR_
 $CURSOR_INDEX and $SELECTION. Off macOS, Window > Minimize has no Ctrl+M so it can't take the key.
 Page up/down, go to top/bottom and copy lines from keybindings.json are Mac-only (they collide off
 the Mac); there Ctrl+Alt+Shift+I/K moves lines, since move lines comes later in the file.
-Cmd+G and Cmd+E (and Cmd+Shift+E for Poiesis's log) (Actions menu, `mixer:toggle` IPC, handled in `App.tsx`) turn the focused patch's graphics and code on and off in the mixer: in the preview mix while preview mode is on (the live mix is left alone), otherwise the live mix. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. A layer with no graphics channel (Poiesis) has Cmd+G on its main overlay (the text), Cmd+E on its config and Cmd+Shift+E on its log, `toggleTarget` in `graphics/overlayIds.ts`; the mixer shows the keys on those rows.
+Cmd+G and Cmd+E (and Cmd+L for Poiesis's log) (Actions menu, `mixer:toggle` IPC with the key and a `fade` flag, `utils/actions/mixerToggle.ts`'s `toggleMixerChannel`) turn the focused patch's graphics and code on and off in the mixer at once: in the preview mix while preview mode is on (the live mix is left alone), otherwise the live mix. With Shift (Cmd+Shift+G / E / L) they fade the channel in or out over the mixer's fade time through `fadeLiveTo` (a target built from the live mix, or from the running fade's target so a second press mid-fade turns back or joins it; a cut mid-fade lands on that target); in preview mode they cut. The mixer's hint shows both keys. Off macOS they are Ctrl+G and Ctrl+E like every other Cmd shortcut. A layer with no graphics channel (Poiesis) has Cmd+G on its main overlay (the text), Cmd+E on its config and Cmd+Shift+E on its log, `toggleTarget` in `graphics/overlayIds.ts`; the mixer shows the keys on those rows.
 Hydra patches are formatted with Prettier (`sources/hydra/format.ts`, the repo's style at 80
 columns) before every preview and run, and by Format Patch (Cmd/Ctrl+F, Actions menu), keeping the
 cursor's line (or, off screen, the top line) at the same height (`screenAnchor`). Code that

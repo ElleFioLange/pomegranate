@@ -28,10 +28,12 @@ type ChannelControlProps = {
   update: (updates: Partial<MixerParams>) => void
   /** The key that turns this channel on and off (the focused layer's, on the live mix) */
   keys?: string
+  /** The key that fades it in or out */
+  fadeKeys?: string
 }
 
 /** One channel of a layer (its code overlay or its graphics): on/off, opacity and blend mode. */
-function ChannelControl({ label, title, params, update, keys }: ChannelControlProps) {
+function ChannelControl({ label, title, params, update, keys, fadeKeys }: ChannelControlProps) {
   const enabled = params.enabled ?? false
   return (
     <div className="grid grid-cols-[12px_56px_minmax(0,1fr)_auto] gap-2 items-center">
@@ -40,7 +42,11 @@ function ChannelControl({ label, title, params, update, keys }: ChannelControlPr
         className={`text-left text-xs border-none bg-transparent hover:bg-transparent p-0 text-stone-400 hover:text-highlight ${enabled ? 'hover:line-through' : 'line-through opacity-60'}`}
         onClick={() => update({ enabled: !enabled })}
         {...(keys
-          ? hint(`Turn ${title} ${enabled ? 'off' : 'on'}`, keys)
+          ? hint(
+              `Turn ${title} ${enabled ? 'off' : 'on'}`,
+              keys,
+              ...(fadeKeys ? [[fadeKeys, 'fades'] as [string, string]] : [])
+            )
           : { title: `${title}: click to turn ${enabled ? 'off' : 'on'}` })}
       >
         {label}
@@ -151,6 +157,7 @@ function LayerGroup({
           params={graphics}
           update={(updates) => updateParams(id, 'graphics', updates)}
           keys={keyed ? SHORTCUTS.toggleGraphics : undefined}
+          fadeKeys={SHORTCUTS.fadeGraphics}
         />
       )}
       {editor && (
@@ -160,6 +167,7 @@ function LayerGroup({
           params={editor}
           update={(updates) => updateParams(id, 'editors', updates)}
           keys={keyed ? (graphics ? SHORTCUTS.toggleCode : SHORTCUTS.toggleGraphics) : undefined}
+          fadeKeys={graphics ? SHORTCUTS.fadeCode : SHORTCUTS.fadeGraphics}
         />
       )}
       {extras.map(({ channel, id: extraId, params }, index) => (
@@ -169,8 +177,8 @@ function LayerGroup({
           title={`${name} ${channel} overlay`}
           params={params}
           update={(updates) => updateParams(extraId, 'editors', updates)}
-          // Without graphics (Poiesis), Cmd+G is the text, Cmd+E the config and Cmd+Shift+E the
-          // log (toggleTarget)
+          // Without graphics (Poiesis), Cmd+G is the text, Cmd+E the config and Cmd+L the log
+          // (toggleTarget); with Shift they fade
           keys={
             keyed && !graphics
               ? channel === 'log'
@@ -180,6 +188,7 @@ function LayerGroup({
                   : undefined
               : undefined
           }
+          fadeKeys={channel === 'log' ? SHORTCUTS.fadeLog : SHORTCUTS.fadeCode}
         />
       ))}
     </div>

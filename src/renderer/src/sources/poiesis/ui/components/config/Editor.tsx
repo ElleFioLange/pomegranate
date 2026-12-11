@@ -17,7 +17,7 @@ import {
   scheduleConfigCheck
 } from '@renderer/sources/poiesis/configCheck'
 import { gotoLineKey, gotoLineTheme } from '@renderer/sources/hydra/gotoLine'
-import { surfaceKey } from '@renderer/sources/poiesis/surface'
+import { surfaceKeys } from '@renderer/sources/poiesis/surface'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { ActiveSource } from '@renderer/sources/types'
 import Navigation from './Navigation'
@@ -133,7 +133,7 @@ export default function ConfigEditor({ instanceId, environment }: ConfigEditorPr
         multipleCursors,
         vscodeOptionKeys,
         keymap.of([
-          surfaceKey,
+          ...surfaceKeys,
           // Go to line (Ctrl+G on the Mac, Alt+G elsewhere), as in the Hydra editor
           gotoLineKey,
           ...cursorKeymap,

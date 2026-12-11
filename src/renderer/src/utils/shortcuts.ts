@@ -27,7 +27,7 @@ export const SHORTCUTS = {
   nthPreset: 'Mod+Alt+', // + the mixer preset's number, 1–9
   fadeToLive: 'Mod+Shift+Enter',
   togglePoiesis: 'Mod+P',
-  poiesisSurface: 'Mod+L',
+  poiesisSurface: 'Mod+;',
   previewMode: 'Mod+Alt+P',
   toggleDocs: 'Mod+Shift+D',
   /** Help > Search Commands (on the Mac, macOS's own Help search) */
@@ -40,8 +40,12 @@ export const SHORTCUTS = {
   openSession: 'Mod+Alt+O',
   toggleGraphics: 'Mod+G',
   toggleCode: 'Mod+E',
+  /** The same channels faded in or out over the mixer's fade time */
+  fadeGraphics: 'Mod+Shift+G',
+  fadeCode: 'Mod+Shift+E',
   /** Poiesis's log channel, only while Poiesis is focused */
-  toggleLog: 'Mod+Shift+E',
+  toggleLog: 'Mod+L',
+  fadeLog: 'Mod+Shift+L',
   // The bracket keys fold blocks in the Hydra editor (see sources/hydra/folding.ts)
   foldBlock: isMac ? 'Mod+Alt+[' : 'Ctrl+Shift+[',
   unfoldBlock: isMac ? 'Mod+Alt+]' : 'Ctrl+Shift+]',

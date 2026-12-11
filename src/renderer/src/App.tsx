@@ -39,7 +39,7 @@ import { parseAspect, useAspectStore } from './stores/useAspectStore'
 import { masterBus } from './graphics/masterBus'
 import { paletteMap } from './graphics/paletteMap'
 import { useLensStore } from './graphics/lens'
-import { toggleTarget } from './graphics/overlayIds'
+import { toggleMixerChannel } from './utils/actions/mixerToggle'
 import { runEditHistory } from './utils/editHistory'
 import { installRecording } from './recording/recorder'
 
@@ -194,7 +194,7 @@ function App(): React.JSX.Element {
     // Cmd+1–9 pick a patch, Cmd+[ and Cmd+] step through them
     const uninstallPatchKeys = installPatchKeys()
 
-    // Cmd+L: the Poiesis layer between its text and its config
+    // Cmd+;: the Poiesis layer between its text and its config
     const unsubPoiesisSurface = window.api.actions.onTogglePoiesisSurface(togglePoiesisSurface)
 
     // The close button leaves the full preview; closing or quitting asks about unsaved patches
@@ -203,15 +203,8 @@ function App(): React.JSX.Element {
     // Cmd+G and Cmd+E: the focused patch's graphics and code on or off in the mixer (Poiesis:
     // its text and its config; in the preview mix while preview mode is on, leaving the live mix
     // alone)
-    const unsubMixerToggle = window.api.actions.onToggleMixerChannel((key) => {
-      const { focused } = useSourcesStore.getState()
-      const preview = usePreviewStore.getState()
-      const mix = preview.active ? preview : useGraphicsStore.getState()
-      const target = focused ? toggleTarget(focused, key, mix) : null
-      const current = target ? mix[target.channel][target.id] : undefined
-      if (target && current)
-        mix.updateParams(target.id, target.channel, { enabled: !current.enabled })
-    })
+    // (Cmd+L: Poiesis's log; with Shift they fade over the mixer's fade time)
+    const unsubMixerToggle = window.api.actions.onToggleMixerChannel(toggleMixerChannel)
 
     return () => {
       navigator.mediaDevices?.removeEventListener('devicechange', refreshDevices)

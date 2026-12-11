@@ -355,7 +355,7 @@ function createMenu(): void {
         },
         {
           label: 'Switch Poiesis Text / Config',
-          accelerator: 'CmdOrCtrl+L',
+          accelerator: 'CmdOrCtrl+;',
           click: () => mainWindowRef?.webContents.send('poiesis:surface')
         },
         {
@@ -424,29 +424,38 @@ function createMenu(): void {
           }
         },
         { type: 'separator' },
-        // Turn the focused patch's channels on and off in the mixer (Ctrl+G / Ctrl+E off the Mac,
-        // where the editor's go to line is Alt+G)
+        // Turn the focused patch's channels on and off in the mixer, at once or (with Shift) fading
+        // over the mixer's fade time (Ctrl off the Mac, where the editor's go to line is Alt+G)
         {
           label: 'Toggle Patch Graphics',
           accelerator: 'CmdOrCtrl+G',
-          click: () => {
-            mainWindowRef?.webContents.send('mixer:toggle', 'graphics')
-          }
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'graphics', false)
+        },
+        {
+          label: 'Fade Patch Graphics',
+          accelerator: 'CmdOrCtrl+Shift+G',
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'graphics', true)
         },
         {
           label: 'Toggle Patch Code',
           accelerator: 'CmdOrCtrl+E',
-          click: () => {
-            mainWindowRef?.webContents.send('mixer:toggle', 'editors')
-          }
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'editors', false)
+        },
+        {
+          label: 'Fade Patch Code',
+          accelerator: 'CmdOrCtrl+Shift+E',
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'editors', true)
         },
         {
           // Only while Poiesis is focused (the renderer's toggleTarget)
           label: 'Toggle Poiesis Log',
-          accelerator: 'CmdOrCtrl+Shift+E',
-          click: () => {
-            mainWindowRef?.webContents.send('mixer:toggle', 'log')
-          }
+          accelerator: 'CmdOrCtrl+L',
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'log', false)
+        },
+        {
+          label: 'Fade Poiesis Log',
+          accelerator: 'CmdOrCtrl+Shift+L',
+          click: () => mainWindowRef?.webContents.send('mixer:toggle', 'log', true)
         },
         { type: 'separator' },
         // The beat clock (renderer graphics/beatClock.ts)
