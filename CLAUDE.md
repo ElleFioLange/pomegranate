@@ -651,9 +651,14 @@ beat clock, Devices and a folded panel's header (`PANEL_HEADER`) keep their pixe
 shares of that group. Every sidebar panel folds down to its header: `Header`'s `panel` prop draws
 an arrow (▾/▸, `CollapseArrow`) before the title that calls `usePanelsStore.toggle(panel)`
 (`stores/usePanelsStore.ts`: `collapsed` per `SidePanel`, `handlers` set by Layout, which owns
-the sizes: the group's panels through `ImperativePanelHandle` collapse/expand, reported back by
-`onCollapse`/`onExpand`; the mixer through `collapsed.mixer`, its height then the header's).
-Devices starts folded, so Controls gets most of the room (62% of what's left, the palette 38%). **Cmd+M** (Window > Expand Mixer, `mixer:expand` IPC → `useMixerLayoutStore.toggle`; Ctrl+Shift+M
+the sizes: the group's panels through its `ImperativePanelGroupHandle`, `fold` setting the whole
+layout so the room a panel frees or needs goes to or comes from Controls, then the palette, never
+the fixed clock or Devices (the library alone would hand it to the next panel, opening a folded
+Devices); with neither open, the other of the two opens. A panel opens back to its size before
+folding (`openSizes`). Dragging a panel shut still reports through `onCollapse`/`onExpand`. The
+mixer folds through `collapsed.mixer`, its height then the header's). The arrow is an SVG chevron,
+right while folded and turned down while open. Devices starts folded, so Controls gets most of
+the room (58% of what's left, the palette 42%). **Cmd+M** (Window > Expand Mixer, `mixer:expand` IPC → `useMixerLayoutStore.toggle`; Ctrl+Shift+M
 off the Mac, where Ctrl+M is the snippet key; Window > Minimize has no key on any platform) or the
 **expand / collapse** button left of **preview** in the mixer's header gives the mixer the whole
 sidebar: the group under it is hidden (`display: none`), still mounted. It never moves the focus.

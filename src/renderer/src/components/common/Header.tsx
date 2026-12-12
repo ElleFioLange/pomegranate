@@ -76,18 +76,30 @@ export default function Header({
   )
 }
 
-/** The arrow before a sidebar panel's title: ▾ open, ▸ folded down to the header */
+/** The arrow before a sidebar panel's title: down while open, right while folded to the header */
 function CollapseArrow({ panel, title }: { panel: SidePanel; title: string }) {
   const collapsed = usePanelsStore((state) => state.collapsed[panel])
   const toggle = usePanelsStore((state) => state.toggle)
   return (
     <button
-      className="shrink-0 w-6 pl-2 text-xs border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight"
+      className="shrink-0 w-6 pl-2 flex items-center border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight"
       onClick={() => toggle(panel)}
       aria-expanded={!collapsed}
       title={`${collapsed ? 'Open' : 'Fold'} ${title.toLowerCase()}`}
     >
-      {collapsed ? '▸' : '▾'}
+      {/* A chevron pointing right while folded, down while open */}
+      <svg
+        viewBox="0 0 10 10"
+        className={`size-2.5 transition-transform ${collapsed ? '' : 'rotate-90'}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3.5 1.5 7 5l-3.5 3.5" />
+      </svg>
     </button>
   )
 }
