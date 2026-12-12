@@ -7,8 +7,9 @@ import { LUT_SIZE, paletteLut, usePaletteStore } from './palette'
  * by the live and the preview compositor; each passes its own canvas to draw the result into, so
  * one compositor's frame never overwrites the other's.
  *
- * Changing the palette (a preset, reverse, adding or taking out a colour) and turning it on or
- * off fade over the mixer's fade time; picking a colour and the amount slider change at once.
+ * Changing the palette (a preset, reverse, adding or taking out a stop) and turning it on or
+ * off fade over the mixer's fade time; picking a colour, dragging a stop or a midpoint and the
+ * amount slider change at once.
  */
 
 const VERTEX = `
@@ -67,14 +68,15 @@ class PaletteMap {
   private uploaded: Float32Array | null = null
 
   constructor() {
-    const { colors, enabled } = usePaletteStore.getState()
-    this.toLut = this.fromLut = paletteLut(colors)
+    const { gradient, enabled } = usePaletteStore.getState()
+    this.toLut = this.fromLut = paletteLut(gradient)
     this.toLevel = this.fromLevel = enabled ? 1 : 0
     usePaletteStore.subscribe((state, previous) => {
       const seconds = useMixerPresetsStore.getState().fadeSeconds
-      if (state.colors !== previous.colors) {
-        this.fromLut = state.instant ? paletteLut(state.colors) : this.shownLut()
-        this.toLut = paletteLut(state.colors)
+      if (state.gradient !== previous.gradient) {
+        const next = paletteLut(state.gradient)
+        this.fromLut = state.instant ? next : this.shownLut()
+        this.toLut = next
         this.lutRamp = state.instant ? null : { start: performance.now(), seconds }
       }
       if (state.enabled !== previous.enabled) {

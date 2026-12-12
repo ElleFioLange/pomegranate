@@ -2,76 +2,67 @@ import { useRef, useState } from 'react'
 import {
   cssGradient,
   defaultPaletteName,
-  MAX_COLORS,
+  evenGradient,
+  Gradient,
   PaletteKey,
   PaletteShelf,
   PALETTES,
   usePaletteStore
 } from '@renderer/graphics/palette'
-import ColorPicker from './common/ColorPicker'
+import GradientEditor from './GradientEditor'
 import { useModifiers } from '@renderer/utils/useModifiers'
 
-type Swatch = { key: PaletteKey; name: string; colors: string[]; shelf?: PaletteShelf; id?: string }
+type Swatch = {
+  key: PaletteKey
+  name: string
+  gradient: Gradient
+  shelf?: PaletteShelf
+  id?: string
+}
+
+/** The presets as gradients, made once */
+const DEFAULT_SWATCHES: Swatch[] = PALETTES.map(({ name, colors }) => ({
+  key: `default:${name}`,
+  name,
+  gradient: evenGradient(colors)
+}))
 
 /**
  * PALETTE (last in Controls): maps the program into a palette, after everything else. The
  * palettes saved to this session, then the ones saved on this computer, then the defaults; the
- * picked one's colours (click one to change it), saving them, and how much shows. Picking a
+ * gradient editor (GradientEditor.tsx), saving the gradient, and how much shows. Picking a
  * palette turns it on; the on button turns it off and on again. Applies to the live program and the
  * preview mix alike.
  */
 export default function PaletteControls() {
-  const {
-    enabled,
-    colors,
-    amount,
-    selected,
-    session,
-    global,
-    setEnabled,
-    pick,
-    setColor,
-    addColor,
-    removeColor,
-    moveColor,
-    reverse,
-    setAmount,
-    remove
-  } = usePaletteStore()
+  const { enabled, amount, selected, session, global, setEnabled, pick, setAmount, remove } =
+    usePaletteStore()
   const [naming, setNaming] = useState<PaletteShelf | null>(null)
-  // Dragging a colour to reorder: which one, and where it would go (before that index; the
-  // length for the end)
-  const [dragging, setDragging] = useState<number | null>(null)
-  const [dropAt, setDropAt] = useState<number | null>(null)
-  const endDrag = () => {
-    setDragging(null)
-    setDropAt(null)
-  }
 
   const shelves: { label: string; swatches: Swatch[] }[] = [
     {
       label: 'this session',
-      swatches: session.map(({ id, name, colors }) => ({
+      swatches: session.map(({ id, name, gradient }) => ({
         key: `session:${id}`,
         name,
-        colors,
+        gradient,
         shelf: 'session',
         id
       }))
     },
     {
       label: 'global',
-      swatches: global.map(({ id, name, colors }) => ({
+      swatches: global.map(({ id, name, gradient }) => ({
         key: `global:${id}`,
         name,
-        colors,
+        gradient,
         shelf: 'global',
         id
       }))
     },
     {
       label: 'default',
-      swatches: PALETTES.map(({ name, colors }) => ({ key: `default:${name}`, name, colors }))
+      swatches: DEFAULT_SWATCHES
     }
   ]
 
@@ -98,76 +89,12 @@ export default function PaletteControls() {
             swatches={swatches}
             selected={selected}
             enabled={enabled}
-            onPick={(swatch) => pick(swatch.key, swatch.colors)}
+            onPick={(swatch) => pick(swatch.key, swatch.gradient)}
             onDelete={(swatch) => swatch.shelf && swatch.id && remove(swatch.shelf, swatch.id)}
           />
         ))}
-      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center mt-2">
-        <span>colors</span>
-        <div className="flex items-center gap-1 flex-wrap">
-          {colors.map((color, index) => (
-            <div
-              key={index}
-              draggable
-              className={`flex border-l-2 pl-px -ml-[3px] ${
-                dropAt === index &&
-                dragging !== null &&
-                dragging !== index &&
-                dragging !== index - 1
-                  ? 'border-highlight'
-                  : 'border-transparent'
-              } ${dragging === index ? 'opacity-40' : ''} ${
-                index === colors.length - 1 &&
-                dropAt === colors.length &&
-                dragging !== null &&
-                dragging !== index
-                  ? 'border-r-2 border-r-highlight pr-px'
-                  : ''
-              }`}
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'move'
-                // Some browsers only start a drag with data set
-                event.dataTransfer.setData('text/plain', color)
-                setDragging(index)
-              }}
-              onDragOver={(event) => {
-                if (dragging === null) return
-                event.preventDefault()
-                event.dataTransfer.dropEffect = 'move'
-                // Before this swatch, or after it when past its middle
-                const box = event.currentTarget.getBoundingClientRect()
-                setDropAt(event.clientX < box.left + box.width / 2 ? index : index + 1)
-              }}
-              onDrop={(event) => {
-                event.preventDefault()
-                if (dragging !== null && dropAt !== null)
-                  // Taking it out first shifts the later places down by one
-                  moveColor(dragging, dropAt > dragging ? dropAt - 1 : dropAt)
-                endDrag()
-              }}
-              onDragEnd={endDrag}
-            >
-              <ColorPicker
-                value={color}
-                label={`Colour ${index + 1}`}
-                onChange={(value) => setColor(index, value)}
-                onRemove={colors.length > 1 ? () => removeColor(index) : undefined}
-              />
-            </div>
-          ))}
-          {colors.length < MAX_COLORS && (
-            <button className="text-xs px-1" onClick={addColor} title="Add a colour">
-              +
-            </button>
-          )}
-          <button
-            className="text-xs px-1"
-            onClick={reverse}
-            title="Reverse the palette: dark parts take the light end"
-          >
-            ⇄
-          </button>
-        </div>
+      <div className="mt-2">
+        <GradientEditor />
       </div>
       <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
         <span>save</span>
@@ -178,14 +105,14 @@ export default function PaletteControls() {
             <button
               className="text-xs px-1.5"
               onClick={() => setNaming('session')}
-              title="Save these colours with this session (written to the .pom file when you save the session)"
+              title="Save this gradient with this session (written to the .pom file when you save the session)"
             >
               to session
             </button>
             <button
               className="text-xs px-1.5"
               onClick={() => setNaming('global')}
-              title="Save these colours on this computer, for every session"
+              title="Save this gradient on this computer, for every session"
             >
               global
             </button>
@@ -240,7 +167,7 @@ function Shelf({ label, divider, swatches, selected, enabled, onPick, onDelete }
                     : 'border-stone-400 outline outline-stone-400'
                   : 'border-stone-700'
               } ${deletes ? 'hover:border-dashed hover:border-red-500 hover:outline-none hover:opacity-50' : 'hover:border-highlight'}`}
-              style={{ background: cssGradient(swatch.colors) }}
+              style={{ background: cssGradient(swatch.gradient) }}
               onClick={(event) =>
                 event.shiftKey && swatch.shelf ? onDelete(swatch) : onPick(swatch)
               }

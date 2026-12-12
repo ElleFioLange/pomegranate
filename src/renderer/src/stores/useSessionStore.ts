@@ -16,7 +16,7 @@ import { baseName, isRecord, num, str } from '@renderer/sources/session'
 import run from '@renderer/utils/actions/run'
 import { aspectLabel, parseAspect, useAspectStore } from './useAspectStore'
 import { useBeatClock } from '@renderer/graphics/beatClock'
-import { cleanColors, usePaletteStore } from '@renderer/graphics/palette'
+import { cleanGradient, Gradient, usePaletteStore } from '@renderer/graphics/palette'
 import { v4 as uuid } from 'uuid'
 
 /**
@@ -54,11 +54,13 @@ type LlyFile = {
   /** The palette (graphics/palette.ts); sessions without one leave it as it is */
   palette?: {
     enabled: boolean
-    colors: string[]
+    /** Stops and midpoints; files from before them have only `colors`, spread evenly */
+    gradient?: Gradient
+    colors?: string[]
     amount: number
     /** The palette picked (`PaletteKey`), and the palettes saved to this session */
     selected?: string | null
-    saved?: { id: string; name: string; colors: string[] }[]
+    saved?: { id: string; name: string; gradient?: Gradient; colors?: string[] }[]
   }
 }
 
@@ -147,9 +149,9 @@ export function serializeSession(): LlyFile {
     fadeSeconds,
     aspect: fixed ? aspectLabel(fixed) : null,
     bpm: useBeatClock.getState().bpm,
-    palette: (({ enabled, colors, amount, selected, session }) => ({
+    palette: (({ enabled, gradient, amount, selected, session }) => ({
       enabled,
-      colors,
+      gradient,
       amount,
       selected,
       saved: session
@@ -242,7 +244,7 @@ export async function restoreSession(content: string): Promise<void> {
   // go with it, so another session's never carry over
   if (isRecord(file.palette)) {
     const palette = usePaletteStore.getState()
-    palette.setColors(cleanColors(file.palette.colors))
+    palette.setGradient(cleanGradient(file.palette.gradient, file.palette.colors))
     const amount = num(file.palette.amount)
     if (amount !== undefined) palette.setAmount(amount)
     palette.setEnabled(file.palette.enabled === true)

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 type ColorPickerProps = {
@@ -8,6 +8,11 @@ type ColorPickerProps = {
   /** A remove button in the picker, when given */
   onRemove?: () => void
   label: string
+  /** The swatch's hover text (by default the colour and what clicking does) */
+  title?: string
+  /** Whether the picker is open, when the caller opens it too (a double-click elsewhere) */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 /** The picker's size, px */
@@ -75,8 +80,23 @@ function useDrag(onMove: (x: number, y: number) => void) {
  * saturation and brightness in a square, a hue strip and the hex code. Changes land as you drag.
  * Escape or a click elsewhere closes it.
  */
-export default function ColorPicker({ value, onChange, onRemove, label }: ColorPickerProps) {
-  const [open, setOpen] = useState(false)
+export default function ColorPicker({
+  value,
+  onChange,
+  onRemove,
+  label,
+  title,
+  open: openProp,
+  onOpenChange
+}: ColorPickerProps) {
+  const [openState, setOpenState] = useState(false)
+  const open = openProp ?? openState
+  const openChange = useRef(onOpenChange)
+  openChange.current = onOpenChange
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next)
+    openChange.current?.(next)
+  }, [])
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null)
   // Kept apart from the hex, so hue holds while the colour is grey or black
   const [hsv, setHsv] = useState(() => hexToHsv(value))
@@ -121,7 +141,7 @@ export default function ColorPicker({ value, onChange, onRemove, label }: ColorP
     }
     doc.addEventListener('pointerdown', away, true)
     return () => doc.removeEventListener('pointerdown', away, true)
-  }, [open])
+  }, [open, setOpen])
 
   const dragSquare = useDrag((x, y) => set({ ...hsv, s: x, v: 1 - y }))
   const dragHue = useDrag((x) => set({ ...hsv, h: x * 360 }))
@@ -221,7 +241,7 @@ export default function ColorPicker({ value, onChange, onRemove, label }: ColorP
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        title={`${value}: click to change, drag to reorder${onRemove ? ', right-click to take out' : ''}`}
+        title={title ?? `${value}: click to change${onRemove ? ', right-click to take out' : ''}`}
         className={`size-5 p-0 border ${open ? 'border-highlight' : 'border-stone-600 hover:border-highlight'}`}
         style={{ background: value }}
         onClick={() => setOpen(!open)}

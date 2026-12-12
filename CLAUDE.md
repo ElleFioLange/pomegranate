@@ -463,28 +463,42 @@ never go through it, and editor overlays are drawn on top, so it only changes th
 
 **Palette** (`graphics/palette.ts`, `graphics/paletteMap.ts`): the very last step of the
 program, after the mix and the master bus: a gradient map. Each pixel's brightness (premultiplied,
-so see-through parts read as black) is looked up in a 256-entry table through `colors` (darkest
-first, 1–`MAX_COLORS`; one colour runs from black), mixed with the picture by `amount`.
-`usePaletteStore` (`enabled`, `colors`, `amount`, `instant`) holds it; `PALETTES` are the presets.
-`paletteMap` is one shared WebGL pass set on both the live and the preview compositor
-(`Compositor.setPalette`); each compositor's `programFrame` mixes (into the bus's `mix` or its own
-canvas), ticks the bus if it runs, then `paletteMap.apply`s into its own `mapped` canvas, once a
-frame for all its outputs. Layers and monitors are never mapped. Turning it on/off and changing
-the colours (preset, reverse, add/remove) fade over the mixer's `fadeSeconds`; picking a colour
-(`setColor`, `instant`) and the amount land at once. The PALETTE section is last in Controls
-(`components/PaletteControls.tsx`): on/off, then the palettes in shelves with labels and dividers:
-**this session** (`session`, saved in the .pom file), **global** (`global`, localStorage
-`pomegranate.palettes`) and **default** (`PALETTES`); empty shelves hide. Picking one selects it
-and turns the palette on (`pick`, `selected` is a `PaletteKey` like `default:ember`). The
-selected swatch is outlined grey while the palette is off, red while on; it starts on the first
-default. Shift+click deletes a saved palette. Then the colours (`components/common/ColorPicker.tsx`,
-Pomegranate's own picker: saturation/brightness square, hue strip, hex box, remove; portalled like
-`FontSelect`, `data-keeps-focus`; right-click a swatch removes; drag a swatch to reorder, HTML5
-drag and drop with a red bar where it lands, `moveColor`, fading like other colour changes), +,
-⇄ reverse; **save**: to session /
-global, each asking a name inline (`defaultPaletteName`); and amount. Editing the colours clears
-`selected`. Sessions save it as `palette` (`{ enabled, colors, amount, selected, saved }`); opening
-a session replaces the session shelf (emptied for files without one).
+so see-through parts read as black) is looked up in a 256-entry table (`paletteLut`) through the
+`gradient`, mixed with the picture by `amount`. A `Gradient` is `{ stops, mids }`: `stops` are
+`{ color, at }` (place 0–1) in order, 2–`MAX_STOPS`; `mids[i]` is where in the stretch from stop
+i to i+1 the two colours are half and half (`MID_MIN`–`MID_MAX`, 0.5 even), interpolated with
+`midCurve`, the same curve as a CSS colour hint, so `cssGradient` swatches match the shader
+(`colorAt` samples it). Places outside the end stops take the end colours. Presets (`PALETTES`)
+are plain colour lists made even by `evenGradient`; `cleanGradient(gradient, colors)` reads a
+gradient or, from before stops, an even `colors` list (sessions, saved palettes).
+`usePaletteStore` (`enabled`, `gradient`, `amount`, `instant`) holds it with `addStop(at)` (the
+colour the gradient has there; returns the index), `removeStop`, `moveStop(index, at)` (re-sorts,
+returns the new index), `setMid`, `setStopColor`, `reverse`, `setGradient`. `paletteMap` is one
+shared WebGL pass set on both the live and the preview compositor (`Compositor.setPalette`); each
+compositor's `programFrame` mixes (into the bus's `mix` or its own canvas), ticks the bus if it
+runs, then `paletteMap.apply`s into its own `mapped` canvas, once a frame for all its outputs.
+Layers and monitors are never mapped. Turning it on/off and changing the gradient (preset,
+reverse, add/remove a stop) fade over the mixer's `fadeSeconds`; picking a colour, dragging a stop
+or a midpoint (`instant`) and the amount land at once. The PALETTE section is last in Controls
+(`components/PaletteControls.tsx`): on/off, then the palettes in shelves with labels and
+dividers: **this session** (`session`, saved in the .pom file), **global** (`global`,
+localStorage `pomegranate.palettes`) and **default**; empty shelves hide. Picking one selects it
+and turns the palette on (`pick`, `selected` is a `PaletteKey` like `default:ember`). The selected
+swatch is outlined grey while the palette is off, red while on; it starts on the first default.
+Shift+click deletes a saved palette. Then the gradient editor (`components/GradientEditor.tsx`,
+like Photoshop's): the bar, a row of midpoint diamonds and a row of house-shaped stops. A
+pointer-down on the bar or the stop row adds a stop there and drags it; dragging a stop moves it,
+and more than `PULL_OFF_PX` below the row takes it out on release (kept at two); dragging a
+diamond moves its midpoint; double-click a stop opens its colour. Under the bar the picked stop's
+colour (`components/common/ColorPicker.tsx`, Pomegranate's own picker, portalled like
+`FontSelect`, `data-keeps-focus`, optionally controlled with `open`/`onOpenChange`), location %
+and delete, or the picked midpoint's %, then ⇄ reverse. The editor keeps the focus
+(`data-keeps-focus`): Delete removes the picked stop, Left/Right nudge it or the midpoint 1%
+(Shift 10%), Escape lets go. Then **save**: to session / global, each asking a name inline
+(`defaultPaletteName`); and amount. Editing the gradient clears `selected`. Sessions save it as
+`palette` (`{ enabled, gradient, amount, selected, saved }`, saved palettes `{ id, name, gradient
+}`; older files' `colors` still read); opening a session replaces the session shelf (emptied for
+files without one).
 
 **Lens** (Cmd/Ctrl+Shift+I, Window > Preview Poiesis and Palette in Editor, `lens:toggle` IPC,
 `graphics/lens.ts`, `useLensStore`): while on, the graphics behind the Hydra editor

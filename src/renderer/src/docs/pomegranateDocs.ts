@@ -201,7 +201,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Palette',
     group: 'Performance',
-    text: "The PALETTE controls, last under Controls: the program's colours mapped into a palette by brightness, dark to light, as the very last step (after the mix and Poiesis). Picking a palette turns it on; the on button turns it off and on, fading over the mixer's fade time. Click a colour to change it, right-click to take it out, + adds one and ⇄ reverses them. Save keeps the colours with this session (in the .pom file) or globally (every session on this computer); Shift+click a saved palette deletes it."
+    text: "The PALETTE controls, last under Controls: the program's colours mapped into a palette by brightness, dark to light, as the very last step (after the mix and Poiesis). Picking a palette turns it on; the on button turns it off and on, fading over the mixer's fade time. The gradient edits as in Photoshop: click on or under the bar to add a stop, drag a stop to move it or down off the row to take it out, double-click it to change its colour, and drag the diamonds between stops to move where the two colours meet. The row under the bar edits the picked stop (colour, location, delete) or midpoint; Delete takes the picked stop out, the arrows nudge it and ⇄ reverses the gradient. Save keeps the gradient with this session (in the .pom file) or globally (every session on this computer); Shift+click a saved palette deletes it."
   },
   {
     name: 'Preview Poiesis and palette in the editor',
