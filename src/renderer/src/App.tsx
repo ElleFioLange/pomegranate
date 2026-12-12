@@ -65,7 +65,7 @@ function App(): React.JSX.Element {
     compositor.setPalette(paletteMap)
     setCompositorRef(compositor)
 
-    // Mirror live sources into the preview mix (preview mode, Cmd+Alt+P)
+    // Mirror live sources into the preview mix (preview mode, Cmd+U)
     const unsubPreviewSync = setupPreviewSync()
     // The layer tabs (and Cmd+1–9) follow the live mixer's order
     const unsubLayerOrder = setupLayerOrderSync()

@@ -367,7 +367,7 @@ function createMenu(): void {
         },
         {
           label: 'Toggle Preview',
-          accelerator: 'CmdOrCtrl+Alt+P',
+          accelerator: 'CmdOrCtrl+U',
           click: () => {
             mainWindowRef?.webContents.send('preview:toggle')
           }

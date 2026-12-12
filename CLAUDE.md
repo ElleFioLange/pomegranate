@@ -555,7 +555,7 @@ Preview Mode below, which edits a second mix.
 ## Preview Mode
 
 App-level preview of the performance window with its own mix, toggled by the **preview** button
-beside the MIXER label or **Cmd+Alt+P** (Window menu → `preview:toggle` IPC →
+beside the MIXER label or **Cmd+U** (Window menu → `preview:toggle` IPC →
 `window.api.actions.onTogglePreview` → `usePreviewStore.toggle()` in `App.tsx`).
 
 - **Store** (`stores/usePreviewStore.ts`) - Global store with its own `Compositor` instance and a
