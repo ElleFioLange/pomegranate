@@ -295,10 +295,11 @@ function createMenu(): void {
     {
       label: 'Window',
       submenu: [
-        // Off the Mac, Minimize's Ctrl+M would take the editor's snippet key, so it has none there
-        isMac
-          ? { role: 'minimize' as const }
-          : { label: 'Minimize', click: () => mainWindowRef?.minimize() },
+        // No key: Cmd+M expands the mixer, and off the Mac Ctrl+M is the editor's snippet key
+        {
+          label: 'Minimize',
+          click: (_item, win) => (win ?? mainWindowRef)?.minimize()
+        },
         { role: 'zoom' as const },
         { type: 'separator' as const },
         {
@@ -364,6 +365,12 @@ function createMenu(): void {
           click: () => {
             mainWindowRef?.webContents.send('docs:toggle')
           }
+        },
+        {
+          label: 'Expand Mixer',
+          // Off the Mac Ctrl+M is the editor's snippet key
+          accelerator: isMac ? 'Cmd+M' : 'Ctrl+Shift+M',
+          click: () => mainWindowRef?.webContents.send('mixer:expand')
         },
         {
           label: 'Toggle Preview',

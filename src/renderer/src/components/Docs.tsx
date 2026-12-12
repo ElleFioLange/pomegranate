@@ -18,11 +18,12 @@ export function DocsButton() {
   const { open, toggle } = useDocsStore()
   return (
     <button
-      className={`h-5 shrink-0 text-xs ${open ? 'bg-highlight border-highlight' : ''}`}
+      // Set like the panel headers' titles
+      className={`shrink-0 px-2 text-base border-none bg-transparent hover:bg-transparent hover:text-highlight ${open ? 'text-highlight' : ''}`}
       onClick={toggle}
       {...hint(open ? 'Close the docs' : 'Hydra and Pomegranate docs', SHORTCUTS.toggleDocs)}
     >
-      docs
+      DOCS
     </button>
   )
 }

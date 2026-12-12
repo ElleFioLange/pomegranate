@@ -163,6 +163,12 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     text: 'The seconds a preset recall or a send from preview takes. 0 cuts.'
   },
   {
+    name: 'Expand the mixer',
+    group: 'Mixer',
+    keys: [SHORTCUTS.expandMixer],
+    text: 'The expand button beside MIXER. The mixer takes the whole sidebar, and the beat clock, controls, palette and devices fold away under it; press again to bring them back. The focus stays where it was. Otherwise the mixer is just tall enough for its presets, the fade and one layer (drag the line under it to change that, double-click to fit again). The presets and fade stay at the top as the layers scroll.'
+  },
+  {
     name: 'Preview mode',
     group: 'Mixer',
     keys: [SHORTCUTS.previewMode],
@@ -201,7 +207,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Palette',
     group: 'Performance',
-    text: "The PALETTE controls, last under Controls: the program's colours mapped into a palette by brightness, dark to light, as the very last step (after the mix and Poiesis). Picking a palette turns it on; the on button turns it off and on, fading over the mixer's fade time. The gradient edits as in Photoshop: click on or under the bar to add a stop, drag a stop to move it or down off the row to take it out, double-click it to change its colour, and drag the diamonds between stops to move where the two colours meet. The row under the bar edits the picked stop (colour, location, delete) or midpoint; Delete takes the picked stop out, the arrows nudge it and ⇄ reverses the gradient. Keep black (on by default) keeps black black whatever colour the gradient starts with, so black backgrounds stay black. Save keeps the gradient with this session (in the .pom file) or globally (every session on this computer); Shift+click a saved palette deletes it."
+    text: "The PALETTE panel, under Controls: the program's colours mapped into a palette by brightness, dark to light, as the very last step (after the mix and Poiesis). Picking a palette turns it on; the on button in its header turns it off and on, fading over the mixer's fade time. The gradient edits as in Photoshop: click on or under the bar to add a stop, drag a stop to move it or down off the row to take it out, double-click it to change its colour, and drag the diamonds between stops to move where the two colours meet. The row under the bar edits the picked stop (colour, location, delete) or midpoint; Delete takes the picked stop out, the arrows nudge it and ⇄ reverses the gradient. Keep black (on by default) keeps black black whatever colour the gradient starts with, so black backgrounds stay black. Save keeps the gradient with this session (in the .pom file) or globally (every session on this computer); Shift+click a saved palette deletes it."
   },
   {
     name: 'Preview Poiesis and palette in the editor',
@@ -320,7 +326,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'Docs',
     group: 'Docs',
     keys: [SHORTCUTS.toggleDocs],
-    text: 'The docs button at the top right of the mixer, or Help > Pomegranate Docs. Type to search both sections; Escape clears the search, then closes the docs.'
+    text: 'DOCS at the top right of the mixer, or Help > Pomegranate Docs. Type to search both sections; Escape clears the search, then closes the docs.'
   },
   {
     name: 'Search commands',

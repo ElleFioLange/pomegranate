@@ -5,6 +5,8 @@ import Controls from './Controls'
 import Monitors from './Monitors'
 import Mixer from './Mixer'
 import Devices from './Devices'
+import Palette from './Palette'
+import { useMixerLayoutStore } from '@renderer/stores/useMixerLayoutStore'
 import BeatClock, { BEAT_CLOCK_HEIGHT } from './BeatClock'
 import Docs from './Docs'
 import { useDocsStore } from '@renderer/stores/useDocsStore'
@@ -17,30 +19,68 @@ const EDITOR_MIN = 40
 const EDITOR_MAX = 80
 // The left side never takes less than this share of the window's width
 const LEFT_MIN = 50
+// The devices panel's height, and its header's when collapsed, px
+const DEVICES_HEIGHT = 108
+const DEVICES_COLLAPSED = 32
+// The mixer never gets the sidebar's last this many px (unless expanded)
+const BELOW_MIXER_MIN = 160
 
-// Left: the editor on top, monitors below. Right: a full-height sidebar with the mixer on top,
-// then the beat clock, the focused layer's controls and the devices at the bottom. Controls gets
-// enough height by default for the patch and Poiesis controls to fit without scrolling.
+// Left: the editor on top, monitors below. Right: a full-height sidebar with the mixer on top
+// (just tall enough for its presets, fade and one layer, `compactHeight`, unless its divider is
+// dragged; the whole sidebar while expanded, Cmd+M), then the beat clock, the focused layer's
+// controls, the palette and the devices at the bottom.
 export default function Layout() {
   const leftRef = useRef<HTMLDivElement>(null)
   const leftPanel = useRef<ImperativePanelHandle>(null)
   const editorPanel = useRef<ImperativePanelHandle>(null)
   const monitorsPanel = useRef<ImperativePanelHandle>(null)
   const docsOpen = useDocsStore((state) => state.open)
-  // The beat clock keeps the same height in pixels however tall the sidebar is, so its share of
-  // the sidebar follows the sidebar's height
+  const { expanded, compactHeight } = useMixerLayoutStore()
+  // The mixer's height when its divider has been dragged (double-click goes back to fitting)
+  const [mixerDragged, setMixerDragged] = useState<number | null>(null)
+  // The beat clock and the devices keep the same height in pixels however tall the panels under
+  // the mixer are, so their shares follow that height
   const sidebarRef = useRef<HTMLDivElement>(null)
+  const belowRef = useRef<HTMLDivElement>(null)
   const [sidebarHeight, setSidebarHeight] = useState(() => window.innerHeight)
-  const clockSize = Math.min(20, (BEAT_CLOCK_HEIGHT / Math.max(1, sidebarHeight)) * 100)
+  const [belowHeight, setBelowHeight] = useState(() => window.innerHeight / 2)
+  const share = (px: number) => Math.min(30, (px / Math.max(1, belowHeight)) * 100)
+  const clockSize = share(BEAT_CLOCK_HEIGHT)
+  const devicesSize = share(DEVICES_HEIGHT)
+  const devicesCollapsed = Math.min(devicesSize, share(DEVICES_COLLAPSED))
+  const mixerHeight = Math.max(
+    0,
+    Math.min(mixerDragged ?? compactHeight, sidebarHeight - BELOW_MIXER_MIN)
+  )
+
+  /** Dragging the divider under the mixer sets its height */
+  const dragMixer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    const startY = event.clientY
+    const start = mixerHeight
+    const move = (e: PointerEvent) => setMixerDragged(Math.max(80, start + e.clientY - startY))
+    const up = () => {
+      handle.removeEventListener('pointermove', move)
+      handle.removeEventListener('pointerup', up)
+    }
+    handle.addEventListener('pointermove', move)
+    handle.addEventListener('pointerup', up)
+  }
 
   useEffect(() => {
     const sidebar = sidebarRef.current
-    if (!sidebar) return
+    const below = belowRef.current
+    if (!sidebar || !below) return
     const observer = new ResizeObserver(() => {
       const { height } = sidebar.getBoundingClientRect()
       if (height > 0) setSidebarHeight(height)
+      // Hidden (0) while the mixer is expanded: keep the last height
+      const under = below.getBoundingClientRect().height
+      if (under > 0) setBelowHeight(under)
     })
     observer.observe(sidebar)
+    observer.observe(below)
     return () => observer.disconnect()
   }, [])
 
@@ -112,33 +152,56 @@ export default function Layout() {
 
       <Panel defaultSize={32} minSize={18} collapsible>
         {/* The docs cover the sidebar; the mixer, controls and devices stay mounted under them */}
-        <div ref={sidebarRef} className="relative h-full">
-          <PanelGroup direction="vertical">
-            <Panel defaultSize={50 - clockSize} minSize={25}>
-              <Mixer />
-            </Panel>
+        <div ref={sidebarRef} className="relative h-full flex flex-col">
+          <div
+            className={expanded ? 'flex-1 min-h-0' : 'shrink-0 min-h-0'}
+            style={expanded ? undefined : { height: mixerHeight }}
+          >
+            <Mixer />
+          </div>
 
-            <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+          {/* While expanded, the panels under the mixer stay mounted but hidden */}
+          <div
+            className={`relative h-px shrink-0 bg-stone-700 cursor-row-resize before:absolute before:inset-x-0 before:-inset-y-1 ${expanded ? 'hidden' : ''}`}
+            onPointerDown={dragMixer}
+            onDoubleClick={() => setMixerDragged(null)}
+            title="Drag to resize the mixer; double-click to fit it again"
+          />
 
-            <Panel defaultSize={clockSize} minSize={clockSize} maxSize={clockSize}>
-              <BeatClock />
-            </Panel>
+          <div ref={belowRef} className={`flex-1 min-h-0 ${expanded ? 'hidden' : ''}`}>
+            <PanelGroup direction="vertical">
+              <Panel defaultSize={clockSize} minSize={clockSize} maxSize={clockSize}>
+                <BeatClock />
+              </Panel>
 
-            <PanelResizeHandle
-              disabled
-              className="h-px bg-stone-700 flex items-center justify-center"
-            />
+              <PanelResizeHandle
+                disabled
+                className="h-px bg-stone-700 flex items-center justify-center"
+              />
 
-            <Panel defaultSize={38} collapsible>
-              <Controls />
-            </Panel>
+              <Panel defaultSize={(100 - clockSize - devicesSize) * 0.55} collapsible>
+                <Controls />
+              </Panel>
 
-            <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+              <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
 
-            <Panel defaultSize={12} minSize={12} maxSize={12} collapsedSize={4} collapsible>
-              <Devices />
-            </Panel>
-          </PanelGroup>
+              <Panel defaultSize={(100 - clockSize - devicesSize) * 0.45} collapsible>
+                <Palette />
+              </Panel>
+
+              <PanelResizeHandle className="h-px bg-stone-700 cursor-row-resize flex items-center justify-center" />
+
+              <Panel
+                defaultSize={devicesSize}
+                minSize={devicesSize}
+                maxSize={devicesSize}
+                collapsedSize={devicesCollapsed}
+                collapsible
+              >
+                <Devices />
+              </Panel>
+            </PanelGroup>
+          </div>
           {docsOpen && (
             <div className="absolute inset-0 z-20">
               <Docs />

@@ -377,6 +377,12 @@ const api = {
       ipcRenderer.on('docs:toggle', handler)
       return () => ipcRenderer.removeListener('docs:toggle', handler)
     },
+    /** Cmd+M: the mixer takes the whole right sidebar, or goes back */
+    onToggleMixerExpand: (callback: () => void): (() => void) => {
+      const handler = (): void => callback()
+      ipcRenderer.on('mixer:expand', handler)
+      return () => ipcRenderer.removeListener('mixer:expand', handler)
+    },
     onTogglePreview: (callback: () => void): (() => void) => {
       const handler = (): void => callback()
       ipcRenderer.on('preview:toggle', handler)

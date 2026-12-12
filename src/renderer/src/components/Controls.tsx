@@ -1,10 +1,9 @@
 import Header from './common/Header'
-import PaletteControls from './PaletteControls'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 
 /**
- * The patch controls, then each pinned source's controls (Poiesis), always shown, then the
- * palette (the last step of the program). While a pinned
+ * The patch controls, then each pinned source's controls (Poiesis), always shown (the palette
+ * has its own panel, Palette.tsx). While a pinned
  * layer is focused, the patch controls stay on the last Hydra layer you were on.
  */
 export default function Controls() {
@@ -30,7 +29,6 @@ export default function Controls() {
             <source.Controls key={source.instanceId} instanceId={source.instanceId} />
           ) : null
         )}
-        <PaletteControls />
       </div>
     </div>
   )

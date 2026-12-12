@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   BlendMode,
   GraphicsState,
@@ -14,6 +14,7 @@ import {
 } from '@renderer/stores/useMixerPresetsStore'
 import { DocsButton } from './Docs'
 import Header from './common/Header'
+import { useMixerLayoutStore } from '@renderer/stores/useMixerLayoutStore'
 import { extraOverlays, splitOverlayId } from '@renderer/graphics/overlayIds'
 import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
@@ -122,6 +123,7 @@ function LayerGroup({
   return (
     <div
       ref={groupRef}
+      data-layer-group
       draggable={drag !== undefined && dragArmed}
       onDragStart={drag?.onDragStart}
       onDragEnd={() => setDragArmed(false)}
@@ -363,16 +365,60 @@ function Presets({ mix, onRecall, preview = false }: PresetsProps) {
   )
 }
 
+/** The mixer's header (h-8), px */
+const HEADER_HEIGHT = 32
+/** Room under the first layer when the mixer fits it, px */
+const FIT_PADDING = 8
+
 export default function Mixer() {
   const live = useGraphicsStore()
   const preview = usePreviewStore()
   const fadeLiveTo = useMixerPresetsStore((state) => state.fadeLiveTo)
+  const presetCount = useMixerPresetsStore((state) => state.presets.length)
+  const { expanded, toggle: toggleExpanded, setCompactHeight } = useMixerLayoutStore()
   // Touching the live mix by hand takes over from any running crossfade
   const cancelFade = () => useMixerPresetsStore.getState().cancelFade()
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const stickyRef = useRef<HTMLDivElement>(null)
+  const [stickyHeight, setStickyHeight] = useState(0)
+  const layerCount = (preview.active ? preview.graphicsOrder : live.graphicsOrder).length
+
+  // How tall the mixer is when it isn't expanded: its header, the presets and fade (pinned at the
+  // top) and the first layer, measured whenever any of them changes size
+  useLayoutEffect(() => {
+    const body = bodyRef.current
+    const sticky = stickyRef.current
+    if (!body || !sticky) return
+    const measure = () => {
+      setStickyHeight(sticky.offsetHeight)
+      const first = body.querySelector<HTMLElement>('[data-layer-group]')
+      const bottom = first ? first.offsetTop + first.offsetHeight : sticky.offsetHeight + 80
+      setCompactHeight(HEADER_HEIGHT + bottom + FIT_PADDING)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(sticky)
+    const first = body.querySelector<HTMLElement>('[data-layer-group]')
+    if (first) observer.observe(first)
+    return () => observer.disconnect()
+  }, [preview.active, presetCount, layerCount, setCompactHeight])
 
   return (
     <div className="flex flex-col h-full">
       <Header title="MIXER" actions={<DocsButton />}>
+        <button
+          className="h-5 shrink-0 text-xs"
+          onClick={toggleExpanded}
+          aria-pressed={expanded}
+          {...hint(
+            expanded
+              ? 'Give the mixer its own height again'
+              : 'Expand the mixer over the whole sidebar',
+            SHORTCUTS.expandMixer
+          )}
+        >
+          {expanded ? 'collapse' : 'expand'}
+        </button>
         <button
           className={`h-5 shrink-0 text-xs ${preview.active ? 'bg-amber-400 text-stone-950 hover:bg-amber-300' : ''}`}
           onClick={preview.toggle}
@@ -382,42 +428,54 @@ export default function Mixer() {
         </button>
       </Header>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-8 text-xs flex flex-col gap-1 *:align-center font-neon">
-        {preview.active ? (
-          <>
-            <div className="flex gap-2 flex-wrap shrink-0">
-              <span className="font-bold my-1 text-sm text-amber-400">PREVIEW MIX</span>
-              <button
-                className="ml-auto"
-                onClick={(event) => (event.shiftKey ? preview.cutToLive() : preview.fadeToLive())}
-                {...hint('Fade the live mix to this one', SHORTCUTS.fadeToLive, [
-                  SHORTCUTS.cutToLive,
-                  'at once'
-                ])}
-              >
-                send
-              </button>
-            </div>
-            <Presets mix={preview} onRecall={preview.applyMix} preview />
-            <MixerSections key="preview" {...preview} />
-          </>
-        ) : (
-          <>
+      <div
+        ref={bodyRef}
+        className="relative flex-1 overflow-y-auto no-scrollbar px-4 pb-8 text-xs flex flex-col gap-1 *:align-center font-neon"
+        // A focused layer scrolled into view lands under the pinned presets, not behind them
+        style={{ scrollPaddingTop: stickyHeight }}
+      >
+        {/* The presets and fade stay at the top as the layers scroll */}
+        <div
+          ref={stickyRef}
+          className="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-1 bg-stone-950 flex flex-col gap-1 shrink-0"
+        >
+          {preview.active ? (
+            <>
+              <div className="flex gap-2 flex-wrap shrink-0">
+                <span className="font-bold my-1 text-sm text-amber-400">PREVIEW MIX</span>
+                <button
+                  className="ml-auto"
+                  onClick={(event) => (event.shiftKey ? preview.cutToLive() : preview.fadeToLive())}
+                  {...hint('Fade the live mix to this one', SHORTCUTS.fadeToLive, [
+                    SHORTCUTS.cutToLive,
+                    'at once'
+                  ])}
+                >
+                  send
+                </button>
+              </div>
+              <Presets mix={preview} onRecall={preview.applyMix} preview />
+            </>
+          ) : (
             <Presets mix={live} onRecall={fadeLiveTo} />
-            <MixerSections
-              key="live"
-              {...live}
-              shortcuts
-              updateParams={(...args) => {
-                cancelFade()
-                live.updateParams(...args)
-              }}
-              reorderSource={(...args) => {
-                cancelFade()
-                live.reorderSource(...args)
-              }}
-            />
-          </>
+          )}
+        </div>
+        {preview.active ? (
+          <MixerSections key="preview" {...preview} />
+        ) : (
+          <MixerSections
+            key="live"
+            {...live}
+            shortcuts
+            updateParams={(...args) => {
+              cancelFade()
+              live.updateParams(...args)
+            }}
+            reorderSource={(...args) => {
+              cancelFade()
+              live.reorderSource(...args)
+            }}
+          />
         )}
       </div>
     </div>

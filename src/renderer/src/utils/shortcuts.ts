@@ -29,6 +29,8 @@ export const SHORTCUTS = {
   togglePoiesis: 'Mod+P',
   poiesisSurface: 'Mod+;',
   previewMode: 'Mod+U',
+  /** The mixer over the whole sidebar (off the Mac Ctrl+M is the editor's snippet key) */
+  expandMixer: isMac ? 'Mod+M' : 'Ctrl+Shift+M',
   toggleDocs: 'Mod+Shift+D',
   /** Help > Search Commands (on the Mac, macOS's own Help search) */
   searchCommands: isMac ? 'Mod+Shift+/' : 'Ctrl+Shift+/',

@@ -481,8 +481,8 @@ compositor's `programFrame` mixes (into the bus's `mix` or its own canvas), tick
 runs, then `paletteMap.apply`s into its own `mapped` canvas, once a frame for all its outputs.
 Layers and monitors are never mapped. Turning it on/off and changing the gradient (preset,
 reverse, add/remove a stop) fade over the mixer's `fadeSeconds`; picking a colour, dragging a stop
-or a midpoint (`instant`) and the amount land at once. The PALETTE section is last in Controls
-(`components/PaletteControls.tsx`): on/off, then the palettes in shelves with labels and
+or a midpoint (`instant`) and the amount land at once. The PALETTE panel (`components/Palette.tsx`, under Controls; on/off in its header,
+`PaletteToggle`; body `components/PaletteControls.tsx`): the palettes in shelves with labels and
 dividers: **this session** (`session`, saved in the .pom file), **global** (`global`,
 localStorage `pomegranate.palettes`) and **default**; empty shelves hide. Picking one selects it
 and turns the palette on (`pick`, `selected` is a `PaletteKey` like `default:ember`). The selected
@@ -642,8 +642,19 @@ beside the MIXER label or **Cmd+U** (Window menu → `preview:toggle` IPC →
 └──────────────────────────────────┴──────────────────┘
 ```
 
-The right sidebar runs the full height: Mixer 50%, Controls 38% (the patch selector is a short
-16px strip), Devices a fixed 12% (collapses to 4%). The monitors are two halves side by side,
+The right sidebar runs the full height (`Layout.tsx`): the Mixer on top at `compactHeight` px
+(`stores/useMixerLayoutStore.ts`, measured by `Mixer.tsx`: its header, the sticky presets/fade
+block and the first `[data-layer-group]`), or the height its divider was dragged to (double-click
+fits again; it never takes the sidebar's last `BELOW_MIXER_MIN` px). Under it a PanelGroup: the
+beat clock, Controls, PALETTE (`components/Palette.tsx`) and Devices (`DEVICES_HEIGHT` px,
+collapsing to its header); the beat clock and Devices keep their pixel heights as shares of that
+group. **Cmd+M** (Window > Expand Mixer, `mixer:expand` IPC → `useMixerLayoutStore.toggle`; Ctrl+Shift+M
+off the Mac, where Ctrl+M is the snippet key; Window > Minimize has no key on any platform) or the
+**expand / collapse** button left of **preview** in the mixer's header gives the mixer the whole
+sidebar: the group under it is hidden (`display: none`), still mounted. It never moves the focus.
+In the Mixer the presets and fade (and PREVIEW MIX / send) sit in a `sticky top-0` block, and the
+body's `scroll-padding-top` is that block's height so a focused layer scrolls in under it.
+The monitors are two halves side by side,
 each two tiles across and scrolling up and down: the focused patch's outputs (o0–o3, up to o7) on
 the left ("this patch · name") and every other Hydra layer on the right ("other patches"). Tiles
 only carry small captions (o0–o7, a layer's name, "program"). All tiles share one size
@@ -709,7 +720,7 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   `nudge` moves the count onto the beat. Beat only, not bar. A tap (`tapByHand`) or typed tempo
   turns auto off. Tested with a synthetic kick/hat stream: locks in about 8 s, beats within 3%.
 - **Docs.tsx** - Built-in docs (`stores/useDocsStore.ts`): **Cmd+Shift+D** (Window menu → `docs:toggle`
-  IPC) or the **docs** button at the right end of the Mixer header (`DocsButton`, also in the docs' own header, same spot) covers the whole right
+  IPC) or **DOCS** at the right end of the Mixer header (`DocsButton`, set like the panel titles, uppercase `text-base`; also in the docs' own header, same spot) covers the whole right
   sidebar with them; Mixer, Controls and Devices stay mounted underneath (`Layout.tsx`). Two
   sections, **hydra** (`docs/hydraDocs.ts`: Hydra's function list from `glsl-functions.js` for
   names, kinds and defaults, with our own words and examples, plus outputs, sources, audio and
@@ -721,8 +732,9 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   layers (two across, click to focus), and `ProgramMonitor` (the live compositor through `Stage`, as the performance
   window shows it). Hovering any other tile shows it in the program monitor under its name
   (`Tile`'s `showInProgram`, `stores/useMonitorHoverStore.ts`)
-- **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always,
-  then PALETTE.
+- **Controls.tsx** - The patch controls, then every pinned source's controls (Poiesis), always.
+  The palette is its own panel (`Palette.tsx`: header PALETTE with the on/off `PaletteToggle`,
+  body `PaletteControls`).
   While Poiesis is focused the patch controls stay on `lastLayer`. Hydra: one PATCH section with speed and the code text's `text font`, `text size`, `text x`, `text y` (one reset for all). Poiesis: a POIESIS section (font, text size, align, background).
   Hydra's panel starts with the open patches numbered 1, 2, 3 in tab order
   (`sources/hydra/controlTargets.ts`): the focused one is always controlled, clicking another adds

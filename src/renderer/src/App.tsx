@@ -14,6 +14,7 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { setupLayerOrderSync } from './stores/layerOrderSync'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
+import { useMixerLayoutStore } from './stores/useMixerLayoutStore'
 import { useDocsStore } from './stores/useDocsStore'
 import { useBeatClock } from './graphics/beatClock'
 import { focusTempo } from './components/tempoFocus'
@@ -118,6 +119,10 @@ function App(): React.JSX.Element {
     })
 
     const unsubToggleDocs = window.api.actions.onToggleDocs(() => useDocsStore.getState().toggle())
+    // Cmd+M: only the panel changes; the focus stays where it is
+    const unsubMixerExpand = window.api.actions.onToggleMixerExpand(() =>
+      useMixerLayoutStore.getState().toggle()
+    )
     const unsubTapTempo = window.api.actions.onTapTempo(() => useBeatClock.getState().tapByHand())
     const unsubDownbeat = window.api.actions.onDownbeat(() => useBeatClock.getState().downbeat())
     const unsubTypeTempo = window.api.actions.onTypeTempo(focusTempo)
@@ -221,6 +226,7 @@ function App(): React.JSX.Element {
       unsubSession()
       unsubSavePatch()
       unsubToggleDocs()
+      unsubMixerExpand()
       unsubTapTempo()
       unsubDownbeat()
       unsubTypeTempo()

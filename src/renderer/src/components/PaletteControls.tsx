@@ -27,11 +27,26 @@ const DEFAULT_SWATCHES: Swatch[] = PALETTES.map(({ name, colors }) => ({
   gradient: evenGradient(colors)
 }))
 
+/** The palette's on/off button, in its panel's header */
+export function PaletteToggle() {
+  const { enabled, setEnabled } = usePaletteStore()
+  return (
+    <button
+      className={`h-5 shrink-0 text-xs px-1.5 ${enabled ? 'bg-highlight border-highlight text-stone-50' : 'text-stone-400'}`}
+      onClick={() => setEnabled(!enabled)}
+      aria-pressed={enabled}
+      title="Map the program's colours into the picked palette, after everything else (fades over the mixer's fade time)"
+    >
+      {enabled ? 'on' : 'off'}
+    </button>
+  )
+}
+
 /**
- * PALETTE (last in Controls): maps the program into a palette, after everything else. The
+ * The PALETTE panel's body (Palette.tsx): maps the program into a palette, after everything else. The
  * palettes saved to this session, then the ones saved on this computer, then the defaults; the
  * gradient editor (GradientEditor.tsx), saving the gradient, and how much shows. Picking a
- * palette turns it on; the on button turns it off and on again. Applies to the live program and the
+ * palette turns it on; the header's on button (PaletteToggle) turns it off and on again. Applies to the live program and the
  * preview mix alike.
  */
 export default function PaletteControls() {
@@ -42,7 +57,6 @@ export default function PaletteControls() {
     selected,
     session,
     global,
-    setEnabled,
     pick,
     setAmount,
     setKeepBlack,
@@ -78,18 +92,7 @@ export default function PaletteControls() {
   ]
 
   return (
-    <div className="px-4 pb-4 text-xs flex flex-col gap-1 font-neon">
-      <div className="flex justify-between items-center my-1">
-        <span className="font-bold text-sm">PALETTE</span>
-        <button
-          className={`text-xs px-1.5 ${enabled ? 'bg-highlight border-highlight text-stone-50' : 'text-stone-400'}`}
-          onClick={() => setEnabled(!enabled)}
-          aria-pressed={enabled}
-          title="Map the program's colours into the picked palette, after everything else (fades over the mixer's fade time)"
-        >
-          {enabled ? 'on' : 'off'}
-        </button>
-      </div>
+    <div className="px-4 pt-2 pb-4 text-xs flex flex-col gap-1 font-neon">
       {shelves
         .filter(({ swatches }) => swatches.length > 0)
         .map(({ label, swatches }, i) => (
