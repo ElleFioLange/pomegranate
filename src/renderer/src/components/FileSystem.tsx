@@ -115,8 +115,8 @@ export function ConfigBrowser({ instance }: { instance: ActiveSource<PoiesisStat
  * transparent so the layer stays visible. The list refreshes when the window regains focus.
  * For patches, hovering a file runs it in a small hidden Hydra instance and shows it in a card
  * beside the list. A search box at the top filters the list and has focus whenever the browser
- * opens, in an existing layer or a new one: Up and Down pick a file, Enter opens it, Escape clears
- * the search and then hides the browser.
+ * opens, in an existing layer or a new one: Up and Down pick a file, Enter opens it, Escape hides
+ * the browser.
  */
 function FileBrowser({
   instanceId,
@@ -267,13 +267,9 @@ function FileBrowser({
       event.preventDefault()
       if (pickedPath) void select(pickedPath)
     } else if (event.key === 'Escape') {
-      // Clear the search first, then hide the browser
       event.preventDefault()
       event.stopPropagation()
-      if (query || picked !== null) {
-        setQuery('')
-        setPicked(null)
-      } else setOpen(false)
+      setOpen(false)
     }
   }
 

@@ -112,7 +112,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'File browser',
     group: 'Files and sessions',
     keys: [SHORTCUTS.toggleBrowser],
-    text: 'Lists the .js patches in the working folder over the editor, with a live preview when you hover one. Type to search, Up and Down to pick, Enter to open, Escape to clear and close. Open file, Open folder and Open session sit above the list.'
+    text: 'Lists the .js patches in the working folder over the editor, with a live preview when you hover one. Type to search, Up and Down to pick, Enter to open, Escape to close. Open file, Open folder and Open session sit above the list.'
   },
   {
     name: 'Examples',

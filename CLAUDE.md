@@ -744,7 +744,7 @@ preview) draws at that shape too, with about 1920×1080's pixel count (`sources/
   browser first opens, never in the compositor, rendering only while a card shows) and shows it in
   a card beside the list. A search box above the list filters it (every word, any order) and is
   focused, emptied, whenever the browser opens or the layer under it changes; Up/Down (or Ctrl+N/Ctrl+P; Alt+N/Alt+P off macOS) pick a file,
-  Enter opens it, Escape clears the search and then hides the browser.
+  Enter opens it, Escape hides the browser.
   `FileBrowser` is shared by `PatchBrowser` (Hydra: `.js`, hover previews) and `ConfigBrowser`
   (Poiesis: `.mjs` configs, opened with `sources/poiesis/openConfig.ts`, no previews).
   Both stores come from `createDirectoryStore(kind)` in `useWorkingDirectoryStore.ts`
