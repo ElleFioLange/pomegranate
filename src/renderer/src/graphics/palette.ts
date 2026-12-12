@@ -61,6 +61,8 @@ type PaletteState = {
   gradient: Gradient
   /** How much of the mapped picture shows, 0 (none) to 1 */
   amount: number
+  /** Whether black stays black (and see-through parts with it), whatever the gradient's dark end */
+  keepBlack: boolean
   /**
    * Whether the last change to the gradient lands at once (a colour being picked or a stop
    * being dragged, which change many times a second) rather than fading over the mixer's fade time
@@ -87,6 +89,7 @@ type PaletteState = {
   /** The gradient the other way round, so dark parts take the light end */
   reverse: () => void
   setAmount: (amount: number) => void
+  setKeepBlack: (keepBlack: boolean) => void
   /** Saves the current gradient under a name, and picks it */
   save: (shelf: PaletteShelf, name: string) => void
   remove: (shelf: PaletteShelf, id: string) => void
@@ -246,6 +249,7 @@ export const usePaletteStore = create<PaletteState>((set, get) => {
     enabled: false,
     gradient: DEFAULT_GRADIENT,
     amount: 1,
+    keepBlack: true,
     instant: false,
     selected: `default:${DEFAULT_PALETTE.name}`,
     session: [],
@@ -327,6 +331,7 @@ export const usePaletteStore = create<PaletteState>((set, get) => {
       )
     },
     setAmount: (amount) => set({ amount: clamp(amount, 0, 1) }),
+    setKeepBlack: (keepBlack) => set({ keepBlack }),
     save: (shelf, name) => {
       const palette = {
         id: crypto.randomUUID(),
@@ -365,12 +370,20 @@ export function hexToRgb(hex: string): [number, number, number] {
 /** Entries in a palette's lookup table, from black to white */
 export const LUT_SIZE = 256
 
-/** The gradient as a lookup table: LUT_SIZE RGB colours (0–1), brightness 0 to 1 */
-export function paletteLut(gradient: Gradient): Float32Array {
+/** With black kept, the table fades up from black over this many entries */
+const BLACK_RAMP = 3
+
+/**
+ * The gradient as a lookup table: LUT_SIZE RGB colours (0–1), brightness 0 to 1. With
+ * `keepBlack`, brightness 0 is black and the first few entries fade up from it into the gradient,
+ * so black backgrounds stay black.
+ */
+export function paletteLut(gradient: Gradient, keepBlack = false): Float32Array {
   const lut = new Float32Array(LUT_SIZE * 3)
   for (let i = 0; i < LUT_SIZE; i++) {
     const rgb = colorAt(gradient, i / (LUT_SIZE - 1))
-    for (let c = 0; c < 3; c++) lut[i * 3 + c] = rgb[c] / 255
+    const scale = keepBlack && i < BLACK_RAMP ? i / BLACK_RAMP : 1
+    for (let c = 0; c < 3; c++) lut[i * 3 + c] = (rgb[c] / 255) * scale
   }
   return lut
 }

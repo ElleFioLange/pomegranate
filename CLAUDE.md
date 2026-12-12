@@ -468,7 +468,9 @@ so see-through parts read as black) is looked up in a 256-entry table (`paletteL
 `{ color, at }` (place 0–1) in order, 2–`MAX_STOPS`; `mids[i]` is where in the stretch from stop
 i to i+1 the two colours are half and half (`MID_MIN`–`MID_MAX`, 0.5 even), interpolated with
 `midCurve`, the same curve as a CSS colour hint, so `cssGradient` swatches match the shader
-(`colorAt` samples it). Places outside the end stops take the end colours. Presets (`PALETTES`)
+(`colorAt` samples it). Places outside the end stops take the end colours. `keepBlack` (on by default, the **keep black**
+toggle under the gradient editor, fading like a gradient change) makes brightness 0 black whatever
+the gradient: `paletteLut(gradient, keepBlack)` fades its first `BLACK_RAMP` entries up from black. Presets (`PALETTES`)
 are plain colour lists made even by `evenGradient`; `cleanGradient(gradient, colors)` reads a
 gradient or, from before stops, an even `colors` list (sessions, saved palettes).
 `usePaletteStore` (`enabled`, `gradient`, `amount`, `instant`) holds it with `addStop(at)` (the
@@ -496,7 +498,8 @@ and delete, or the picked midpoint's %, then ⇄ reverse. The editor keeps the f
 (`data-keeps-focus`): Delete removes the picked stop, Left/Right nudge it or the midpoint 1%
 (Shift 10%), Escape lets go. Then **save**: to session / global, each asking a name inline
 (`defaultPaletteName`); and amount. Editing the gradient clears `selected`. Sessions save it as
-`palette` (`{ enabled, gradient, amount, selected, saved }`, saved palettes `{ id, name, gradient
+`palette` (`{ enabled, gradient, amount, keepBlack, selected, saved }`, files without `keepBlack`
+leaving it as it is, saved palettes `{ id, name, gradient
 }`; older files' `colors` still read); opening a session replaces the session shelf (emptied for
 files without one).
 

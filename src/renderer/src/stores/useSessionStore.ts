@@ -58,6 +58,8 @@ type LlyFile = {
     gradient?: Gradient
     colors?: string[]
     amount: number
+    /** Whether black stays black; files without it leave it as it is */
+    keepBlack?: boolean
     /** The palette picked (`PaletteKey`), and the palettes saved to this session */
     selected?: string | null
     saved?: { id: string; name: string; gradient?: Gradient; colors?: string[] }[]
@@ -149,10 +151,11 @@ export function serializeSession(): LlyFile {
     fadeSeconds,
     aspect: fixed ? aspectLabel(fixed) : null,
     bpm: useBeatClock.getState().bpm,
-    palette: (({ enabled, gradient, amount, selected, session }) => ({
+    palette: (({ enabled, gradient, amount, keepBlack, selected, session }) => ({
       enabled,
       gradient,
       amount,
+      keepBlack,
       selected,
       saved: session
     }))(usePaletteStore.getState())
@@ -247,6 +250,7 @@ export async function restoreSession(content: string): Promise<void> {
     palette.setGradient(cleanGradient(file.palette.gradient, file.palette.colors))
     const amount = num(file.palette.amount)
     if (amount !== undefined) palette.setAmount(amount)
+    if (typeof file.palette.keepBlack === 'boolean') palette.setKeepBlack(file.palette.keepBlack)
     palette.setEnabled(file.palette.enabled === true)
     palette.setSession(file.palette.saved, file.palette.selected)
   } else usePaletteStore.getState().setSession([], usePaletteStore.getState().selected)

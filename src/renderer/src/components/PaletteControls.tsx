@@ -35,8 +35,19 @@ const DEFAULT_SWATCHES: Swatch[] = PALETTES.map(({ name, colors }) => ({
  * preview mix alike.
  */
 export default function PaletteControls() {
-  const { enabled, amount, selected, session, global, setEnabled, pick, setAmount, remove } =
-    usePaletteStore()
+  const {
+    enabled,
+    amount,
+    keepBlack,
+    selected,
+    session,
+    global,
+    setEnabled,
+    pick,
+    setAmount,
+    setKeepBlack,
+    remove
+  } = usePaletteStore()
   const [naming, setNaming] = useState<PaletteShelf | null>(null)
 
   const shelves: { label: string; swatches: Swatch[] }[] = [
@@ -95,6 +106,19 @@ export default function PaletteControls() {
         ))}
       <div className="mt-2">
         <GradientEditor />
+      </div>
+      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
+        <span>keep black</span>
+        <div>
+          <button
+            className={`text-xs px-1.5 ${keepBlack ? 'bg-highlight border-highlight text-stone-50' : 'text-stone-400'}`}
+            onClick={() => setKeepBlack(!keepBlack)}
+            aria-pressed={keepBlack}
+            title="Black stays black, whatever colour the gradient starts with, so black backgrounds stay black (fades over the mixer's fade time)"
+          >
+            {keepBlack ? 'on' : 'off'}
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-2 items-center">
         <span>save</span>
