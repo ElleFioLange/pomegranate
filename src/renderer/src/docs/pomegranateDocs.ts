@@ -166,7 +166,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
     name: 'Expand the mixer',
     group: 'Mixer',
     keys: [SHORTCUTS.expandMixer],
-    text: 'The expand button beside MIXER. The mixer takes the whole sidebar, and the beat clock, controls, palette and devices fold away under it; press again to bring them back. The focus stays where it was. Preview mode expands it too, and leaving preview puts it back as it was. The arrow before any sidebar panel's name folds it down to its header (Devices starts folded). Otherwise the mixer is just tall enough for its presets, the fade and one layer (drag the line under it to change that, double-click to fit again). The presets and fade stay at the top as the layers scroll.'
+    text: 'The expand button beside MIXER. The mixer takes the whole sidebar, and the beat clock, controls, palette and devices fold away under it; press again to bring them back. The focus stays where it was. Preview mode expands it too, and leaving preview puts it back as it was. The arrow before any sidebar panel name folds it down to its header (Devices starts folded). Otherwise the mixer is just tall enough for its presets, the fade and one layer (drag the line under it to change that, double-click to fit again). The presets and fade stay at the top as the layers scroll.'
   },
   {
     name: 'Preview mode',
