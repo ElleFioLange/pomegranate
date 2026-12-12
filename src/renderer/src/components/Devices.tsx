@@ -40,7 +40,7 @@ export default function Devices() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="DEVICES" />
+      <Header title="DEVICES" panel="devices" />
       <div className="flex-1 overflow-y-auto no-scrollbar p-4 text-xs flex flex-col gap-2 font-neon">
         <DeviceSelect
           label="microphone"

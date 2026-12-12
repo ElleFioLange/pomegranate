@@ -405,7 +405,7 @@ export default function Mixer() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="MIXER" actions={<DocsButton />}>
+      <Header title="MIXER" panel="mixer" actions={<DocsButton />}>
         <button
           className="h-5 shrink-0 text-xs"
           onClick={toggleExpanded}

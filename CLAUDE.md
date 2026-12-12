@@ -646,12 +646,20 @@ The right sidebar runs the full height (`Layout.tsx`): the Mixer on top at `comp
 (`stores/useMixerLayoutStore.ts`, measured by `Mixer.tsx`: its header, the sticky presets/fade
 block and the first `[data-layer-group]`), or the height its divider was dragged to (double-click
 fits again; it never takes the sidebar's last `BELOW_MIXER_MIN` px). Under it a PanelGroup: the
-beat clock, Controls, PALETTE (`components/Palette.tsx`) and Devices (`DEVICES_HEIGHT` px,
-collapsing to its header); the beat clock and Devices keep their pixel heights as shares of that
-group. **Cmd+M** (Window > Expand Mixer, `mixer:expand` IPC → `useMixerLayoutStore.toggle`; Ctrl+Shift+M
+beat clock, Controls, PALETTE (`components/Palette.tsx`) and Devices (`DEVICES_HEIGHT` px); the
+beat clock, Devices and a folded panel's header (`PANEL_HEADER`) keep their pixel heights as
+shares of that group. Every sidebar panel folds down to its header: `Header`'s `panel` prop draws
+an arrow (▾/▸, `CollapseArrow`) before the title that calls `usePanelsStore.toggle(panel)`
+(`stores/usePanelsStore.ts`: `collapsed` per `SidePanel`, `handlers` set by Layout, which owns
+the sizes: the group's panels through `ImperativePanelHandle` collapse/expand, reported back by
+`onCollapse`/`onExpand`; the mixer through `collapsed.mixer`, its height then the header's).
+Devices starts folded, so Controls gets most of the room (62% of what's left, the palette 38%). **Cmd+M** (Window > Expand Mixer, `mixer:expand` IPC → `useMixerLayoutStore.toggle`; Ctrl+Shift+M
 off the Mac, where Ctrl+M is the snippet key; Window > Minimize has no key on any platform) or the
 **expand / collapse** button left of **preview** in the mixer's header gives the mixer the whole
 sidebar: the group under it is hidden (`display: none`), still mounted. It never moves the focus.
+Expanding unfolds a folded mixer; folding it while expanded ends the expansion. Preview mode
+(Cmd+U) expands it too (`setupPreviewExpand` in `useMixerLayoutStore.ts`, called by App), and
+leaving preview puts back the expanded and folded state from before.
 In the Mixer the presets and fade (and PREVIEW MIX / send) sit in a `sticky top-0` block, and the
 body's `scroll-padding-top` is that block's height so a focused layer scrolls in under it.
 The monitors are two halves side by side,

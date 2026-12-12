@@ -112,7 +112,7 @@ export default function BeatClock() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="CLOCK" />
+      <Header title="CLOCK" panel="clock" />
       <div className="flex-1 flex items-center gap-2 px-4 text-xs font-neon overflow-hidden">
         <button
           className="text-xs shrink-0"

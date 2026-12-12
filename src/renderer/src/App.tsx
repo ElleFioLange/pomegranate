@@ -14,7 +14,7 @@ import { useSourcesStore } from './stores/useSourcesStore'
 import { setupPreviewSync, usePreviewStore } from './stores/usePreviewStore'
 import { setupLayerOrderSync } from './stores/layerOrderSync'
 import { useMixerPresetsStore } from './stores/useMixerPresetsStore'
-import { useMixerLayoutStore } from './stores/useMixerLayoutStore'
+import { setupPreviewExpand, useMixerLayoutStore } from './stores/useMixerLayoutStore'
 import { useDocsStore } from './stores/useDocsStore'
 import { useBeatClock } from './graphics/beatClock'
 import { focusTempo } from './components/tempoFocus'
@@ -68,6 +68,8 @@ function App(): React.JSX.Element {
 
     // Mirror live sources into the preview mix (preview mode, Cmd+U)
     const unsubPreviewSync = setupPreviewSync()
+    // Preview mode gives the mixer the whole sidebar, and leaving it puts the mixer back
+    const unsubPreviewExpand = setupPreviewExpand()
     // The layer tabs (and Cmd+1–9) follow the live mixer's order
     const unsubLayerOrder = setupLayerOrderSync()
 
@@ -246,6 +248,7 @@ function App(): React.JSX.Element {
       unsubCloseLayer()
       unsubCycleLayer()
       unsubPreviewSync()
+      unsubPreviewExpand()
       unsubLayerOrder()
       setCompositorRef(null)
     }

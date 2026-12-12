@@ -5,7 +5,7 @@ import PaletteControls, { PaletteToggle } from './PaletteControls'
 export default function Palette() {
   return (
     <div className="flex flex-col h-full">
-      <Header title="PALETTE" actions={<PaletteToggle />} />
+      <Header title="PALETTE" panel="palette" actions={<PaletteToggle />} />
       <div className="flex-1 overflow-y-auto no-scrollbar">
         <PaletteControls />
       </div>

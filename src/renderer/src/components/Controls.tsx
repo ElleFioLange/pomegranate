@@ -19,7 +19,7 @@ export default function Controls() {
 
   return (
     <div className="flex flex-col h-full">
-      <Header title="CONTROLS">
+      <Header title="CONTROLS" panel="controls">
         <span className="text-xs text-stone-400 self-center truncate">{patch?.name}</span>
       </Header>
       <div className="flex-1 overflow-y-auto no-scrollbar">

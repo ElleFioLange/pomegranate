@@ -2,6 +2,7 @@ import { useSourcesStore } from '@renderer/stores/useSourcesStore'
 import { useConfirmCloseStore } from '@renderer/stores/useConfirmCloseStore'
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { SHORTCUTS, hint } from '@renderer/utils/shortcuts'
+import { SidePanel, usePanelsStore } from '@renderer/stores/usePanelsStore'
 
 export type HeaderProps = {
   title: string
@@ -12,6 +13,8 @@ export type HeaderProps = {
   actions?: ReactNode
   /** Shown right after the title (the recording badge) */
   status?: ReactNode
+  /** A right sidebar panel: an arrow before the title folds it down to this header and back */
+  panel?: SidePanel
 }
 
 export default function Header({
@@ -19,7 +22,8 @@ export default function Header({
   showTabs = false,
   children,
   actions,
-  status
+  status,
+  panel
 }: HeaderProps) {
   const active = useSourcesStore((state) => state.active)
   const sources = Object.values(active)
@@ -29,7 +33,8 @@ export default function Header({
 
   return (
     <div className="w-full h-8 bg-stone-900 border-b border-stone-700 flex p-1 z-10">
-      <span className="shrink-0 px-4 text-base">{title.toUpperCase()}</span>
+      {panel && <CollapseArrow panel={panel} title={title} />}
+      <span className={`shrink-0 text-base ${panel ? 'pr-4' : 'px-4'}`}>{title.toUpperCase()}</span>
       {status}
       {/* The tabs scroll sideways when they don't fit. A scroller clips both ways, so it reaches
           below the header (-mb-3 pb-3) to keep the focused tab's marker, which hangs over the
@@ -68,6 +73,22 @@ export default function Header({
         </div>
       )}
     </div>
+  )
+}
+
+/** The arrow before a sidebar panel's title: ▾ open, ▸ folded down to the header */
+function CollapseArrow({ panel, title }: { panel: SidePanel; title: string }) {
+  const collapsed = usePanelsStore((state) => state.collapsed[panel])
+  const toggle = usePanelsStore((state) => state.toggle)
+  return (
+    <button
+      className="shrink-0 w-6 pl-2 text-xs border-none bg-transparent hover:bg-transparent text-stone-400 hover:text-highlight"
+      onClick={() => toggle(panel)}
+      aria-expanded={!collapsed}
+      title={`${collapsed ? 'Open' : 'Fold'} ${title.toLowerCase()}`}
+    >
+      {collapsed ? '▸' : '▾'}
+    </button>
   )
 }
 
