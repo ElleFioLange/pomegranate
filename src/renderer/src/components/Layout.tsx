@@ -235,7 +235,7 @@ export default function Layout() {
 
               <Panel
                 ref={controlsPanel}
-                defaultSize={rest * 0.62}
+                defaultSize={rest * 0.58}
                 minSize={panelMin}
                 collapsedSize={headerSize}
                 collapsible
@@ -248,7 +248,7 @@ export default function Layout() {
 
               <Panel
                 ref={palettePanel}
-                defaultSize={rest * 0.38}
+                defaultSize={rest * 0.42}
                 minSize={panelMin}
                 collapsedSize={headerSize}
                 collapsible
