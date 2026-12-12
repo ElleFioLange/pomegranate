@@ -4,7 +4,7 @@
 // Written for the Mac: on Windows and Linux cmd becomes Ctrl and ctrl becomes Alt, so the app's
 // shortcuts and these never share a key. With one modifier fewer there, a few pairs land on one
 // key (ctrl+cmd+i and ctrl+alt+cmd+i); the later entry wins, so page up/down, go to top/bottom
-// and copy lines are Mac-only, and Ctrl+Alt+Shift+I/K moves lines there. Snippets aren't here: they're on Ctrl+M everywhere, from the
+// and copy lines are Mac-only, and Ctrl+Alt+Shift+I/K moves lines there. Snippets aren't here: they're on Ctrl+Shift+M (Ctrl+M off the Mac), from the
 // snippets file (Edit > Open Snippets File).
 [
   // Moving

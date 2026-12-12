@@ -11,7 +11,7 @@ import { promises as fs, watchFile } from 'fs'
 const DEFAULT_SNIPPETS = `// Snippets for the Hydra editor, in every patch. Changes apply as you type.
 //
 // Typing a prefix shows its snippets in the autocomplete list (Enter or Tab puts one in).
-// Ctrl+M (on every computer) puts in the snippet whose prefix is just before the cursor, or
+// Ctrl+Shift+M (Ctrl+M on Windows and Linux) puts in the snippet whose prefix is just before the cursor, or
 // opens a list of all of them to pick from. Written like VS Code's snippet files:
 //   "prefix" is what you type; "body" is a string or a list of lines
 //   $1, $2 or \${1:default} are places Tab steps through (Shift+Tab goes back), $0 is the last
@@ -25,7 +25,7 @@ const DEFAULT_SNIPPETS = `// Snippets for the Hydra editor, in every patch. Chan
     "description": "1, 2, 3... at each cursor"
   },
 
-  // An example with places to fill in: type fb, then Ctrl+M
+  // An example with places to fill in: type fb, then Ctrl+Shift+M (Ctrl+M on Windows and Linux)
   // "Feedback": {
   //   "prefix": "fb",
   //   "body": ["src(o0)", "\\t.scale(\${1:1.01})", "\\t.blend(\${2:osc()}, \${3:0.1})", "\\t.out(o0)$0"]

@@ -9,6 +9,12 @@ export const isMac = navigator.platform.toUpperCase().includes('MAC')
 export const EDITOR_CTRL = isMac ? 'Ctrl' : 'Alt'
 
 /**
+ * The editor's snippet key (sources/hydra/snippets.ts): Ctrl+Shift+M on the Mac, Ctrl+M elsewhere
+ * (where Ctrl+Shift+M expands the mixer). Literal Control on both, never Cmd.
+ */
+export const SNIPPET_KEY = isMac ? 'Ctrl+Shift+M' : 'Ctrl+M'
+
+/**
  * The app's shortcuts as shown on hover, written with Mod for Cmd (macOS) / Ctrl (elsewhere).
  * They mirror the menu accelerators in `src/main/index.ts` and the editors' own keys; keep both
  * in step.

@@ -338,7 +338,7 @@ Mac, Ctrl+Shift+[ / ] and Ctrl+Alt+Shift+[ / ] elsewhere (in `POMEGRANATE_KEYS`)
 the later entry winning where two then share a key), go to line (Alt+G), and Ctrl+N/P in the
 autocomplete list and the file browser (Alt+N/P). App shortcuts and editor keys never share a key.
 Snippets (`sources/hydra/snippets.ts`): typing a prefix lists its snippets in the autocomplete
-list beside Hydra's names (not in strings or comments). Ctrl+M on every platform (literal Control,
+list beside Hydra's names (not in strings or comments). Ctrl+Shift+M on the Mac and Ctrl+M elsewhere (`SNIPPET_KEY` in `utils/shortcuts.ts`; literal Control,
 bound in `completions.ts`) puts in the snippet whose prefix is before the cursor, at every cursor,
 or opens an autocomplete list of only snippets (`snippetPicking` field). They come from one
 app-wide JSONC file in VS Code's snippet format, `userData/snippets.json` (`main/snippets.ts`:

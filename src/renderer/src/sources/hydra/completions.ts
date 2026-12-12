@@ -10,7 +10,7 @@ import { syntaxTree } from '@codemirror/language'
 import { Prec, Extension } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
 import glslFunctions from 'hydra-synth/src/glsl/glsl-functions.js'
-import { EDITOR_CTRL } from '@renderer/utils/shortcuts'
+import { EDITOR_CTRL, isMac } from '@renderer/utils/shortcuts'
 import { MAX_OUTPUTS } from './outputs'
 import {
   expandOrPickSnippet,
@@ -141,7 +141,7 @@ function hydraCompletions(
  * Autocomplete for Hydra in the editor: a list as you type, with each function's arguments.
  * Ctrl+N and Ctrl+P (Alt+N and Alt+P off the Mac, where Ctrl+N and Ctrl+P are New Layer and Toggle
  * Poiesis) move through it, as do the arrow keys; Enter or Tab picks, Escape closes.
- * Ctrl+Space opens it anywhere. Ctrl+M puts in a snippet, or lists them (snippets.ts).
+ * Ctrl+Space opens it anywhere. The snippet key (Ctrl+Shift+M on the Mac, Ctrl+M elsewhere) puts in a snippet, or lists them (snippets.ts).
  */
 export const hydraAutocomplete: Extension = hydraAutocompleteWith([])
 
@@ -157,8 +157,8 @@ export function hydraAutocompleteWith(extra: Completion[]): Extension {
         { key: `${EDITOR_CTRL}-n`, run: moveCompletionSelection(true) },
         { key: `${EDITOR_CTRL}-p`, run: moveCompletionSelection(false) },
         { key: 'Tab', run: acceptCompletion },
-        // Snippets, on Ctrl+M on every computer (see snippets.ts)
-        { key: 'Ctrl-m', run: expandOrPickSnippet }
+        // Snippets: Ctrl+Shift+M on the Mac, Ctrl+M elsewhere (SNIPPET_KEY, see snippets.ts)
+        { key: isMac ? 'Ctrl-Shift-m' : 'Ctrl-m', run: expandOrPickSnippet }
       ])
     )
   ]

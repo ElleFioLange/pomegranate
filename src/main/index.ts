@@ -260,7 +260,7 @@ function createMenu(): void {
             ]),
         { type: 'separator' as const },
         {
-          // One snippets file for the whole app; Ctrl+M in the Hydra editor uses it
+          // One snippets file for the whole app; the snippet key in the Hydra editor uses it
           label: 'Open Snippets File',
           click: () => openSnippetsFile(mainWindowRef)
         }

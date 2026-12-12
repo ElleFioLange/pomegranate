@@ -275,7 +275,7 @@ type Entry = { key?: unknown; command?: unknown; args?: unknown }
 function commandFor(entry: Entry): Run | null {
   if (typeof entry.command !== 'string') return null
   if (entry.command === 'editor.action.insertSnippet') {
-    // A snippet written into the binding; named snippets live in the snippets file (Ctrl+M)
+    // A snippet written into the binding; named snippets live in the snippets file (Ctrl+Shift+M on the Mac, Ctrl+M elsewhere)
     const snippet = (entry.args as { snippet?: unknown } | undefined)?.snippet
     return typeof snippet === 'string' ? (view) => insertSnippet(view, snippet) : null
   }

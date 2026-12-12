@@ -1,4 +1,4 @@
-import { EDITOR_CTRL, SHORTCUTS } from '@renderer/utils/shortcuts'
+import { EDITOR_CTRL, SHORTCUTS, SNIPPET_KEY } from '@renderer/utils/shortcuts'
 import { DocEntry } from './types'
 
 const nth = (prefix: string) => `${prefix}1–9`
@@ -86,7 +86,7 @@ export const POMEGRANATE_DOCS: DocEntry[] = [
   {
     name: 'Snippets',
     group: 'Editor',
-    keys: ['Ctrl+M'],
+    keys: [SNIPPET_KEY],
     text: "Puts in the snippet whose prefix is before the cursor, or lists them all. Edit > Open Snippets File holds them, written like VS Code's."
   },
   {

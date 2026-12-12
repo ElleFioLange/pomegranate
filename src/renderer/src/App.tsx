@@ -142,7 +142,7 @@ function App(): React.JSX.Element {
 
     // Cmd+Shift+N: the selection, or the cursor's line, moves into a new layer that runs it
     const unsubMoveToLayer = window.api.actions.onMoveToLayer(() => void moveSelectionToLayer())
-    // The app-wide snippets file for Ctrl+M, followed as it's saved
+    // The app-wide snippets file for the snippet key, followed as it's saved
     const unsubSnippets = loadSnippets()
     // Toggle Performance Full Screen once the window has resized (unless a shape is picked)
     const unsubSyncAspect = window.api.layout.onSyncAspect(() => useAspectStore.getState().sync())

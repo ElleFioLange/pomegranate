@@ -14,7 +14,7 @@ import { parseJsonc } from './jsonc'
 /**
  * Snippets for the Hydra editor, from the app-wide snippets file (Edit > Open Snippets File),
  * written like VS Code's: { "Name": { "prefix": "fb", "body": "..." or [lines] } }.
- * Ctrl+M on every computer puts in the snippet whose prefix is right before the cursor, or opens
+ * The snippet key (Ctrl+Shift+M on the Mac, Ctrl+M elsewhere: SNIPPET_KEY) puts in the snippet whose prefix is right before the cursor, or opens
  * a list of them. A body can use $1, $2, ${1:default} (Tab steps through them), $0 (where the
  * cursor ends), $CURSOR_NUMBER, $CURSOR_INDEX and $SELECTION.
  */
@@ -271,9 +271,9 @@ export function insertSnippet(view: EditorView, body: string, typed = 0): boolea
   return true
 }
 
-// --- Ctrl+M ---
+// --- The snippet key (Ctrl+Shift+M on the Mac, Ctrl+M elsewhere) ---
 
-/** Set by Ctrl+M while its list of snippets is open, so the list holds only snippets */
+/** Set by the snippet key while its list of snippets is open, so the list holds only snippets */
 const pickSnippet = StateEffect.define<null>()
 export const snippetPicking = StateField.define<'asked' | 'open' | null>({
   create: () => null,
@@ -286,7 +286,7 @@ export const snippetPicking = StateField.define<'asked' | 'open' | null>({
   }
 })
 
-/** Whether the completion list is Ctrl+M's list of snippets */
+/** Whether the completion list is the snippet key's list of snippets */
 export const pickingSnippets = (state: EditorState): boolean => !!state.field(snippetPicking, false)
 
 const wordBefore = (state: EditorState): string => {
@@ -295,7 +295,7 @@ const wordBefore = (state: EditorState): string => {
   return /[\w$.-]*$/.exec(line.text.slice(0, head - line.from))?.[0] ?? ''
 }
 
-/** Ctrl+M: the snippet whose prefix is right before the cursor, or the list of snippets */
+/** The snippet key: the snippet whose prefix is right before the cursor, or the list of snippets */
 export const expandOrPickSnippet: Command = (view) => {
   if (view.state.readOnly || !snippets.length) return false
   const word = wordBefore(view.state)
@@ -334,7 +334,7 @@ const asCompletion = (s: Snippet): Completion => ({
 
 /**
  * Snippets in the autocomplete list: while typing, the ones whose prefix starts with the word
- * before the cursor (Enter or Tab puts one in); after Ctrl+M, every snippet and nothing else.
+ * before the cursor (Enter or Tab puts one in); after the snippet key, every snippet and nothing else.
  */
 export function snippetCompletions(context: CompletionContext): CompletionResult | null {
   if (pickingSnippets(context.state)) {
